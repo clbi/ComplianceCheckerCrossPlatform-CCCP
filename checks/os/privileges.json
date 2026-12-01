@@ -1,0 +1,555 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Privileges and User Account Control"
+  },
+  "checks": [
+    {
+      "id": "WC-PRIV-001",
+      "title": "User Account Control is enabled (Admin Approval Mode)",
+      "severity": "High",
+      "description": "Checks \"User Account Control: Run all administrators in Admin Approval Mode\".",
+      "rationale": "Without UAC every process started by an administrator runs with full privileges.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Run all administrators in Admin Approval Mode = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "EnableLUA",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-PRIV-002",
+      "title": "UAC prompts administrators for consent on the secure desktop",
+      "severity": "Medium",
+      "description": "Checks \"User Account Control: Behavior of the elevation prompt for administrators in Admin Approval Mode\".",
+      "rationale": "Silent elevation (0) lets malware elevate without user interaction.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Behavior of the elevation prompt for administrators = Prompt for consent on the secure desktop (or Prompt for credentials on the secure desktop).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "ConsentPromptBehaviorAdmin",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "ConsentPromptBehaviorAdmin",
+        "operator": "in",
+        "expected": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-003",
+      "title": "UAC automatically denies elevation requests from standard users",
+      "severity": "Low",
+      "description": "Checks \"User Account Control: Behavior of the elevation prompt for standard users\".",
+      "rationale": "Credential prompts for standard users invite them to hand out admin credentials (and can be spoofed).",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Behavior of the elevation prompt for standard users = Automatically deny elevation requests."
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "ConsentPromptBehaviorUser",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-PRIV-004",
+      "title": "UAC uses the secure desktop for elevation prompts",
+      "severity": "Medium",
+      "description": "Checks \"User Account Control: Switch to the secure desktop when prompting for elevation\".",
+      "rationale": "The secure desktop prevents other processes from interacting with or spoofing the prompt.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Switch to the secure desktop when prompting for elevation = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "PromptOnSecureDesktop",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PRIV-005",
+      "title": "Built-in Administrator uses Admin Approval Mode",
+      "severity": "Medium",
+      "description": "Checks \"User Account Control: Admin Approval Mode for the Built-in Administrator account\".",
+      "rationale": "The built-in Administrator otherwise runs everything with a full token, bypassing UAC.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Admin Approval Mode for the Built-in Administrator account = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "FilterAdministratorToken",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-PRIV-006",
+      "title": "UAC detects application installations",
+      "severity": "Low",
+      "description": "Checks \"User Account Control: Detect application installations and prompt for elevation\".",
+      "rationale": "Installers should not run silently with elevated rights.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > User Account Control: Detect application installations and prompt for elevation = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.5"
+        ],
+        "nist": [
+          "AC-6",
+          "CM-11"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "EnableInstallerDetection",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PRIV-007",
+      "title": "UAC remote restrictions apply to local accounts on network logons",
+      "severity": "High",
+      "description": "Checks that LocalAccountTokenFilterPolicy is not set to 1.",
+      "rationale": "With LocalAccountTokenFilterPolicy=1 local administrator accounts get a full token over the network, enabling pass-the-hash lateral movement.",
+      "remediation": {
+        "text": "Remove HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\LocalAccountTokenFilterPolicy or set it to 0 (MS Security Guide: \"Apply UAC restrictions to local accounts on network logons\" = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+        "name": "LocalAccountTokenFilterPolicy",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PRIV-008",
+      "title": "\"Debug programs\" is assigned only to Administrators",
+      "severity": "High",
+      "description": "Checks the user right \"Debug programs\" (SeDebugPrivilege).",
+      "rationale": "SeDebugPrivilege allows reading the memory of any process, including LSASS credentials.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Debug programs = Administrators only (or nobody).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeDebugPrivilege",
+        "operator": "subsetOf",
+        "expected": [
+          "S-1-5-32-544"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-009",
+      "title": "\"Act as part of the operating system\" is assigned to nobody",
+      "severity": "High",
+      "description": "Checks the user right \"Act as part of the operating system\" (SeTcbPrivilege).",
+      "rationale": "This right allows impersonating any user without authentication.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Act as part of the operating system = No One.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeTcbPrivilege",
+        "operator": "empty",
+        "expected": []
+      }
+    },
+    {
+      "id": "WC-PRIV-010",
+      "title": "\"Load and unload device drivers\" is assigned only to Administrators",
+      "severity": "Medium",
+      "description": "Checks the user right \"Load and unload device drivers\".",
+      "rationale": "Loading a malicious or vulnerable driver gives kernel-level access.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Load and unload device drivers = Administrators.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeLoadDriverPrivilege",
+        "operator": "subsetOf",
+        "expected": [
+          "S-1-5-32-544"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-011",
+      "title": "\"Take ownership of files or other objects\" is assigned only to Administrators",
+      "severity": "Medium",
+      "description": "Checks the user right \"Take ownership of files or other objects\".",
+      "rationale": "Ownership allows bypassing all access control lists.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Take ownership of files or other objects = Administrators.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeTakeOwnershipPrivilege",
+        "operator": "subsetOf",
+        "expected": [
+          "S-1-5-32-544"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-012",
+      "title": "\"Back up files and directories\" is assigned only to Administrators",
+      "severity": "Medium",
+      "description": "Checks the user right \"Back up files and directories\".",
+      "rationale": "The backup right lets the holder read any file regardless of permissions (e.g. the SAM and NTDS.dit).",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Back up files and directories = Administrators (and Backup Operators where needed).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.3"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeBackupPrivilege",
+        "operator": "subsetOf",
+        "expected": [
+          "S-1-5-32-544",
+          "S-1-5-32-551"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-013",
+      "title": "\"Access this computer from the network\" is denied to Guests",
+      "severity": "Medium",
+      "description": "Checks the user right \"Deny access to this computer from the network\" includes Guests.",
+      "rationale": "Guest network logons give unauthenticated network access.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Deny access to this computer from the network includes Guests (and \"Local account and member of Administrators group\" on member machines).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.15"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-3",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeDenyNetworkLogonRight",
+        "operator": "contains",
+        "expected": [
+          "S-1-5-32-546"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-014",
+      "title": "\"Allow log on through Remote Desktop Services\" is limited",
+      "severity": "Medium",
+      "description": "Checks that only Administrators and Remote Desktop Users may log on via RDP.",
+      "rationale": "Broad RDP logon rights increase the exposure to remote attacks and lateral movement.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Allow log on through Remote Desktop Services = Administrators, Remote Desktop Users.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.21"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-17",
+          "AC-6"
+        ]
+      },
+      "platforms": [
+        "Client",
+        "Server"
+      ],
+      "test": {
+        "type": "privilege",
+        "right": "SeRemoteInteractiveLogonRight",
+        "operator": "subsetOf",
+        "expected": [
+          "S-1-5-32-544",
+          "S-1-5-32-555"
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-015",
+      "title": "\"Create a token object\" is assigned to nobody",
+      "severity": "High",
+      "description": "Checks the user right \"Create a token object\".",
+      "rationale": "This right allows creating access tokens with arbitrary privileges.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > User Rights Assignment > Create a token object = No One.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(1)"
+        ]
+      },
+      "test": {
+        "type": "privilege",
+        "right": "SeCreateTokenPrivilege",
+        "operator": "empty",
+        "expected": []
+      }
+    },
+    {
+      "id": "WC-PRIV-016",
+      "title": "Windows Installer never installs with elevated privileges",
+      "severity": "High",
+      "description": "Checks that \"Always install with elevated privileges\" is not enabled (machine and current user).",
+      "rationale": "With AlwaysInstallElevated any user can run an MSI as SYSTEM - a well-known privilege escalation.",
+      "remediation": {
+        "text": "GPO: Computer and User Configuration > Administrative Templates > Windows Components > Windows Installer > Always install with elevated privileges = Disabled.",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer",
+          "name": "AlwaysInstallElevated",
+          "value": 0,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.2"
+        ],
+        "cisControls": [
+          "2.5",
+          "5.4"
+        ],
+        "nist": [
+          "CM-11",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer",
+            "name": "AlwaysInstallElevated",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKCU:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer",
+            "name": "AlwaysInstallElevated",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-PRIV-017",
+      "title": "Users cannot change Windows Installer options",
+      "severity": "Low",
+      "description": "Checks \"Allow user control over installs\".",
+      "rationale": "User control over installations lets users override security settings of installers.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Windows Installer > Allow user control over installs = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.19"
+        ],
+        "cisControls": [
+          "2.5"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer",
+        "name": "EnableUserControl",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

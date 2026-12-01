@@ -1,0 +1,21 @@
+{
+  "name": "iso27002",
+  "description": "Full ISO/IEC 27002:2022 assessment: every automated check (baseline + high) mapped to its control, plus the organisational, people and physical controls as manual items.",
+  "levels": ["baseline", "high"],
+  "includeManualControls": true,
+  "parameters": {
+    "MinPasswordLength": 14,
+    "MaxPasswordAgeDays": 365,
+    "PasswordHistory": 24,
+    "LockoutThreshold": 5,
+    "LockoutDurationMinutes": 15,
+    "InactivityTimeoutSeconds": 900,
+    "MaxCachedLogons": 4,
+    "MaxLocalAdmins": 3,
+    "InactiveAccountDays": 90,
+    "MaxSignatureAgeDays": 3,
+    "MaxPatchAgeDays": 35,
+    "SecurityLogMinBytes": 201326592,
+    "MinFreeDiskPercent": 10
+  }
+}

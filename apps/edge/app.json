@@ -1,0 +1,23 @@
+{
+  "name": "edge",
+  "displayName": "Microsoft Edge",
+  "vendor": "Microsoft",
+  "description": "Microsoft Edge (Chromium) policy hardening.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\msedge.exe"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Microsoft Edge$"
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^Microsoft Edge$"
+  }
+}

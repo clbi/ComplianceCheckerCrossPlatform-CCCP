@@ -1,0 +1,589 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "System configuration and updates"
+  },
+  "checks": [
+    {
+      "id": "WC-SYS-001",
+      "title": "Windows Time service is enabled",
+      "severity": "Medium",
+      "description": "Checks that the Windows Time service is not disabled.",
+      "rationale": "Accurate time is needed for Kerberos authentication and for correlating logs.",
+      "remediation": {
+        "text": "Set-Service W32Time -StartupType Automatic; Start-Service W32Time.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.17"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": [
+          "AU-8"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "W32Time",
+        "property": "StartType",
+        "operator": "ne",
+        "expected": "Disabled"
+      }
+    },
+    {
+      "id": "WC-SYS-002",
+      "title": "Windows Time uses a configured time source",
+      "severity": "Medium",
+      "description": "Checks that the time client synchronises from the domain hierarchy (NT5DS) or NTP.",
+      "rationale": "Without synchronisation clocks drift, which breaks authentication and log correlation.",
+      "remediation": {
+        "text": "Domain members: w32tm /config /syncfromflags:domhier /update. Standalone: w32tm /config /manualpeerlist:\"time.windows.com,0x9\" /syncfromflags:manual /update.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.17"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": [
+          "AU-8(1)"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters",
+        "name": "Type",
+        "operator": "in",
+        "expected": [
+          "NT5DS",
+          "NTP",
+          "AllSync"
+        ]
+      }
+    },
+    {
+      "id": "WC-SYS-003",
+      "title": "NTP client is enabled",
+      "severity": "Low",
+      "description": "Checks that the NTP client time provider is enabled.",
+      "rationale": "The NTP client provider performs time synchronisation.",
+      "remediation": {
+        "text": "GPO: System > Windows Time Service > Time Providers > Enable Windows NTP Client = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.17"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": [
+          "AU-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\TimeProviders\\NtpClient",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-010",
+      "title": "Telnet client is not installed",
+      "severity": "Low",
+      "description": "Checks that the Telnet client feature is not installed.",
+      "rationale": "Telnet transmits credentials in clear text.",
+      "remediation": {
+        "text": "Disable-WindowsOptionalFeature -Online -FeatureName TelnetClient.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "feature",
+        "name": "TelnetClient",
+        "operator": "in",
+        "expected": [
+          "Disabled",
+          "Absent"
+        ],
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-011",
+      "title": "TFTP client is not installed",
+      "severity": "Low",
+      "description": "Checks that the TFTP client feature is not installed.",
+      "rationale": "TFTP is unauthenticated and often used to move tools onto compromised hosts.",
+      "remediation": {
+        "text": "Disable-WindowsOptionalFeature -Online -FeatureName TFTP.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "feature",
+        "name": "TFTP",
+        "operator": "in",
+        "expected": [
+          "Disabled",
+          "Absent"
+        ],
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-012",
+      "title": "SNMP service is not installed",
+      "severity": "Low",
+      "description": "Checks that the legacy SNMP service is not installed or disabled.",
+      "rationale": "SNMPv1/v2c uses clear-text community strings.",
+      "remediation": {
+        "text": "Remove the SNMP feature (deprecated) or disable the SNMP service."
+      },
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "SNMP",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-013",
+      "title": "Print Spooler is disabled on servers that are not print servers",
+      "severity": "Medium",
+      "description": "Checks the Print Spooler service on servers and domain controllers.",
+      "rationale": "The spooler has a long history of critical vulnerabilities (PrintNightmare) and enables NTLM coercion.",
+      "remediation": {
+        "text": "Set-Service Spooler -StartupType Disabled; Stop-Service Spooler (skip on dedicated print servers via a profile exclusion)."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "platforms": [
+        "Server",
+        "DomainController"
+      ],
+      "test": {
+        "type": "service",
+        "name": "Spooler",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-014",
+      "title": "Xbox Live services are disabled",
+      "severity": "Low",
+      "description": "Checks that consumer Xbox services are disabled on business devices.",
+      "rationale": "Unneeded services increase attack surface.",
+      "remediation": {
+        "text": "Set the XblAuthManager, XblGameSave and XboxNetApiSvc services to Disabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "Client"
+      ],
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "XblAuthManager",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Disabled",
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "XblGameSave",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Disabled",
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "XboxNetApiSvc",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Disabled",
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-SYS-020",
+      "title": "Diagnostic data is limited to required (or off)",
+      "severity": "Low",
+      "description": "Checks \"Allow Diagnostic Data\" (0 = off/security, 1 = required).",
+      "rationale": "Optional diagnostic data can contain personal data; limit it per your privacy assessment.",
+      "remediation": {
+        "text": "GPO: Windows Components > Data Collection and Preview Builds > Allow Diagnostic Data = Send required diagnostic data (or Diagnostic data off where supported).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "5.34"
+        ],
+        "nist": [
+          "PT-2",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry",
+        "operator": "le",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-021",
+      "title": "Advertising ID is disabled",
+      "severity": "Low",
+      "description": "Checks \"Turn off the advertising ID\".",
+      "rationale": "The advertising ID enables cross-app tracking of users.",
+      "remediation": {
+        "text": "GPO: System > User Profiles > Turn off the advertising ID = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "5.34"
+        ],
+        "nist": [
+          "PT-2"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo",
+        "name": "DisabledByGroupPolicy",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-022",
+      "title": "Consumer experiences (suggested apps) are disabled",
+      "severity": "Low",
+      "description": "Checks \"Turn off Microsoft consumer experiences\".",
+      "rationale": "Prevents automatic installation of suggested third-party apps on business devices.",
+      "remediation": {
+        "text": "GPO: Windows Components > Cloud Content > Turn off Microsoft consumer experiences = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "5.34"
+        ],
+        "cisControls": [
+          "2.5"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "Client"
+      ],
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+        "name": "DisableWindowsConsumerFeatures",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-030",
+      "title": "Page file is cleared at shutdown",
+      "severity": "Low",
+      "description": "Checks \"Shutdown: Clear virtual memory pagefile\".",
+      "rationale": "The page file can contain fragments of sensitive data (passwords, documents) readable offline.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Shutdown: Clear virtual memory pagefile = Enabled (increases shutdown time; BitLocker is the primary control)."
+      },
+      "references": {
+        "iso27002": [
+          "8.10"
+        ],
+        "nist": [
+          "SC-4",
+          "MP-6"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+        "name": "ClearPageFileAtShutdown",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-031",
+      "title": "Write access to removable storage is denied",
+      "severity": "Low",
+      "description": "Checks \"Removable Disks: Deny write access\".",
+      "rationale": "Blocking writes to USB storage reduces data leakage (use BitLocker To Go with \"Deny write access to removable drives not protected by BitLocker\" as an alternative).",
+      "remediation": {
+        "text": "GPO: System > Removable Storage Access > Removable Disks: Deny write access = Enabled, or BitLocker > Removable Data Drives > Deny write access to removable drives not protected by BitLocker."
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "7.10"
+        ],
+        "cisControls": [
+          "3.9"
+        ],
+        "nist": [
+          "MP-7",
+          "SC-28"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\RemovableStorageDevices\\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}",
+        "name": "Deny_Write",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-SYS-032",
+      "title": "Volume Shadow Copy service is not disabled",
+      "severity": "Low",
+      "description": "Checks that the Volume Shadow Copy service is available for backups and restore points.",
+      "rationale": "Backup software and System Restore depend on VSS.",
+      "remediation": {
+        "text": "Set-Service VSS -StartupType Manual.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13"
+        ],
+        "cisControls": [
+          "11.2"
+        ],
+        "nist": [
+          "CP-9"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "VSS",
+        "property": "StartType",
+        "operator": "ne",
+        "expected": "Disabled"
+      }
+    },
+    {
+      "id": "WC-SYS-040",
+      "title": "Windows Update service is not disabled",
+      "severity": "High",
+      "description": "Checks the Windows Update service start type.",
+      "rationale": "A disabled update service prevents security updates from being installed.",
+      "remediation": {
+        "text": "Set-Service wuauserv -StartupType Manual (default) and make sure updates are managed (WSUS, Intune, Windows Update for Business).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "wuauserv",
+        "property": "StartType",
+        "operator": "ne",
+        "expected": "Disabled"
+      }
+    },
+    {
+      "id": "WC-SYS-041",
+      "title": "Automatic updates are not disabled by policy",
+      "severity": "High",
+      "description": "Checks \"Configure Automatic Updates\" is not set to Disabled.",
+      "rationale": "Disabled automatic updates leave known vulnerabilities unpatched.",
+      "remediation": {
+        "text": "GPO: Windows Components > Windows Update > Configure Automatic Updates = Enabled (4 - Auto download and schedule the install), or manage updates with WSUS/Intune."
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "NoAutoUpdate",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-042",
+      "title": "No reboot is pending to complete updates",
+      "severity": "Low",
+      "description": "Checks for a pending reboot after Windows updates.",
+      "rationale": "Updates are not effective until the computer restarts.",
+      "remediation": {
+        "text": "Restart the computer during the next maintenance window.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registryKey",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired",
+            "exists": false
+          },
+          {
+            "type": "registryKey",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-SYS-043",
+      "title": "Windows Update does not use an unencrypted intranet server",
+      "severity": "High",
+      "description": "Checks that a configured WSUS server uses HTTPS.",
+      "rationale": "WSUS over HTTP allows attackers on the network to inject malicious \"updates\" (WSUSpect).",
+      "remediation": {
+        "text": "Configure WSUS with TLS and set \"Specify intranet Microsoft update service location\" to an https:// URL.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.24"
+        ],
+        "cisControls": [
+          "7.3",
+          "3.10"
+        ],
+        "nist": [
+          "SI-2",
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+        "name": "WUServer",
+        "operator": "match",
+        "expected": "^https://",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

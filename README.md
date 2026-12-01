@@ -1,0 +1,209 @@
+# WinCompliance
+
+Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+ and common
+applications, written in PowerShell 7. Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
+and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
+be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
+
+> **Svenska:** WinCompliance är ett kommandoradsverktyg som granskar att en Windows-dator och dess applikationer
+> är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
+> listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil.
+> Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
+
+## Features
+
+- **255 automated checks** – 224 for the operating system and 31 for applications – plus 86 manual ISO 27002 items.
+- **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
+  Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
+  ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
+  SMBv1/signing, LLMNR/NetBIOS, RDP + NLA, WinRM, Remote Assistance, advanced audit policy, event log sizes,
+  PowerShell logging, PowerShell 2.0, time sync, Windows Update, OS end-of-life, patch age, services and more.
+- **Application modules**: Microsoft Edge, Google Chrome, Mozilla Firefox, Microsoft 365 Apps/Office
+  (macros, Protected View, DDE, trusted locations for Word/Excel/PowerPoint/Outlook), Adobe Acrobat Reader and an
+  end-of-life / known-vulnerable software scanner. Applications that are not installed are marked N/A.
+- **Profiles**: `baseline`, `high` and `iso27002` (default: everything plus manual controls). Profiles carry
+  parameters such as minimum password length, so thresholds are changed without touching checks.
+- **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,
+  severity, ISO theme/control, category and application; free-text search; expandable details; ISO control view;
+  CSV export of the filtered view; light/dark mode; print-friendly).
+- **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
+  for confirmation and saves previous values to a rollback file.
+- **Testable**: all Windows access goes through a provider object. A mock provider (and JSON machine descriptions
+  in `tests/fixtures`) lets the engine and every check run in Pester on any OS.
+
+## Requirements
+
+- PowerShell 7.2 or later (`winget install Microsoft.PowerShell`)
+- Windows 10/11 or Windows Server 2019/2022/2025 for live scans
+- Run as administrator for full coverage (security policy, audit policy, BitLocker, TPM). Without elevation those
+  checks are reported as *Skipped*.
+
+## Quick start
+
+```powershell
+git clone https://github.com/clbi/WinCompliance.git
+cd WinCompliance
+
+# Full ISO 27002 scan, console output + interactive HTML report in .\reports
+pwsh -File .\wincompliance.ps1 scan
+
+# Baseline profile, all report formats
+pwsh -File .\wincompliance.ps1 scan --profile baseline --format all --output C:\Reports
+
+# Only browsers, no OS checks
+pwsh -File .\wincompliance.ps1 scan --app chrome,edge,firefox --skip-os
+
+# Only the checks for some ISO controls, high severity and above
+pwsh -File .\wincompliance.ps1 scan --control 8.5,8.7 --severity High
+
+# Try it without Windows: offline scan of a machine description
+pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format console,html
+```
+
+### Commands
+
+| Command | Description |
+|---|---|
+| `scan` | Run a scan (default command) |
+| `list` | List checks; honours `--profile`, `--app`, `--control`, `--category`, `--severity`, `--json` |
+| `apps` | List application modules (`--detect` shows which are installed) |
+| `profiles` | List profiles |
+| `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
+| `help`, `version` | |
+
+### Scan options
+
+| Option | Description |
+|---|---|
+| `-p, --profile <name\|file>` | `baseline`, `high`, `iso27002` (default) or a path to a profile JSON |
+| `-a, --app <names>` | Only these application modules (comma separated, wildcards). `none` = no apps |
+| `--skip-os` | Skip operating system checks |
+| `-c, --check <ids>` | Only these check ids (wildcards, e.g. `WC-NET-*`) |
+| `--control <ids>` | Only checks mapped to these ISO 27002 controls |
+| `--category <names>` | Only these categories |
+| `-s, --severity <level>` | Minimum severity (Info, Low, Medium, High, Critical) |
+| `-f, --format <list>` | `console,json,csv,html,sarif` or `all` (default `console,html`) |
+| `-o, --output <dir>` / `--name <base>` | Where to write reports and the file base name |
+| `--fail-on <level>` | Lowest failed severity that gives exit code 1 (default `Low`) |
+| `--show-passed`, `-q/--quiet`, `--no-color` | Console output control |
+| `--no-manual` | Leave out the manual ISO 27002 items |
+| `--checks-path <dirs>` | Extra content folders (see *Plugins* below) |
+| `--data <file.json>` | Offline scan against a machine description instead of the local computer |
+| `--remediate [--apply] [--yes]` | Dry-run / apply automatic remediation for failed checks |
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No failed checks at or above `--fail-on` |
+| 1 | One or more failed checks at or above `--fail-on` |
+| 2 | Usage or tool error, or checks that could not be evaluated (and no failures) |
+
+### Using the module directly
+
+```powershell
+Import-Module .\WinCompliance.psd1
+$result = Invoke-WCScan -ProfileName high -App office
+$result.Results | Where-Object Status -eq 'Fail' | Sort-Object Severity
+$result | Export-WCReport -Format html,sarif -OutputDirectory .\reports
+Get-WCCheck | Where-Object { $_.references.iso27002 -contains '8.24' }
+```
+
+## Result statuses
+
+| Status | Meaning |
+|---|---|
+| Pass / Fail | The setting is / is not compliant |
+| Error | The check could not be evaluated (message says why) |
+| Skipped | Needs an elevated session |
+| N/A | Not applicable (wrong platform, application not installed, feature not in use – e.g. RDP checks when RDP is off) |
+| Manual | ISO 27002 control (or part of one) that needs documented evidence outside this tool |
+
+## ISO/IEC 27002:2022 mapping
+
+`data/iso27002-2022.json` lists all 93 controls with an assessment type:
+
+- **technical** (7 controls, e.g. 8.5, 8.7, 8.24) – fully covered by automated checks;
+- **partial** (26 controls, e.g. 5.17, 7.10, 8.8, 8.13) – automated checks plus a manual item for the organisational part;
+- **organisational** (60 controls) – reported as manual items with guidance on what evidence to look for.
+
+The HTML report's *ISO 27002 controls* tab shows each control as Compliant, Partially compliant, Non-compliant,
+Manual or Not assessed. Control titles follow the standard; the guidance texts are WinCompliance's own summaries.
+`wincompliance.ps1 controls` prints the mapping. Every check must map to at least one control (the test suite
+enforces this).
+
+## Architecture
+
+```
+wincompliance.ps1            CLI (argument parsing, exit codes)
+WinCompliance.psd1/.psm1     Module
+src/Core/                    Engine, catalogue loader, operators, remediation
+src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
+                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not
+src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
+src/Reporters/               console, json, csv, sarif, html (+ templates/report.html)
+checks/os/*.json             Data-driven OS checks, grouped by area
+checks/os/scripts/*.ps1      Script checks for logic that does not fit a data test
+apps/<name>/app.json         Application module: detection + version rule
+apps/<name>/checks/*         Application checks (JSON or .ps1)
+profiles/*.json              Scan profiles and their parameters
+data/                        ISO 27002 catalogue, Windows lifecycle, software lifecycle rules
+tests/                       Pester tests and fixtures (hardened.json, weak.json)
+```
+
+## Adding checks and applications
+
+**Adding a check or an application is adding a file.** See [docs/ADDING-CHECKS.md](docs/ADDING-CHECKS.md) for the
+full schema. In short:
+
+```json
+{
+  "defaults": { "category": "Network security" },
+  "checks": [
+    {
+      "id": "WC-NET-100",
+      "title": "LLMNR is disabled",
+      "severity": "Medium",
+      "level": "baseline",
+      "description": "Checks \"Turn off multicast name resolution\".",
+      "rationale": "LLMNR can be spoofed to capture NTLM hashes.",
+      "remediation": { "text": "GPO: Network > DNS Client > Turn off multicast name resolution = Enabled." },
+      "references": { "iso27002": ["8.20"], "cisControls": ["4.8"], "nist": ["SC-20"] },
+      "test": { "type": "registry", "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient",
+                "name": "EnableMulticast", "operator": "eq", "expected": 0 }
+    }
+  ]
+}
+```
+
+Drop it in `checks/os/` (or in `apps/<name>/checks/`), run `wincompliance.ps1 list --check WC-NET-100` and
+`Invoke-Pester ./tests` – the catalogue tests validate the new check automatically.
+
+To keep your own checks outside this repository, put them in a folder with the same layout (`checks/`, `apps/`,
+`profiles/`, `data/`) and pass `--checks-path <folder>` or set `WINCOMPLIANCE_PATH`.
+
+## Testing
+
+```powershell
+Install-Module Pester -MinimumVersion 5.5 -Scope CurrentUser
+Invoke-Pester ./tests -ExcludeTag Integration      # unit tests, any OS (mock provider)
+Invoke-Pester ./tests -Tag Integration             # live scan, Windows only (elevated)
+```
+
+GitHub Actions runs the unit tests on Windows and Linux, and the integration tests plus a full scan (all report
+formats uploaded as a build artifact) on `windows-latest`.
+
+## Keeping data current
+
+- `data/os-lifecycle.json` – Windows end-of-servicing dates (verify at https://learn.microsoft.com/lifecycle).
+- `data/software-lifecycle.json` – end-of-life products and minimum secure versions; review at least quarterly
+  and add the software used in your organisation.
+
+## Limitations
+
+- Office policies are per user; the checks read the account that runs the scan (HKCU).
+- Firefox policies are read from the registry (GPO); `policies.json` is not evaluated.
+- Third-party anti-malware: Defender-specific checks are N/A when Defender runs in passive mode; WC-MAL-001 checks
+  Windows Security Center for an active product.
+- Extended Security Updates (ESU) are not detected; exclude `WC-UPD-001` in a profile if you have ESU.
+- Domain-wide settings (e.g. domain password policy) are evaluated as they apply to the scanned machine.

@@ -1,0 +1,191 @@
+{
+  "defaults": {
+    "category": "Mozilla Firefox"
+  },
+  "checks": [
+    {
+      "id": "WC-FFX-001",
+      "title": "Firefox: application updates are not disabled",
+      "severity": "High",
+      "description": "Checks the DisableAppUpdate policy.",
+      "rationale": "Firefox security releases must be installed promptly.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Disable Update = Disabled), or manage updates centrally and verify version currency."
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4",
+          "9.1"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+        "name": "DisableAppUpdate",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-FFX-002",
+      "title": "Firefox: minimum TLS version is 1.2",
+      "severity": "Medium",
+      "description": "Checks the SSLVersionMin policy.",
+      "rationale": "Prevents downgrade to deprecated TLS versions.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Minimum SSL version enabled = TLS 1.2).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+          "name": "SSLVersionMin",
+          "value": "tls1.2",
+          "valueType": "String"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+        "name": "SSLVersionMin",
+        "operator": "in",
+        "expected": [
+          "tls1.2",
+          "tls1.3"
+        ]
+      }
+    },
+    {
+      "id": "WC-FFX-003",
+      "title": "Firefox: telemetry is disabled",
+      "severity": "Low",
+      "description": "Checks the DisableTelemetry policy.",
+      "rationale": "Limits transfer of usage data to the vendor.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Disable Telemetry = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "5.34"
+        ],
+        "nist": [
+          "PT-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+        "name": "DisableTelemetry",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FFX-004",
+      "title": "Firefox: built-in password manager is disabled",
+      "severity": "Low",
+      "description": "Checks the PasswordManagerEnabled policy.",
+      "rationale": "Browser-stored passwords are targeted by info-stealer malware.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Password Manager = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+        "name": "PasswordManagerEnabled",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-FFX-005",
+      "title": "Firefox: Enhanced Tracking Protection is enforced",
+      "severity": "Low",
+      "description": "Checks the EnableTrackingProtection policy.",
+      "rationale": "Blocks trackers, cryptominers and fingerprinting scripts.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Tracking Protection > Enabled = Enabled, Locked)."
+      },
+      "references": {
+        "iso27002": [
+          "8.23",
+          "5.34"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox\\EnableTrackingProtection",
+        "name": "Value",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FFX-006",
+      "title": "Firefox: extension installation is restricted",
+      "severity": "Low",
+      "description": "Checks that ExtensionSettings defines a default \"blocked\" installation mode (allow list).",
+      "rationale": "Malicious extensions can read all browser data.",
+      "remediation": {
+        "text": "Firefox enterprise policy (GPO with Mozilla ADMX: Mozilla > Firefox > Extensions > Extension Management) with {\"*\": {\"installation_mode\": \"blocked\"}, \"<id>\": {\"installation_mode\": \"allowed\"}}.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+        "name": "ExtensionSettings",
+        "operator": "match",
+        "expected": "\"installation_mode\"\\s*:\\s*\"blocked\""
+      }
+    }
+  ]
+}

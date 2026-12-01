@@ -1,0 +1,457 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Remote access"
+  },
+  "checks": [
+    {
+      "id": "WC-RA-001",
+      "title": "RDP requires Network Level Authentication",
+      "severity": "High",
+      "description": "Checks that Remote Desktop requires Network Level Authentication (NLA). Only evaluated when RDP is enabled.",
+      "rationale": "NLA authenticates users before a session is created, reducing exposure to pre-authentication exploits (e.g. BlueKeep) and brute force.",
+      "remediation": {
+        "text": "GPO: Windows Components > Remote Desktop Services > Remote Desktop Session Host > Security > Require user authentication for remote connections by using Network Level Authentication = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "IA-2"
+        ]
+      },
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp",
+        "name": "UserAuthentication",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RA-002",
+      "title": "RDP uses the SSL/TLS security layer",
+      "severity": "Medium",
+      "description": "Checks the RDP security layer (2 = SSL/TLS). Only evaluated when RDP is enabled.",
+      "rationale": "The native RDP security layer does not authenticate the server and is vulnerable to man-in-the-middle attacks.",
+      "remediation": {
+        "text": "GPO: Remote Desktop Session Host > Security > Require use of specific security layer for remote (RDP) connections = SSL."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "AC-17(2)",
+          "SC-8"
+        ]
+      },
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp",
+        "name": "SecurityLayer",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-RA-003",
+      "title": "RDP client connection encryption level is High",
+      "severity": "Medium",
+      "description": "Checks the RDP encryption level (3 = High). Only evaluated when RDP is enabled.",
+      "rationale": "Lower levels allow weak encryption.",
+      "remediation": {
+        "text": "GPO: Remote Desktop Session Host > Security > Set client connection encryption level = High Level.",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp",
+          "name": "MinEncryptionLevel",
+          "value": 3,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "AC-17(2)",
+          "SC-8"
+        ]
+      },
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp",
+        "name": "MinEncryptionLevel",
+        "operator": "ge",
+        "expected": 3
+      }
+    },
+    {
+      "id": "WC-RA-004",
+      "title": "RDP drive redirection is disabled",
+      "severity": "Medium",
+      "description": "Checks \"Do not allow drive redirection\". Only evaluated when RDP is enabled.",
+      "rationale": "Drive redirection lets data be copied off the host and malware be copied onto it.",
+      "remediation": {
+        "text": "GPO: Remote Desktop Session Host > Device and Resource Redirection > Do not allow drive redirection = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-17",
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fDisableCdm",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RA-005",
+      "title": "RDP always prompts for a password",
+      "severity": "Low",
+      "description": "Checks \"Always prompt for password upon connection\". Only evaluated when RDP is enabled.",
+      "rationale": "Saved RDP credentials on the client could otherwise be used by anyone at that client.",
+      "remediation": {
+        "text": "GPO: Remote Desktop Session Host > Security > Always prompt for password upon connection = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "nist": [
+          "AC-17",
+          "IA-2"
+        ]
+      },
+      "level": "high",
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fPromptForPassword",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RA-006",
+      "title": "Idle RDP sessions are limited",
+      "severity": "Low",
+      "description": "Checks \"Set time limit for active but idle Remote Desktop Services sessions\" (<= 15 minutes). Only evaluated when RDP is enabled.",
+      "rationale": "Idle remote sessions can be hijacked.",
+      "remediation": {
+        "text": "GPO: Remote Desktop Session Host > Session Time Limits > Set time limit for active but idle Remote Desktop Services sessions = 15 minutes or less.",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+          "name": "MaxIdleTime",
+          "value": 900000,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "7.7"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-12"
+        ]
+      },
+      "level": "high",
+      "appliesTo": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 0
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "MaxIdleTime",
+        "operator": "between",
+        "expected": [
+          1,
+          900000
+        ]
+      }
+    },
+    {
+      "id": "WC-RA-007",
+      "title": "Remote Assistance (unsolicited help requests) is disabled",
+      "severity": "Medium",
+      "description": "Checks \"Configure Solicited Remote Assistance\" / Remote Assistance connections.",
+      "rationale": "Remote Assistance can be abused by social engineering to gain control of a session.",
+      "remediation": {
+        "text": "GPO: System > Remote Assistance > Configure Solicited Remote Assistance = Disabled (use a managed remote support tool instead)."
+      },
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance",
+        "name": "fAllowToGetHelp",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-RA-008",
+      "title": "WinRM client does not use Basic authentication",
+      "severity": "High",
+      "description": "Checks \"Allow Basic authentication\" for the WinRM client.",
+      "rationale": "Basic authentication sends credentials in an easily decodable form.",
+      "remediation": {
+        "text": "GPO: Windows Components > Windows Remote Management (WinRM) > WinRM Client > Allow Basic authentication = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "AC-17",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Client",
+        "name": "AllowBasic",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-RA-009",
+      "title": "WinRM client does not allow unencrypted traffic",
+      "severity": "High",
+      "description": "Checks \"Allow unencrypted traffic\" for the WinRM client.",
+      "rationale": "Unencrypted WinRM traffic exposes commands and credentials.",
+      "remediation": {
+        "text": "GPO: WinRM Client > Allow unencrypted traffic = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Client",
+        "name": "AllowUnencryptedTraffic",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-RA-010",
+      "title": "WinRM service does not use Basic authentication",
+      "severity": "High",
+      "description": "Checks \"Allow Basic authentication\" for the WinRM service.",
+      "rationale": "Basic authentication sends credentials in an easily decodable form.",
+      "remediation": {
+        "text": "GPO: WinRM Service > Allow Basic authentication = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "AC-17",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service",
+        "name": "AllowBasic",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-RA-011",
+      "title": "WinRM service does not allow unencrypted traffic",
+      "severity": "High",
+      "description": "Checks \"Allow unencrypted traffic\" for the WinRM service.",
+      "rationale": "Unencrypted WinRM traffic exposes commands and credentials.",
+      "remediation": {
+        "text": "GPO: WinRM Service > Allow unencrypted traffic = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service",
+        "name": "AllowUnencryptedTraffic",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-RA-012",
+      "title": "WinRM service does not store RunAs credentials",
+      "severity": "Medium",
+      "description": "Checks \"Disallow WinRM from storing RunAs credentials\".",
+      "rationale": "Stored RunAs credentials can be reused by anyone able to configure plug-ins.",
+      "remediation": {
+        "text": "GPO: WinRM Service > Disallow WinRM from storing RunAs credentials = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "5.17"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service",
+        "name": "DisableRunAs",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RA-013",
+      "title": "Remote Registry service is disabled",
+      "severity": "Medium",
+      "description": "Checks the Remote Registry service.",
+      "rationale": "Remote registry access eases remote reconnaissance and configuration tampering.",
+      "remediation": {
+        "text": "Set-Service RemoteRegistry -StartupType Disabled (unless required by management tooling)."
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "platforms": [
+        "Client"
+      ],
+      "test": {
+        "type": "service",
+        "name": "RemoteRegistry",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

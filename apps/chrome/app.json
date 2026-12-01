@@ -1,0 +1,23 @@
+{
+  "name": "chrome",
+  "displayName": "Google Chrome",
+  "vendor": "Google",
+  "description": "Google Chrome policy hardening.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Google Chrome$"
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^Google Chrome$"
+  }
+}

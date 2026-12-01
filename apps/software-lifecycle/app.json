@@ -1,0 +1,11 @@
+{
+  "name": "software-lifecycle",
+  "displayName": "Installed software lifecycle",
+  "vendor": "(any)",
+  "description": "Finds end-of-life and known-vulnerable versions of installed software using data/software-lifecycle.json. Always applies.",
+  "detection": {
+    "type": "os",
+    "property": "Build",
+    "operator": "exists"
+  }
+}

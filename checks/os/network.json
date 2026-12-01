@@ -1,0 +1,714 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Network security"
+  },
+  "checks": [
+    {
+      "id": "WC-NET-001",
+      "title": "Windows Firewall Domain profile is enabled",
+      "severity": "High",
+      "description": "Checks that the Domain firewall profile is on (effective policy).",
+      "rationale": "The host firewall limits exposure of network services and lateral movement.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Windows Settings > Security Settings > Windows Defender Firewall with Advanced Security > Domain Profile > Firewall state = On (recommended).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Domain",
+        "property": "Enabled",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-002",
+      "title": "Windows Firewall Domain profile blocks inbound connections by default",
+      "severity": "High",
+      "description": "Checks the default inbound action of the Domain profile.",
+      "rationale": "Default-deny inbound ensures only explicitly allowed services are reachable.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Domain Profile > Inbound connections = Block (default).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7(5)"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Domain",
+        "property": "DefaultInboundAction",
+        "operator": "eq",
+        "expected": "Block"
+      }
+    },
+    {
+      "id": "WC-NET-003",
+      "title": "Windows Firewall Domain profile logs dropped packets",
+      "severity": "Low",
+      "description": "Checks dropped-packet logging for the Domain profile.",
+      "rationale": "Firewall logs help detect scanning and investigate incidents.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Domain Profile > Logging > Log dropped packets = Yes, size limit 16384 KB or more.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-2",
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "firewall",
+        "profile": "Domain",
+        "property": "LogBlocked",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-004",
+      "title": "Windows Firewall Private profile is enabled",
+      "severity": "High",
+      "description": "Checks that the Private firewall profile is on (effective policy).",
+      "rationale": "The host firewall limits exposure of network services and lateral movement.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Windows Settings > Security Settings > Windows Defender Firewall with Advanced Security > Private Profile > Firewall state = On (recommended).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Private",
+        "property": "Enabled",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-005",
+      "title": "Windows Firewall Private profile blocks inbound connections by default",
+      "severity": "High",
+      "description": "Checks the default inbound action of the Private profile.",
+      "rationale": "Default-deny inbound ensures only explicitly allowed services are reachable.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Private Profile > Inbound connections = Block (default).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7(5)"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Private",
+        "property": "DefaultInboundAction",
+        "operator": "eq",
+        "expected": "Block"
+      }
+    },
+    {
+      "id": "WC-NET-006",
+      "title": "Windows Firewall Private profile logs dropped packets",
+      "severity": "Low",
+      "description": "Checks dropped-packet logging for the Private profile.",
+      "rationale": "Firewall logs help detect scanning and investigate incidents.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Private Profile > Logging > Log dropped packets = Yes, size limit 16384 KB or more.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-2",
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "firewall",
+        "profile": "Private",
+        "property": "LogBlocked",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-007",
+      "title": "Windows Firewall Public profile is enabled",
+      "severity": "High",
+      "description": "Checks that the Public firewall profile is on (effective policy).",
+      "rationale": "The host firewall limits exposure of network services and lateral movement.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Windows Settings > Security Settings > Windows Defender Firewall with Advanced Security > Public Profile > Firewall state = On (recommended).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "8.1",
+          "6.7"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Public",
+        "property": "Enabled",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-008",
+      "title": "Windows Firewall Public profile blocks inbound connections by default",
+      "severity": "High",
+      "description": "Checks the default inbound action of the Public profile.",
+      "rationale": "Default-deny inbound ensures only explicitly allowed services are reachable.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Public Profile > Inbound connections = Block (default).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "6.7"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7(5)"
+        ]
+      },
+      "test": {
+        "type": "firewall",
+        "profile": "Public",
+        "property": "DefaultInboundAction",
+        "operator": "eq",
+        "expected": "Block"
+      }
+    },
+    {
+      "id": "WC-NET-009",
+      "title": "Windows Firewall Public profile logs dropped packets",
+      "severity": "Low",
+      "description": "Checks dropped-packet logging for the Public profile.",
+      "rationale": "Firewall logs help detect scanning and investigate incidents.",
+      "remediation": {
+        "text": "GPO: Windows Defender Firewall with Advanced Security > Public Profile > Logging > Log dropped packets = Yes, size limit 16384 KB or more.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-2",
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "firewall",
+        "profile": "Public",
+        "property": "LogBlocked",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NET-010",
+      "title": "SMBv1 server protocol is disabled",
+      "severity": "Critical",
+      "description": "Checks that the SMB 1.0 server is removed or disabled.",
+      "rationale": "SMBv1 is obsolete and was exploited by WannaCry/NotPetya (EternalBlue).",
+      "remediation": {
+        "text": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol (client), or Set-SmbServerConfiguration -EnableSMB1Protocol $false.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "feature",
+            "name": "SMB1Protocol",
+            "operator": "in",
+            "expected": [
+              "Disabled",
+              "Absent"
+            ],
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+            "name": "SMB1",
+            "operator": "eq",
+            "expected": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-NET-011",
+      "title": "SMBv1 client driver is disabled",
+      "severity": "High",
+      "description": "Checks that the SMB 1.0 client (mrxsmb10) is removed or disabled.",
+      "rationale": "The SMBv1 client can be abused for downgrade and relay attacks.",
+      "remediation": {
+        "text": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol-Client, or set the mrxsmb10 driver start type to Disabled (MS Security Guide).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "feature",
+            "name": "SMB1Protocol-Client",
+            "operator": "in",
+            "expected": [
+              "Disabled",
+              "Absent"
+            ],
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "mrxsmb10",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Disabled",
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-NET-012",
+      "title": "SMB server requires packet signing",
+      "severity": "High",
+      "description": "Checks \"Microsoft network server: Digitally sign communications (always)\".",
+      "rationale": "Unsigned SMB allows NTLM relay and man-in-the-middle tampering.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Microsoft network server: Digitally sign communications (always) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "RequireSecuritySignature",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-NET-013",
+      "title": "SMB client requires packet signing",
+      "severity": "High",
+      "description": "Checks \"Microsoft network client: Digitally sign communications (always)\".",
+      "rationale": "Unsigned SMB allows man-in-the-middle attacks against file shares and Group Policy.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Microsoft network client: Digitally sign communications (always) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
+        "name": "RequireSecuritySignature",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-NET-014",
+      "title": "SMB client does not send unencrypted passwords to third-party servers",
+      "severity": "High",
+      "description": "Checks \"Microsoft network client: Send unencrypted password to third-party SMB servers\".",
+      "rationale": "Plain-text passwords on the network can be sniffed.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Microsoft network client: Send unencrypted password to third-party SMB servers = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters",
+        "name": "EnablePlainTextPassword",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-NET-015",
+      "title": "Insecure guest logons to SMB servers are disabled",
+      "severity": "Medium",
+      "description": "Checks \"Enable insecure guest logons\".",
+      "rationale": "Guest access to SMB shares cannot be authenticated and is easily spoofed.",
+      "remediation": {
+        "text": "GPO: Network > Lanman Workstation > Enable insecure guest logons = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-3",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanWorkstation",
+        "name": "AllowInsecureGuestAuth",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-NET-016",
+      "title": "LLMNR (multicast name resolution) is disabled",
+      "severity": "Medium",
+      "description": "Checks \"Turn off multicast name resolution\".",
+      "rationale": "LLMNR responses can be spoofed (Responder) to capture NTLM hashes.",
+      "remediation": {
+        "text": "GPO: Network > DNS Client > Turn off multicast name resolution = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-20",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient",
+        "name": "EnableMulticast",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-NET-017",
+      "title": "NetBIOS name resolution uses P-node (no broadcasts)",
+      "severity": "Medium",
+      "description": "Checks NetBT NodeType = 2 (P-node), which disables NBT-NS broadcast name resolution.",
+      "rationale": "NBT-NS broadcasts can be spoofed to capture credentials, like LLMNR.",
+      "remediation": {
+        "text": "MS Security Guide: \"NetBT NodeType configuration\" = P-node, or disable NetBIOS over TCP/IP on all adapters."
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-20",
+          "CM-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters",
+        "name": "NodeType",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-NET-018",
+      "title": "IPv4 source routing is disabled",
+      "severity": "Low",
+      "description": "Checks \"MSS: (DisableIPSourceRouting) IP source routing protection level\" = Highest protection.",
+      "rationale": "Source-routed packets can be used to bypass network controls.",
+      "remediation": {
+        "text": "MSS-legacy GPO: (DisableIPSourceRouting) = Highest protection, source routing is completely disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters",
+        "name": "DisableIPSourceRouting",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-NET-019",
+      "title": "IPv6 source routing is disabled",
+      "severity": "Low",
+      "description": "Checks \"MSS: (DisableIPSourceRouting IPv6)\" = Highest protection.",
+      "rationale": "Source-routed packets can be used to bypass network controls.",
+      "remediation": {
+        "text": "MSS-legacy GPO: (DisableIPSourceRouting IPv6) = Highest protection."
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters",
+        "name": "DisableIPSourceRouting",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-NET-020",
+      "title": "ICMP redirects cannot override OSPF routes",
+      "severity": "Low",
+      "description": "Checks \"MSS: (EnableICMPRedirect)\" = Disabled.",
+      "rationale": "ICMP redirects can be used to reroute traffic through an attacker.",
+      "remediation": {
+        "text": "MSS-legacy GPO: (EnableICMPRedirect) Allow ICMP redirects to override OSPF generated routes = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters",
+        "name": "EnableICMPRedirect",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-NET-021",
+      "title": "Windows Defender Firewall service is running",
+      "severity": "High",
+      "description": "Checks the Windows Defender Firewall service (mpssvc).",
+      "rationale": "If the service is stopped no firewall rules are enforced.",
+      "remediation": {
+        "text": "Start-Service mpssvc and make sure its start type is Automatic.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "mpssvc",
+        "property": "Status",
+        "operator": "eq",
+        "expected": "Running"
+      }
+    },
+    {
+      "id": "WC-NET-022",
+      "title": "WPAD automatic proxy discovery service is disabled",
+      "severity": "Low",
+      "description": "Checks that WinHTTP Web Proxy Auto-Discovery is disabled when no PAC/WPAD is used.",
+      "rationale": "WPAD can be spoofed to redirect web traffic and capture credentials.",
+      "remediation": {
+        "text": "Disable the WinHttpAutoProxySvc service if proxy auto-discovery is not used (verify first; some Windows features depend on it).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.23"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "service",
+        "name": "WinHttpAutoProxySvc",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$comment": "Software that is end-of-life or below a minimum secure version, used by the 'software-lifecycle' application module. Each rule: namePattern (regex on the Programs and Features name), optional publisherPattern, and either eol=true (any version is unsupported) or minVersion (versions below are vulnerable/unsupported), or maxVersionExclusive with eol=true for a range. Keep this list current - review it at least quarterly.",
+  "rules": [
+    { "name": "Adobe Flash Player", "namePattern": "Adobe Flash Player", "eol": true, "severity": "Critical", "reason": "End of life since 2020-12-31; no security updates." },
+    { "name": "Microsoft Silverlight", "namePattern": "Microsoft Silverlight", "eol": true, "severity": "High", "reason": "End of support 2021-10-12." },
+    { "name": "Adobe Shockwave Player", "namePattern": "Adobe Shockwave", "eol": true, "severity": "High", "reason": "Discontinued 2019." },
+    { "name": "QuickTime for Windows", "namePattern": "^QuickTime", "eol": true, "severity": "High", "reason": "Unsupported since 2016 with known unpatched vulnerabilities." },
+    { "name": "Java 6/7", "namePattern": "^Java(\\(TM\\))? (6|7)\\b", "eol": true, "severity": "Critical", "reason": "Java SE 6 and 7 public updates ended." },
+    { "name": "Python 2", "namePattern": "^Python 2\\.", "eol": true, "severity": "High", "reason": "Python 2 end of life 2020-01-01." },
+    { "name": "Microsoft Office 2010", "namePattern": "Microsoft Office .*2010", "eol": true, "severity": "High", "reason": "Extended support ended 2020-10-13." },
+    { "name": "Microsoft Office 2013", "namePattern": "Microsoft Office .*2013", "eol": true, "severity": "High", "reason": "Extended support ended 2023-04-11." },
+    { "name": "Microsoft Office 2016", "namePattern": "Microsoft Office .*2016", "eol": true, "severity": "High", "reason": "Extended support ended 2025-10-14." },
+    { "name": "Microsoft Office 2019", "namePattern": "Microsoft Office .*2019", "eol": true, "severity": "High", "reason": "Extended support ended 2025-10-14." },
+    { "name": "Adobe Reader XI / Acrobat XI", "namePattern": "Adobe (Reader|Acrobat) XI", "eol": true, "severity": "High", "reason": "End of support 2017-10-15." },
+    { "name": "Adobe Acrobat (Reader) DC 2015/2017", "namePattern": "Adobe Acrobat (Reader )?(DC )?\\(?20(15|17)\\)?", "eol": true, "severity": "High", "reason": "Classic track 2015/2017 out of support." },
+    { "name": "Adobe Acrobat (Reader) 2020", "namePattern": "Adobe Acrobat (Reader )?2020", "eol": true, "severity": "High", "reason": "Acrobat 2020 classic track support ended 2025-11-30." },
+    { "name": "Internet Explorer 11 (application)", "namePattern": "^Internet Explorer", "eol": true, "severity": "Medium", "reason": "IE11 desktop application retired 2022-06-15." },
+    { "name": "Mozilla Firefox ESR < 115", "namePattern": "Mozilla Firefox.*ESR", "minVersion": "115.0", "severity": "High", "reason": "Old ESR branches no longer receive security updates." },
+    { "name": "7-Zip < 24.09", "namePattern": "^7-Zip", "minVersion": "24.09", "severity": "Medium", "reason": "CVE-2025-0411 (Mark-of-the-Web bypass) fixed in 24.09." },
+    { "name": "WinRAR < 7.13", "namePattern": "^WinRAR", "minVersion": "7.13", "severity": "High", "reason": "CVE-2025-8088 (path traversal, exploited in the wild) fixed in 7.13." },
+    { "name": "PuTTY < 0.81", "namePattern": "^PuTTY", "minVersion": "0.81", "severity": "High", "reason": "CVE-2024-31497 (NIST P-521 private key recovery) fixed in 0.81." },
+    { "name": "Notepad++ < 8.8.1", "namePattern": "^Notepad\\+\\+", "minVersion": "8.8.1", "severity": "Medium", "reason": "CVE-2025-49144 (installer privilege escalation) fixed in 8.8.1." },
+    { "name": "VLC media player < 3.0.21", "namePattern": "^VLC media player", "minVersion": "3.0.21", "severity": "Medium", "reason": "Memory corruption fixes up to 3.0.21." },
+    { "name": "OpenSSL 1.x", "namePattern": "^OpenSSL.*\\b1\\.[01]\\.", "eol": true, "severity": "High", "reason": "OpenSSL 1.1.1 end of life 2023-09-11." },
+    { "name": "TeamViewer < 15", "namePattern": "^TeamViewer", "minVersion": "15.0", "severity": "Medium", "reason": "Versions before 15 are out of support." },
+    { "name": "Node.js < 20", "namePattern": "^Node\\.js", "minVersion": "20.0", "severity": "Medium", "reason": "Node.js 18 and older are end of life." }
+  ]
+}
