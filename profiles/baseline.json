@@ -1,0 +1,21 @@
+{
+  "name": "baseline",
+  "description": "Essential hardening for all Windows endpoints and servers. Low false-positive rate; suitable as a minimum standard.",
+  "levels": ["baseline"],
+  "includeManualControls": false,
+  "parameters": {
+    "MinPasswordLength": 14,
+    "MaxPasswordAgeDays": 365,
+    "PasswordHistory": 24,
+    "LockoutThreshold": 5,
+    "LockoutDurationMinutes": 15,
+    "InactivityTimeoutSeconds": 900,
+    "MaxCachedLogons": 4,
+    "MaxLocalAdmins": 3,
+    "InactiveAccountDays": 90,
+    "MaxSignatureAgeDays": 3,
+    "MaxPatchAgeDays": 35,
+    "SecurityLogMinBytes": 201326592,
+    "MinFreeDiskPercent": 10
+  }
+}

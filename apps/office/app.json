@@ -1,0 +1,29 @@
+{
+  "name": "office",
+  "displayName": "Microsoft 365 Apps / Office",
+  "vendor": "Microsoft",
+  "description": "Microsoft Office (16.0: Microsoft 365 Apps, Office 2016/2019/2021/2024) macro, Protected View and active content hardening. Office policies are per user: the checks read the current user (HKCU) of the scanning account.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration"
+      },
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Office\\16.0\\Common\\InstallRoot"
+      },
+      {
+        "type": "software",
+        "namePattern": "^(Microsoft (365|Office)|Office 16)"
+      }
+    ]
+  },
+  "version": {
+    "type": "registry",
+    "path": "HKLM:\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration",
+    "name": "VersionToReport",
+    "operator": "exists"
+  }
+}

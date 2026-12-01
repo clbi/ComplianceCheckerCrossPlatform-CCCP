@@ -1,0 +1,24 @@
+@{
+    RootModule           = 'WinCompliance.psm1'
+    ModuleVersion        = '1.0.0'
+    GUID                 = '6f0c7a3e-4b8e-4d6a-9a43-2f1d5b7c9e10'
+    Author               = 'WinCompliance contributors'
+    Description          = 'Modular, read-only security compliance auditing of Windows 10/11, Windows Server 2019+ and common applications, mapped to ISO/IEC 27002:2022.'
+    PowerShellVersion    = '7.2'
+    CompatiblePSEditions = @('Core')
+    FunctionsToExport    = @(
+        'Invoke-WCScan', 'Get-WCCheck', 'Get-WCApp', 'Get-WCProfile', 'Get-WCControl',
+        'Export-WCReport', 'Write-WCConsoleReport', 'Invoke-WCRemediation', 'Get-WCExitCode',
+        'New-WCWindowsProvider', 'New-WCMockProvider', 'New-WCTestResult', 'Invoke-WCTest',
+        'Test-WCOperator', 'Get-WCParameter', 'Invoke-WCCheck'
+    )
+    CmdletsToExport      = @()
+    VariablesToExport    = @()
+    AliasesToExport      = @()
+    PrivateData          = @{
+        PSData = @{
+            Tags       = @('Security', 'Compliance', 'Hardening', 'ISO27002', 'CIS', 'Windows', 'Audit')
+            ProjectUri = 'https://github.com/clbi/WinCompliance'
+        }
+    }
+}

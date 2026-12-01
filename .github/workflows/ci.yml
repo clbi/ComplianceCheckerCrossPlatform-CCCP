@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester and PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+      - name: Lint (errors only)
+        shell: pwsh
+        run: |
+          $issues = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 | Where-Object Severity -EQ 'Error')
+          $issues | Format-Table -AutoSize | Out-String -Width 250 | Write-Host
+          if ($issues) { throw "$(@($issues).Count) PSScriptAnalyzer error(s)" }
+      - name: Pester (mocked provider)
+        shell: pwsh
+        run: |
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = './tests'
+          $cfg.Run.Exit = $true
+          $cfg.Filter.ExcludeTag = 'Integration'
+          $cfg.Output.Verbosity = 'Detailed'
+          $cfg.TestResult.Enabled = $true
+          $cfg.TestResult.OutputPath = 'test-results-${{ matrix.os }}.xml'
+          Invoke-Pester -Configuration $cfg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results-${{ matrix.os }}
+          path: test-results-*.xml
+
+  integration:
+    name: Integration (live scan on windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
+      - name: Pester integration tests
+        shell: pwsh
+        run: |
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = './tests'
+          $cfg.Run.Exit = $true
+          $cfg.Filter.Tag = 'Integration'
+          $cfg.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $cfg
+      - name: Full scan of the runner (all report formats)
+        shell: pwsh
+        run: |
+          ./wincompliance.ps1 scan --profile iso27002 --format all --output reports --name runner --no-color
+          $code = $LASTEXITCODE
+          Write-Host "Exit code: $code (1 = findings, which is expected on a default runner image)"
+          if ($code -notin 0, 1) { exit $code }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runner-compliance-report
+          path: reports/

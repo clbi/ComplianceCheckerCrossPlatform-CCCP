@@ -1,0 +1,19 @@
+{
+  "$comment": "Windows servicing end dates used by WC-UPD-001. Verify and update against https://learn.microsoft.com/lifecycle when new releases ship. 'editions': 'consumer' = Home/Pro/Pro Workstation/SE, 'enterprise' = Enterprise/Education/IoT Enterprise. Server rows use extended support end. ESU (Extended Security Updates) is not detected; add an exclusion in your profile if you have ESU.",
+  "releases": [
+    { "product": "Windows 10 1809 (LTSC 2019)",  "platform": "Client", "build": 17763, "ltsc": true,  "end": { "enterprise": "2029-01-09", "consumer": "2020-11-10" } },
+    { "product": "Windows 10 21H2 (LTSC 2021)",  "platform": "Client", "build": 19044, "ltsc": true,  "end": { "enterprise": "2027-01-12", "consumer": "2022-06-13" } },
+    { "product": "Windows 10 21H2",              "platform": "Client", "build": 19044, "ltsc": false, "end": { "enterprise": "2024-06-11", "consumer": "2023-06-13" } },
+    { "product": "Windows 10 22H2",              "platform": "Client", "build": 19045, "ltsc": false, "end": { "enterprise": "2025-10-14", "consumer": "2025-10-14" } },
+    { "product": "Windows 11 21H2",              "platform": "Client", "build": 22000, "ltsc": false, "end": { "enterprise": "2024-10-08", "consumer": "2023-10-10" } },
+    { "product": "Windows 11 22H2",              "platform": "Client", "build": 22621, "ltsc": false, "end": { "enterprise": "2025-10-14", "consumer": "2024-10-08" } },
+    { "product": "Windows 11 23H2",              "platform": "Client", "build": 22631, "ltsc": false, "end": { "enterprise": "2026-11-10", "consumer": "2025-11-11" } },
+    { "product": "Windows 11 24H2 (LTSC 2024)",  "platform": "Client", "build": 26100, "ltsc": true,  "end": { "enterprise": "2029-10-09", "consumer": "2027-10-12" } },
+    { "product": "Windows 11 24H2",              "platform": "Client", "build": 26100, "ltsc": false, "end": { "enterprise": "2027-10-12", "consumer": "2026-10-13" } },
+    { "product": "Windows 11 25H2",              "platform": "Client", "build": 26200, "ltsc": false, "end": { "enterprise": "2028-10-10", "consumer": "2027-10-12" } },
+    { "product": "Windows Server 2016",          "platform": "Server", "build": 14393, "end": { "server": "2027-01-12" } },
+    { "product": "Windows Server 2019",          "platform": "Server", "build": 17763, "end": { "server": "2029-01-09" } },
+    { "product": "Windows Server 2022",          "platform": "Server", "build": 20348, "end": { "server": "2031-10-14" } },
+    { "product": "Windows Server 2025",          "platform": "Server", "build": 26100, "end": { "server": "2034-10-10" } }
+  ]
+}

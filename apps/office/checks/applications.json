@@ -1,0 +1,270 @@
+{
+  "defaults": {
+    "category": "Microsoft Office"
+  },
+  "checks": [
+    {
+      "id": "WC-OFF-{{app.name}}-001",
+      "title": "{{app.name}}: VBA macros are disabled or only signed macros run",
+      "severity": "High",
+      "description": "Checks VBA macro notification settings for {{app.name}} (3 = only digitally signed, 4 = disable all without notification).",
+      "rationale": "Malicious macros are one of the most common initial access vectors.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > VBA Macro Notification Settings = Disable all except digitally signed macros (or Disable all without notification).",
+        "action": {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security",
+          "name": "VBAWarnings",
+          "value": 4,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.7",
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security",
+        "name": "VBAWarnings",
+        "operator": "in",
+        "expected": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-002",
+      "title": "{{app.name}}: macros in files from the Internet are blocked",
+      "severity": "High",
+      "description": "Checks \"Block macros from running in Office files from the Internet\" for {{app.name}}.",
+      "rationale": "Blocks macros in files that carry the Mark of the Web (e-mail attachments, downloads).",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Block macros from running in Office files from the Internet = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security",
+        "name": "blockcontentexecutionfrominternet",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-003",
+      "title": "{{app.name}}: files from the Internet open in Protected View",
+      "severity": "Medium",
+      "description": "Checks that Protected View for files originating from the Internet is not turned off.",
+      "rationale": "Protected View opens untrusted files in a sandbox without active content.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Protected View > Do not open files from the Internet zone in Protected View = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-3",
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security\\ProtectedView",
+        "name": "DisableInternetFilesInPV",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-004",
+      "title": "{{app.name}}: Outlook attachments open in Protected View",
+      "severity": "Medium",
+      "description": "Checks that Protected View for Outlook attachments is not turned off.",
+      "rationale": "E-mail attachments are a primary malware vector.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Protected View > Turn off Protected View for attachments opened from Outlook = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "9.7",
+          "10.5"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security\\ProtectedView",
+        "name": "DisableAttachmentsInPV",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-005",
+      "title": "{{app.name}}: files in unsafe locations open in Protected View",
+      "severity": "Low",
+      "description": "Checks that Protected View for files in unsafe locations (e.g. Temporary Internet Files) is not turned off.",
+      "rationale": "Files from unsafe locations should not open with active content.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Protected View > Do not open files in unsafe locations in Protected View = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security\\ProtectedView",
+        "name": "DisableUnsafeLocationsInPV",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-006",
+      "title": "{{app.name}}: trusted locations on the network are not allowed",
+      "severity": "Medium",
+      "description": "Checks \"Allow Trusted Locations on the network\".",
+      "rationale": "Network trusted locations let anyone with write access to the share run macros without prompts.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Trusted Locations > Allow Trusted Locations on the network = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security\\Trusted Locations",
+        "name": "AllowNetworkLocations",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-007",
+      "title": "{{app.name}}: programmatic access to the VBA object model is blocked",
+      "severity": "Medium",
+      "description": "Checks \"Trust access to the VBA project object model\".",
+      "rationale": "Access to the VBA object model lets malware write and inject macros.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Trust access to Visual Basic Project = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security",
+        "name": "AccessVBOM",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OFF-{{app.name}}-008",
+      "title": "{{app.name}}: VBA macros from add-ins require signatures",
+      "severity": "Low",
+      "description": "Checks \"Require that application add-ins are signed by Trusted Publisher\".",
+      "rationale": "Unsigned add-ins can run arbitrary code inside the application.",
+      "remediation": {
+        "text": "Office policy (GPO with Office ADMX, User Configuration > Administrative Templates > Microsoft {{app.name}} 2016 > {{app.name}} Options > Security > Trust Center > Require that application add-ins are signed by Trusted Publisher = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-7",
+          "SI-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\{{app.key}}\\Security",
+        "name": "RequireAddinSig",
+        "operator": "eq",
+        "expected": 1
+      }
+    }
+  ],
+  "matrix": {
+    "app": [
+      {
+        "key": "word",
+        "name": "Word"
+      },
+      {
+        "key": "excel",
+        "name": "Excel"
+      },
+      {
+        "key": "powerpoint",
+        "name": "PowerPoint"
+      }
+    ]
+  }
+}

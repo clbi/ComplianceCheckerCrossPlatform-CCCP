@@ -1,0 +1,23 @@
+{
+  "name": "firefox",
+  "displayName": "Mozilla Firefox",
+  "vendor": "Mozilla",
+  "description": "Mozilla Firefox enterprise policy hardening (registry/GPO policies; policies.json is not evaluated).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\firefox.exe"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Mozilla Firefox"
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^Mozilla Firefox"
+  }
+}

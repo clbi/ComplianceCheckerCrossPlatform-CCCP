@@ -1,0 +1,135 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Platform security"
+  },
+  "checks": [
+    {
+      "id": "WC-PLT-002",
+      "title": "Virtualization-based security is running",
+      "severity": "Medium",
+      "description": "Checks that virtualization-based security (VBS) is enabled and running.",
+      "rationale": "VBS is the foundation for Credential Guard, HVCI and other isolation features.",
+      "remediation": {
+        "text": "GPO: System > Device Guard > Turn On Virtualization Based Security = Enabled (Secure Boot, UEFI lock).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.1",
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39",
+          "SI-7"
+        ]
+      },
+      "test": {
+        "type": "cim",
+        "namespace": "root\\Microsoft\\Windows\\DeviceGuard",
+        "class": "Win32_DeviceGuard",
+        "property": "VirtualizationBasedSecurityStatus",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-PLT-003",
+      "title": "Kernel DMA protection is enabled",
+      "severity": "Low",
+      "description": "Checks that Kernel DMA Protection is available/active (DeviceGuard property 7).",
+      "rationale": "Without DMA protection, devices plugged into Thunderbolt/PCIe ports can read memory of a locked machine.",
+      "remediation": {
+        "text": "Enable Kernel DMA Protection in UEFI firmware (IOMMU/VT-d) where supported; otherwise use BitLocker with PIN and disable unused ports.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.1",
+          "7.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "Client"
+      ],
+      "test": {
+        "type": "cim",
+        "namespace": "root\\Microsoft\\Windows\\DeviceGuard",
+        "class": "Win32_DeviceGuard",
+        "property": "AvailableSecurityProperties",
+        "operator": "contains",
+        "expected": 7
+      }
+    },
+    {
+      "id": "WC-PLT-004",
+      "title": "Data Execution Prevention is not disabled",
+      "severity": "Medium",
+      "description": "Checks \"Turn off Data Execution Prevention for Explorer\" is not enabled.",
+      "rationale": "DEP blocks code execution from data pages, a basic exploit mitigation.",
+      "remediation": {
+        "text": "GPO: Windows Components > File Explorer > Turn off Data Execution Prevention for Explorer = Disabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-16"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+        "name": "NoDataExecutionPrevention",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PLT-005",
+      "title": "Structured Exception Handling Overwrite Protection (SEHOP) is enabled",
+      "severity": "Medium",
+      "description": "Checks that SEHOP is not disabled.",
+      "rationale": "SEHOP blocks a common class of stack-based exploits.",
+      "remediation": {
+        "text": "MS Security Guide: Enable Structured Exception Handling Overwrite Protection (SEHOP) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-16"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel",
+        "name": "DisableExceptionChainValidation",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "adobe-reader",
+  "displayName": "Adobe Acrobat Reader",
+  "vendor": "Adobe",
+  "description": "Adobe Acrobat Reader (continuous track, DC) hardening via FeatureLockDown policies.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\AcroRd32.exe"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Adobe Acrobat (Reader|\\(64-bit\\))"
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^Adobe Acrobat"
+  }
+}

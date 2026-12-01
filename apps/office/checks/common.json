@@ -1,0 +1,200 @@
+{
+  "defaults": {
+    "category": "Microsoft Office"
+  },
+  "checks": [
+    {
+      "id": "WC-OFF-001",
+      "title": "Office: macro runtime scan (AMSI) covers all documents",
+      "severity": "Medium",
+      "description": "Checks \"Macro Runtime Scan Scope\" (2 = enable for all files).",
+      "rationale": "Lets the anti-malware product inspect VBA behaviour at runtime through AMSI.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Office 2016 > Security Settings > Macro Runtime Scan Scope = Enable for all files."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Security",
+        "name": "MacroRuntimeScanScope",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-OFF-002",
+      "title": "Office: Visual Basic for Applications is limited to trusted publishers (Outlook)",
+      "severity": "Medium",
+      "description": "Checks Outlook macro security level (3 = signed only, 4 = disable all).",
+      "rationale": "Outlook VBA can be abused for persistence and phishing automation.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Outlook 2016 > Security > Trust Center > Security setting for macros = Warn for signed, disable unsigned (or stricter).",
+        "action": {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Outlook\\Security",
+          "name": "Level",
+          "value": 3,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Outlook\\Security",
+        "name": "Level",
+        "operator": "in",
+        "expected": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-OFF-003",
+      "title": "Word: dynamic data exchange (DDE) is disabled",
+      "severity": "Medium",
+      "description": "Checks that automatic link updates (DDE) in Word mail are disabled.",
+      "rationale": "DDE fields have been used to run commands from documents without macros.",
+      "remediation": {
+        "text": "Set HKCU\\Software\\Microsoft\\Office\\16.0\\Word\\Options\\WordMail\\DontUpdateLinks = 1 (and Options\\DontUpdateLinks = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Microsoft\\Office\\16.0\\Word\\Options\\WordMail",
+        "name": "DontUpdateLinks",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-OFF-004",
+      "title": "Excel: dynamic data exchange server launch is disabled",
+      "severity": "Medium",
+      "description": "Checks \"Don't allow Dynamic Data Exchange (DDE) server launch in Excel\".",
+      "rationale": "DDE can start arbitrary processes from a spreadsheet.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Excel 2016 > Excel Options > Security > Trust Center > External Content > Don't allow Dynamic Data Exchange (DDE) server launch in Excel = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Excel\\Security\\External Content",
+        "name": "DisableDDEServerLaunch",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-OFF-005",
+      "title": "Office: XLM (Excel 4.0) macros are blocked when VBA macros are disabled",
+      "severity": "Medium",
+      "description": "Checks \"Prevent Excel from running XLM macros\" / XLM follows VBA macro settings.",
+      "rationale": "Legacy XLM macros are abused to bypass VBA macro restrictions.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Excel 2016 > Excel Options > Security > Trust Center > Macro Notification Settings > Prevent Excel from running XLM macros = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Excel\\Security",
+        "name": "XL4MacroWarningFollowVBA",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-OFF-006",
+      "title": "Office: legacy file formats are blocked or opened in Protected View",
+      "severity": "Low",
+      "description": "Checks file block settings for legacy Word 2 and earlier binary documents.",
+      "rationale": "Old binary formats are parsed by legacy code with a history of vulnerabilities.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Word 2016 > Word Options > Security > Trust Center > File Block Settings > Word 2 and earlier binary documents = Open/Save blocked.",
+        "action": {
+          "type": "registry",
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Word\\Security\\FileBlock",
+          "name": "Word2AndEarlier",
+          "value": 2,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Word\\Security\\FileBlock",
+        "name": "Word2AndEarlier",
+        "operator": "in",
+        "expected": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    }
+  ]
+}

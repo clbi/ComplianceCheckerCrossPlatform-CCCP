@@ -1,0 +1,315 @@
+{
+  "defaults": {
+    "category": "Microsoft Edge"
+  },
+  "checks": [
+    {
+      "id": "WC-EDGE-001",
+      "title": "Edge: Defender SmartScreen is enabled",
+      "severity": "High",
+      "description": "Checks the SmartScreenEnabled policy.",
+      "rationale": "SmartScreen blocks phishing and malware sites and downloads.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > SmartScreen settings > Configure Microsoft Defender SmartScreen = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3",
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "SmartScreenEnabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-002",
+      "title": "Edge: users cannot bypass SmartScreen warnings for sites",
+      "severity": "Medium",
+      "description": "Checks the PreventSmartScreenPromptOverride policy.",
+      "rationale": "Users routinely click through warnings.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > SmartScreen settings > Prevent bypassing Microsoft Defender SmartScreen prompts for sites = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "PreventSmartScreenPromptOverride",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-003",
+      "title": "Edge: users cannot bypass SmartScreen warnings for downloads",
+      "severity": "Medium",
+      "description": "Checks the PreventSmartScreenPromptOverrideForFiles policy.",
+      "rationale": "Prevents users from running downloads flagged as malicious.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > SmartScreen settings > Prevent bypassing of Microsoft Defender SmartScreen warnings about downloads = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "PreventSmartScreenPromptOverrideForFiles",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-004",
+      "title": "Edge: SmartScreen blocks potentially unwanted apps",
+      "severity": "Low",
+      "description": "Checks the SmartScreenPuaEnabled policy.",
+      "rationale": "Blocks downloads of adware and bundleware.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > SmartScreen settings > Configure Microsoft Defender SmartScreen to block potentially unwanted apps = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "SmartScreenPuaEnabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-005",
+      "title": "Edge: users cannot proceed past TLS certificate errors",
+      "severity": "High",
+      "description": "Checks the SSLErrorOverrideAllowed policy.",
+      "rationale": "Clicking through certificate errors defeats TLS and enables man-in-the-middle attacks.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > Allow users to proceed from the HTTPS warning page = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.23"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "SSLErrorOverrideAllowed",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-EDGE-006",
+      "title": "Edge: dangerous downloads are blocked",
+      "severity": "Medium",
+      "description": "Checks the DownloadRestrictions policy (1 = block dangerous downloads).",
+      "rationale": "Prevents downloading files flagged as dangerous.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > Allow download restrictions = Block dangerous downloads).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DownloadRestrictions",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "DownloadRestrictions",
+        "operator": "in",
+        "expected": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-EDGE-007",
+      "title": "Edge: Microsoft Edge updates are not disabled",
+      "severity": "High",
+      "description": "Checks that the EdgeUpdate UpdateDefault policy does not disable updates.",
+      "rationale": "Browsers are among the most attacked software; updates must flow.",
+      "remediation": {
+        "text": "Remove or set Microsoft Edge Update > Applications > Update policy override default = Always allow updates.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4",
+          "9.1"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+        "name": "UpdateDefault",
+        "operator": "ne",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-EDGE-008",
+      "title": "Edge: extension installation is controlled by an allow list",
+      "severity": "Low",
+      "description": "Checks that ExtensionInstallBlocklist blocks all (\"*\") so only allow-listed extensions can be installed.",
+      "rationale": "Malicious or compromised extensions can read everything in the browser.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > Extensions > Control which extensions cannot be installed = *, and list approved extensions in \"Allow specific extensions to be installed\")."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11",
+          "CM-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallBlocklist",
+        "name": "1",
+        "operator": "eq",
+        "expected": "*"
+      }
+    },
+    {
+      "id": "WC-EDGE-009",
+      "title": "Edge: typosquatting checker is enabled",
+      "severity": "Low",
+      "description": "Checks the TyposquattingCheckerEnabled policy is not disabled.",
+      "rationale": "Warns users who mistype well-known site addresses.",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > Typosquatting Checker settings > Configure Edge TyposquattingChecker = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "TyposquattingCheckerEnabled",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-EDGE-010",
+      "title": "Edge: site isolation is not disabled",
+      "severity": "Medium",
+      "description": "Checks that SitePerProcess is not turned off.",
+      "rationale": "Site isolation limits the impact of renderer exploits (Spectre-class attacks).",
+      "remediation": {
+        "text": "Microsoft Edge policy (Intune / GPO: Administrative Templates > Microsoft Edge > Enable site isolation for every site = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+        "name": "SitePerProcess",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "defaults": {
+    "category": "Google Chrome"
+  },
+  "checks": [
+    {
+      "id": "WC-CHR-001",
+      "title": "Chrome: Safe Browsing is enforced",
+      "severity": "High",
+      "description": "Checks SafeBrowsingProtectionLevel (1 = standard, 2 = enhanced).",
+      "rationale": "Safe Browsing blocks phishing and malware sites and downloads; policy enforcement prevents users turning it off.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Safe Browsing settings > Safe Browsing Protection Level = Standard or Enhanced protection).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "SafeBrowsingProtectionLevel",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3",
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "SafeBrowsingProtectionLevel",
+        "operator": "in",
+        "expected": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "WC-CHR-002",
+      "title": "Chrome: users cannot proceed past Safe Browsing warnings",
+      "severity": "Medium",
+      "description": "Checks DisableSafeBrowsingProceedAnyway.",
+      "rationale": "Prevents users from clicking through malware/phishing warnings.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Safe Browsing settings > Disable proceeding from the Safe Browsing warning page = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "DisableSafeBrowsingProceedAnyway",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-CHR-003",
+      "title": "Chrome: users cannot proceed past TLS certificate errors",
+      "severity": "High",
+      "description": "Checks SSLErrorOverrideAllowed.",
+      "rationale": "Clicking through certificate errors defeats TLS.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Allow proceeding from the SSL warning page = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.23"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "SSLErrorOverrideAllowed",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-CHR-004",
+      "title": "Chrome: dangerous downloads are blocked",
+      "severity": "Medium",
+      "description": "Checks DownloadRestrictions (1 = block dangerous).",
+      "rationale": "Prevents downloading files flagged as dangerous.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Allow download restrictions = Block dangerous downloads).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "DownloadRestrictions",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "DownloadRestrictions",
+        "operator": "in",
+        "expected": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-CHR-005",
+      "title": "Chrome: updates are not disabled",
+      "severity": "High",
+      "description": "Checks Google Update policies UpdateDefault and AutoUpdateCheckPeriodMinutes.",
+      "rationale": "Chrome ships security fixes every week; disabled updates leave exploited bugs open.",
+      "remediation": {
+        "text": "Google Update ADMX: Applications > Update policy override default = Always allow updates; Auto-update check period override must not be 0.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4",
+          "9.1"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Update",
+            "name": "UpdateDefault",
+            "operator": "ne",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Update",
+            "name": "AutoUpdateCheckPeriodMinutes",
+            "operator": "ne",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-CHR-006",
+      "title": "Chrome: extension installation is controlled by an allow list",
+      "severity": "Low",
+      "description": "Checks that ExtensionInstallBlocklist blocks all (\"*\").",
+      "rationale": "Malicious extensions can read all browser data.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Extensions > Configure extension installation blocklist = *, and list approved extensions in the allow list)."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallBlocklist",
+        "name": "1",
+        "operator": "eq",
+        "expected": "*"
+      }
+    },
+    {
+      "id": "WC-CHR-007",
+      "title": "Chrome: site isolation is not disabled",
+      "severity": "Medium",
+      "description": "Checks SitePerProcess is not turned off.",
+      "rationale": "Site isolation limits the impact of renderer exploits.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Require Site Isolation for every site = Enabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "SitePerProcess",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CHR-008",
+      "title": "Chrome: remote access host firewall traversal is disabled",
+      "severity": "Low",
+      "description": "Checks RemoteAccessHostFirewallTraversal (Chrome Remote Desktop).",
+      "rationale": "Prevents unmanaged remote access that bypasses the corporate firewall.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Remote access > Enable firewall traversal from remote access host = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "RemoteAccessHostFirewallTraversal",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-CHR-009",
+      "title": "Chrome: built-in password manager is disabled",
+      "severity": "Low",
+      "description": "Checks PasswordManagerEnabled.",
+      "rationale": "Browser-stored passwords are a prime target for info-stealer malware; use the organisation's password manager.",
+      "remediation": {
+        "text": "Chrome policy (GPO with Google Chrome ADMX: Google > Google Chrome > Password manager > Enable saving passwords to the password manager = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+        "name": "PasswordManagerEnabled",
+        "operator": "eq",
+        "expected": 0
+      }
+    }
+  ]
+}

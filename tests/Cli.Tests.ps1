@@ -1,0 +1,46 @@
+BeforeAll {
+    $script:cli = Join-Path $PSScriptRoot '..' 'wincompliance.ps1'
+    $script:fx = Join-Path $PSScriptRoot 'fixtures'
+    function Invoke-Cli { param([string[]]$CliArgs) $out = & pwsh -NoProfile -File $cli @CliArgs 2>&1; [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($out -join "`n") } }
+}
+
+Describe 'wincompliance.ps1' {
+    It 'prints help' {
+        $r = Invoke-Cli @('help')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'USAGE'
+    }
+    It 'lists checks filtered by app' {
+        $r = Invoke-Cli @('list', '--app', 'chrome')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'WC-CHR-001'
+        $r.Out | Should -Not -Match 'WC-ACC-001'
+    }
+    It 'lists controls, profiles and apps' {
+        (Invoke-Cli @('controls')).Out | Should -Match '8\.24'
+        (Invoke-Cli @('profiles')).Out | Should -Match 'iso27002'
+        (Invoke-Cli @('apps')).Out | Should -Match 'adobe-reader'
+    }
+    It 'exits 1 for a non-compliant machine and writes reports' {
+        $o = Join-Path $TestDrive 'r1'
+        $r = Invoke-Cli @('scan', '--data', "$fx/weak.json", '--format', 'console,json,html', '--output', $o, '--name', 'x', '--no-color')
+        $r.Code | Should -Be 1
+        Test-Path "$o/x.html" | Should -BeTrue
+        Test-Path "$o/x.json" | Should -BeTrue
+        $r.Out | Should -Match 'Summary'
+    }
+    It 'exits 0 when --fail-on is Critical and only lower failures exist' {
+        $r = Invoke-Cli @('scan', '--data', "$fx/weak.json", '--format', 'console', '-q', '--check', 'WC-ACC-002')
+        $r.Code | Should -Be 1
+        $r = Invoke-Cli @('scan', '--data', "$fx/weak.json", '--format', 'console', '-q', '--check', 'WC-ACC-002', '--fail-on', 'High')
+        $r.Code | Should -Be 0
+    }
+    It 'exits 2 on usage errors' {
+        (Invoke-Cli @('scan', '--profile', 'nope', '--data', "$fx/weak.json")).Code | Should -Be 2
+        (Invoke-Cli @('frobnicate')).Code | Should -Be 2
+    }
+    It 'shows a remediation dry run without changing anything' {
+        $r = Invoke-Cli @('scan', '--data', "$fx/weak.json", '--format', 'console', '-q', '--remediate')
+        $r.Out | Should -Match 'Dry run'
+    }
+}

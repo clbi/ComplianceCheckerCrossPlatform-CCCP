@@ -1,0 +1,216 @@
+{
+  "defaults": {
+    "category": "Adobe Acrobat Reader"
+  },
+  "checks": [
+    {
+      "id": "WC-ADB-001",
+      "title": "Adobe Reader: Protected Mode (sandbox) is enabled",
+      "severity": "High",
+      "description": "Checks that Protected Mode is not disabled.",
+      "rationale": "The sandbox contains exploits of PDF parsing vulnerabilities.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\bProtectedMode = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39",
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "bProtectedMode",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADB-002",
+      "title": "Adobe Reader: Protected View is enabled for all files",
+      "severity": "Medium",
+      "description": "Checks iProtectedView (2 = all files).",
+      "rationale": "Protected View opens PDFs in a restricted read-only sandbox.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\iProtectedView = 2)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "iProtectedView",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-ADB-003",
+      "title": "Adobe Reader: Enhanced Security is enabled",
+      "severity": "Medium",
+      "description": "Checks bEnhancedSecurityStandalone.",
+      "rationale": "Enhanced Security blocks cross-domain access and other risky actions.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\bEnhancedSecurityStandalone = 1 and bEnhancedSecurityInBrowser = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "bEnhancedSecurityStandalone",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-ADB-004",
+      "title": "Adobe Reader: JavaScript is disabled",
+      "severity": "Medium",
+      "description": "Checks bDisableJavaScript.",
+      "rationale": "Most PDF exploits rely on JavaScript.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\bDisableJavaScript = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "2.7",
+          "10.5"
+        ],
+        "nist": [
+          "CM-7",
+          "SI-3"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "bDisableJavaScript",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-ADB-005",
+      "title": "Adobe Reader: updates are not disabled",
+      "severity": "High",
+      "description": "Checks that bUpdater does not disable updates.",
+      "rationale": "Reader receives frequent security updates.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\remove bUpdater or set it to 1), or deploy updates centrally.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "bUpdater",
+        "operator": "ne",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADB-006",
+      "title": "Adobe Reader: opening non-PDF attachments is blocked",
+      "severity": "Medium",
+      "description": "Checks iFileAttachmentPerms (1 = never open non-PDF attachments).",
+      "rationale": "Embedded executables and scripts inside PDFs are a malware vector.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\iFileAttachmentPerms = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown",
+        "name": "iFileAttachmentPerms",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-ADB-007",
+      "title": "Adobe Reader: URL access is restricted",
+      "severity": "Low",
+      "description": "Checks iURLPerms (1 = block all web access, 3 = custom/prompt).",
+      "rationale": "PDF links and form submissions can lead to phishing or data exfiltration.",
+      "remediation": {
+        "text": "Adobe Acrobat Reader policy (Adobe Customization Wizard / GPO registry: HKLM\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\cDefaultLaunchURLPerms\\iURLPerms = 1 or 3).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\cDefaultLaunchURLPerms",
+        "name": "iURLPerms",
+        "operator": "in",
+        "expected": [
+          1,
+          3
+        ]
+      }
+    }
+  ]
+}

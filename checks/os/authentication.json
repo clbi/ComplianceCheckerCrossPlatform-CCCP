@@ -1,0 +1,306 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Authentication and credential protection"
+  },
+  "checks": [
+    {
+      "id": "WC-AUTH-001",
+      "title": "LAN Manager hash is not stored",
+      "severity": "High",
+      "description": "Checks \"Network security: Do not store LAN Manager hash value on next password change\".",
+      "rationale": "LM hashes are trivially crackable.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: Do not store LAN Manager hash value on next password change = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.24"
+        ],
+        "nist": [
+          "IA-5(1)",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "NoLMHash",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-002",
+      "title": "LAN Manager authentication level only allows NTLMv2 (refuse LM & NTLM)",
+      "severity": "High",
+      "description": "Checks \"Network security: LAN Manager authentication level\" (5 = Send NTLMv2 response only. Refuse LM & NTLM).",
+      "rationale": "LM and NTLMv1 responses can be cracked or relayed easily.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: LAN Manager authentication level = Send NTLMv2 response only. Refuse LM & NTLM."
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24"
+        ],
+        "nist": [
+          "IA-2",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "LmCompatibilityLevel",
+        "operator": "eq",
+        "expected": 5
+      }
+    },
+    {
+      "id": "WC-AUTH-003",
+      "title": "NTLM SSP client sessions require NTLMv2 and 128-bit encryption",
+      "severity": "Medium",
+      "description": "Checks \"Network security: Minimum session security for NTLM SSP based clients\".",
+      "rationale": "Ensures NTLM sessions use session security with strong encryption.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: Minimum session security for NTLM SSP based (including secure RPC) clients = Require NTLMv2 session security, Require 128-bit encryption."
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0",
+        "name": "NTLMMinClientSec",
+        "operator": "eq",
+        "expected": 537395200
+      }
+    },
+    {
+      "id": "WC-AUTH-004",
+      "title": "NTLM SSP server sessions require NTLMv2 and 128-bit encryption",
+      "severity": "Medium",
+      "description": "Checks \"Network security: Minimum session security for NTLM SSP based servers\".",
+      "rationale": "Ensures NTLM sessions use session security with strong encryption.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: Minimum session security for NTLM SSP based (including secure RPC) servers = Require NTLMv2 session security, Require 128-bit encryption."
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0",
+        "name": "NTLMMinServerSec",
+        "operator": "eq",
+        "expected": 537395200
+      }
+    },
+    {
+      "id": "WC-AUTH-005",
+      "title": "WDigest does not store clear-text credentials in memory",
+      "severity": "High",
+      "description": "Checks that WDigest authentication does not cache clear-text passwords in LSASS.",
+      "rationale": "With UseLogonCredential=1 tools like Mimikatz can read clear-text passwords from memory.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest\\UseLogonCredential = 0 (MS Security Guide ADMX: \"WDigest Authentication\" = Disabled)."
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "IA-5(13)",
+          "SC-28"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest",
+        "name": "UseLogonCredential",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-006",
+      "title": "LSA runs as a protected process (RunAsPPL)",
+      "severity": "High",
+      "description": "Checks that the Local Security Authority runs as a Protected Process Light.",
+      "rationale": "LSA protection blocks credential theft tools from reading LSASS memory and injecting code.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL = 1 (or GPO: System > Local Security Authority > Configures LSASS to run as a protected process = Enabled with UEFI lock). Test drivers/plugins for compatibility first."
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "RunAsPPL",
+        "operator": "in",
+        "expected": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "WC-AUTH-007",
+      "title": "Credential Guard is running",
+      "severity": "Medium",
+      "description": "Checks that Windows Defender Credential Guard (VBS-isolated LSA) is running.",
+      "rationale": "Credential Guard isolates NTLM hashes and Kerberos tickets so they cannot be stolen from LSASS (pass-the-hash).",
+      "remediation": {
+        "text": "Enable via GPO: System > Device Guard > Turn On Virtualization Based Security > Credential Guard Configuration = Enabled with UEFI lock. Requires 64-bit, UEFI, Secure Boot and virtualization extensions.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.1"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "IA-5(13)",
+          "SC-39"
+        ]
+      },
+      "platforms": [
+        "Client",
+        "Server"
+      ],
+      "test": {
+        "type": "cim",
+        "namespace": "root\\Microsoft\\Windows\\DeviceGuard",
+        "class": "Win32_DeviceGuard",
+        "property": "SecurityServicesRunning",
+        "operator": "contains",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-AUTH-008",
+      "title": "Kerberos uses only AES encryption types",
+      "severity": "Medium",
+      "description": "Checks \"Network security: Configure encryption types allowed for Kerberos\" (AES128, AES256, future types).",
+      "rationale": "DES and RC4 Kerberos encryption are weak and enable attacks such as Kerberoasting with fast cracking.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: Configure encryption types allowed for Kerberos = AES128_HMAC_SHA1, AES256_HMAC_SHA1, Future encryption types.",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Kerberos\\Parameters",
+          "name": "SupportedEncryptionTypes",
+          "value": 2147483640,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5"
+        ],
+        "nist": [
+          "SC-13",
+          "IA-5"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Kerberos\\Parameters",
+        "name": "SupportedEncryptionTypes",
+        "operator": "in",
+        "expected": [
+          2147483640,
+          2147483644,
+          24,
+          28
+        ]
+      }
+    },
+    {
+      "id": "WC-AUTH-009",
+      "title": "Local administrator password solution (LAPS) is configured",
+      "severity": "Medium",
+      "description": "Checks that Windows LAPS (or legacy Microsoft LAPS) manages the local administrator password.",
+      "rationale": "Identical local administrator passwords across machines allow lateral movement with one stolen hash.",
+      "remediation": {
+        "text": "Configure Windows LAPS via GPO/Intune: System > LAPS > Configure password backup directory = Active Directory or Microsoft Entra ID.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.2"
+        ],
+        "cisControls": [
+          "5.2",
+          "4.7"
+        ],
+        "nist": [
+          "IA-5",
+          "AC-2"
+        ]
+      },
+      "platforms": [
+        "Client",
+        "Server"
+      ],
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\LAPS",
+            "name": "BackupDirectory",
+            "operator": "in",
+            "expected": [
+              1,
+              2
+            ]
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft Services\\AdmPwd",
+            "name": "AdmPwdEnabled",
+            "operator": "eq",
+            "expected": 1
+          }
+        ]
+      }
+    }
+  ]
+}

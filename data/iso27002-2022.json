@@ -1,0 +1,657 @@
+{
+  "standard": "ISO/IEC 27002:2022",
+  "note": "Control titles per ISO/IEC 27002:2022. Assessment: technical = verified by automated checks; partial = automated checks plus manual review; organisational = manual review only. Guidance text is WinCompliance's own summary, not the standard's text.",
+  "controls": [
+    {
+      "id": "5.1",
+      "theme": "Organizational",
+      "title": "Policies for information security",
+      "assessment": "organisational",
+      "guidance": "Verify an approved information security policy and topic-specific policies exist, are communicated and reviewed at planned intervals."
+    },
+    {
+      "id": "5.2",
+      "theme": "Organizational",
+      "title": "Information security roles and responsibilities",
+      "assessment": "organisational",
+      "guidance": "Verify information security roles and responsibilities are defined and allocated (e.g. RACI, job descriptions)."
+    },
+    {
+      "id": "5.3",
+      "theme": "Organizational",
+      "title": "Segregation of duties",
+      "assessment": "organisational",
+      "guidance": "Verify conflicting duties (e.g. request/approve/implement access, admin vs. audit) are segregated or compensated."
+    },
+    {
+      "id": "5.4",
+      "theme": "Organizational",
+      "title": "Management responsibilities",
+      "assessment": "organisational",
+      "guidance": "Verify management requires personnel to apply security according to policy and supports it with resources."
+    },
+    {
+      "id": "5.5",
+      "theme": "Organizational",
+      "title": "Contact with authorities",
+      "assessment": "organisational",
+      "guidance": "Verify contacts with relevant authorities (e.g. CERT-SE, IMY, police) are established and documented."
+    },
+    {
+      "id": "5.6",
+      "theme": "Organizational",
+      "title": "Contact with special interest groups",
+      "assessment": "organisational",
+      "guidance": "Verify membership/contacts with security forums and professional associations."
+    },
+    {
+      "id": "5.7",
+      "theme": "Organizational",
+      "title": "Threat intelligence",
+      "assessment": "organisational",
+      "guidance": "Verify threat intelligence is collected, analysed and used (e.g. vendor advisories, CERT feeds)."
+    },
+    {
+      "id": "5.8",
+      "theme": "Organizational",
+      "title": "Information security in project management",
+      "assessment": "organisational",
+      "guidance": "Verify security requirements are part of project methodology and project gates."
+    },
+    {
+      "id": "5.9",
+      "theme": "Organizational",
+      "title": "Inventory of information and other associated assets",
+      "assessment": "partial",
+      "guidance": "Automated: installed software is inventoried in the report. Manual: verify a maintained asset inventory with owners exists and includes this device."
+    },
+    {
+      "id": "5.10",
+      "theme": "Organizational",
+      "title": "Acceptable use of information and other associated assets",
+      "assessment": "partial",
+      "guidance": "Automated: logon legal notice. Manual: verify acceptable-use rules are documented and acknowledged by users."
+    },
+    {
+      "id": "5.11",
+      "theme": "Organizational",
+      "title": "Return of assets",
+      "assessment": "organisational",
+      "guidance": "Verify a process ensures devices and information are returned on termination or change of employment."
+    },
+    {
+      "id": "5.12",
+      "theme": "Organizational",
+      "title": "Classification of information",
+      "assessment": "organisational",
+      "guidance": "Verify an information classification scheme exists and is applied."
+    },
+    {
+      "id": "5.13",
+      "theme": "Organizational",
+      "title": "Labelling of information",
+      "assessment": "organisational",
+      "guidance": "Verify labelling procedures exist (e.g. sensitivity labels in Microsoft 365)."
+    },
+    {
+      "id": "5.14",
+      "theme": "Organizational",
+      "title": "Information transfer",
+      "assessment": "organisational",
+      "guidance": "Verify rules and agreements for transfer of information (e-mail, file transfer, removable media) exist."
+    },
+    {
+      "id": "5.15",
+      "theme": "Organizational",
+      "title": "Access control",
+      "assessment": "partial",
+      "guidance": "Automated: anonymous access restrictions and local access settings. Manual: verify an access control policy and need-to-know/least-privilege rules."
+    },
+    {
+      "id": "5.16",
+      "theme": "Organizational",
+      "title": "Identity management",
+      "assessment": "partial",
+      "guidance": "Automated: guest and default accounts. Manual: verify the identity lifecycle (joiner/mover/leaver) process."
+    },
+    {
+      "id": "5.17",
+      "theme": "Organizational",
+      "title": "Authentication information",
+      "assessment": "partial",
+      "guidance": "Automated: password policy and credential storage settings. Manual: verify the process for issuing and handling authentication information, and user guidance."
+    },
+    {
+      "id": "5.18",
+      "theme": "Organizational",
+      "title": "Access rights",
+      "assessment": "partial",
+      "guidance": "Automated: inactive and privileged local accounts. Manual: verify access rights are approved, reviewed regularly and revoked on change."
+    },
+    {
+      "id": "5.19",
+      "theme": "Organizational",
+      "title": "Information security in supplier relationships",
+      "assessment": "organisational",
+      "guidance": "Verify supplier security requirements and risk assessment processes."
+    },
+    {
+      "id": "5.20",
+      "theme": "Organizational",
+      "title": "Addressing information security within supplier agreements",
+      "assessment": "organisational",
+      "guidance": "Verify supplier agreements contain security requirements."
+    },
+    {
+      "id": "5.21",
+      "theme": "Organizational",
+      "title": "Managing information security in the ICT supply chain",
+      "assessment": "organisational",
+      "guidance": "Verify ICT supply chain risks (software/hardware sourcing) are managed."
+    },
+    {
+      "id": "5.22",
+      "theme": "Organizational",
+      "title": "Monitoring, review and change management of supplier services",
+      "assessment": "organisational",
+      "guidance": "Verify supplier services are monitored, reviewed and changes controlled."
+    },
+    {
+      "id": "5.23",
+      "theme": "Organizational",
+      "title": "Information security for use of cloud services",
+      "assessment": "organisational",
+      "guidance": "Verify processes for acquiring, using, managing and exiting cloud services."
+    },
+    {
+      "id": "5.24",
+      "theme": "Organizational",
+      "title": "Information security incident management planning and preparation",
+      "assessment": "organisational",
+      "guidance": "Verify an incident management plan, roles and procedures exist."
+    },
+    {
+      "id": "5.25",
+      "theme": "Organizational",
+      "title": "Assessment and decision on information security events",
+      "assessment": "organisational",
+      "guidance": "Verify events are assessed and classified as incidents using defined criteria."
+    },
+    {
+      "id": "5.26",
+      "theme": "Organizational",
+      "title": "Response to information security incidents",
+      "assessment": "organisational",
+      "guidance": "Verify incidents are responded to according to documented procedures."
+    },
+    {
+      "id": "5.27",
+      "theme": "Organizational",
+      "title": "Learning from information security incidents",
+      "assessment": "organisational",
+      "guidance": "Verify lessons learned from incidents are used to improve controls."
+    },
+    {
+      "id": "5.28",
+      "theme": "Organizational",
+      "title": "Collection of evidence",
+      "assessment": "organisational",
+      "guidance": "Verify procedures for identification, collection and preservation of evidence (chain of custody)."
+    },
+    {
+      "id": "5.29",
+      "theme": "Organizational",
+      "title": "Information security during disruption",
+      "assessment": "organisational",
+      "guidance": "Verify security is maintained during disruption (continuity plans include security)."
+    },
+    {
+      "id": "5.30",
+      "theme": "Organizational",
+      "title": "ICT readiness for business continuity",
+      "assessment": "organisational",
+      "guidance": "Verify ICT continuity is planned, implemented and tested against recovery objectives."
+    },
+    {
+      "id": "5.31",
+      "theme": "Organizational",
+      "title": "Legal, statutory, regulatory and contractual requirements",
+      "assessment": "organisational",
+      "guidance": "Verify relevant legal and contractual requirements (e.g. GDPR, NIS2) are identified and met."
+    },
+    {
+      "id": "5.32",
+      "theme": "Organizational",
+      "title": "Intellectual property rights",
+      "assessment": "organisational",
+      "guidance": "Verify software licensing compliance and IPR procedures."
+    },
+    {
+      "id": "5.33",
+      "theme": "Organizational",
+      "title": "Protection of records",
+      "assessment": "organisational",
+      "guidance": "Verify records (including logs) are protected from loss, destruction, falsification and unauthorised access, with retention rules."
+    },
+    {
+      "id": "5.34",
+      "theme": "Organizational",
+      "title": "Privacy and protection of PII",
+      "assessment": "partial",
+      "guidance": "Automated: telemetry and advertising-ID settings. Manual: verify GDPR/PII processing requirements are identified and met."
+    },
+    {
+      "id": "5.35",
+      "theme": "Organizational",
+      "title": "Independent review of information security",
+      "assessment": "organisational",
+      "guidance": "Verify independent reviews/audits of the ISMS are performed."
+    },
+    {
+      "id": "5.36",
+      "theme": "Organizational",
+      "title": "Compliance with policies, rules and standards for information security",
+      "assessment": "organisational",
+      "guidance": "Verify compliance is regularly reviewed (running WinCompliance regularly provides technical evidence)."
+    },
+    {
+      "id": "5.37",
+      "theme": "Organizational",
+      "title": "Documented operating procedures",
+      "assessment": "organisational",
+      "guidance": "Verify operating procedures for information processing facilities are documented and available."
+    },
+    {
+      "id": "6.1",
+      "theme": "People",
+      "title": "Screening",
+      "assessment": "organisational",
+      "guidance": "Verify background verification of candidates is performed."
+    },
+    {
+      "id": "6.2",
+      "theme": "People",
+      "title": "Terms and conditions of employment",
+      "assessment": "organisational",
+      "guidance": "Verify employment contracts state security responsibilities."
+    },
+    {
+      "id": "6.3",
+      "theme": "People",
+      "title": "Information security awareness, education and training",
+      "assessment": "organisational",
+      "guidance": "Verify personnel receive security awareness training and updates."
+    },
+    {
+      "id": "6.4",
+      "theme": "People",
+      "title": "Disciplinary process",
+      "assessment": "organisational",
+      "guidance": "Verify a formal, communicated disciplinary process exists."
+    },
+    {
+      "id": "6.5",
+      "theme": "People",
+      "title": "Responsibilities after termination or change of employment",
+      "assessment": "organisational",
+      "guidance": "Verify responsibilities that remain valid after termination are defined and enforced."
+    },
+    {
+      "id": "6.6",
+      "theme": "People",
+      "title": "Confidentiality or non-disclosure agreements",
+      "assessment": "organisational",
+      "guidance": "Verify NDAs are in place and reviewed."
+    },
+    {
+      "id": "6.7",
+      "theme": "People",
+      "title": "Remote working",
+      "assessment": "partial",
+      "guidance": "Automated: firewall on public networks, disk encryption, remote access hardening. Manual: verify a remote working policy (VPN, home environment, use of public networks)."
+    },
+    {
+      "id": "6.8",
+      "theme": "People",
+      "title": "Information security event reporting",
+      "assessment": "organisational",
+      "guidance": "Verify personnel know how and where to report security events."
+    },
+    {
+      "id": "7.1",
+      "theme": "Physical",
+      "title": "Physical security perimeters",
+      "assessment": "organisational",
+      "guidance": "Verify security perimeters protect areas containing information and assets."
+    },
+    {
+      "id": "7.2",
+      "theme": "Physical",
+      "title": "Physical entry",
+      "assessment": "organisational",
+      "guidance": "Verify secure areas are protected by entry controls."
+    },
+    {
+      "id": "7.3",
+      "theme": "Physical",
+      "title": "Securing offices, rooms and facilities",
+      "assessment": "organisational",
+      "guidance": "Verify physical security for offices, rooms and facilities."
+    },
+    {
+      "id": "7.4",
+      "theme": "Physical",
+      "title": "Physical security monitoring",
+      "assessment": "organisational",
+      "guidance": "Verify premises are monitored for unauthorised physical access."
+    },
+    {
+      "id": "7.5",
+      "theme": "Physical",
+      "title": "Protecting against physical and environmental threats",
+      "assessment": "organisational",
+      "guidance": "Verify protection against fire, flood, and other environmental threats."
+    },
+    {
+      "id": "7.6",
+      "theme": "Physical",
+      "title": "Working in secure areas",
+      "assessment": "organisational",
+      "guidance": "Verify rules for working in secure areas."
+    },
+    {
+      "id": "7.7",
+      "theme": "Physical",
+      "title": "Clear desk and clear screen",
+      "assessment": "partial",
+      "guidance": "Automated: inactivity lock. Manual: verify clear desk rules and that users lock screens when leaving the device."
+    },
+    {
+      "id": "7.8",
+      "theme": "Physical",
+      "title": "Equipment siting and protection",
+      "assessment": "organisational",
+      "guidance": "Verify equipment is sited securely and protected."
+    },
+    {
+      "id": "7.9",
+      "theme": "Physical",
+      "title": "Security of assets off-premises",
+      "assessment": "partial",
+      "guidance": "Automated: full-disk encryption. Manual: verify rules for devices used outside the premises (transport, theft reporting)."
+    },
+    {
+      "id": "7.10",
+      "theme": "Physical",
+      "title": "Storage media",
+      "assessment": "partial",
+      "guidance": "Automated: AutoRun, removable media scanning/auditing/write protection. Manual: verify media handling, transport and disposal procedures."
+    },
+    {
+      "id": "7.11",
+      "theme": "Physical",
+      "title": "Supporting utilities",
+      "assessment": "organisational",
+      "guidance": "Verify power, UPS and other utilities protect processing facilities."
+    },
+    {
+      "id": "7.12",
+      "theme": "Physical",
+      "title": "Cabling security",
+      "assessment": "organisational",
+      "guidance": "Verify power and network cabling is protected."
+    },
+    {
+      "id": "7.13",
+      "theme": "Physical",
+      "title": "Equipment maintenance",
+      "assessment": "organisational",
+      "guidance": "Verify equipment is maintained according to manufacturer guidance and records are kept."
+    },
+    {
+      "id": "7.14",
+      "theme": "Physical",
+      "title": "Secure disposal or re-use of equipment",
+      "assessment": "partial",
+      "guidance": "Automated: disk encryption enables crypto-erase. Manual: verify media sanitisation/destruction before disposal or re-use."
+    },
+    {
+      "id": "8.1",
+      "theme": "Technological",
+      "title": "User end point devices",
+      "assessment": "partial",
+      "guidance": "Automated: endpoint hardening checks (encryption, malware protection, firewall, lock). Manual: verify an endpoint policy, device registration and BYOD rules."
+    },
+    {
+      "id": "8.2",
+      "theme": "Technological",
+      "title": "Privileged access rights",
+      "assessment": "partial",
+      "guidance": "Automated: UAC, local administrators, privileged rights. Manual: verify privileged access is approved, time-limited and reviewed (separate admin accounts, PAM)."
+    },
+    {
+      "id": "8.3",
+      "theme": "Technological",
+      "title": "Information access restriction",
+      "assessment": "partial",
+      "guidance": "Automated: anonymous access, share permissions. Manual: verify data access follows the access control policy."
+    },
+    {
+      "id": "8.4",
+      "theme": "Technological",
+      "title": "Access to source code",
+      "assessment": "organisational",
+      "guidance": "Verify read/write access to source code repositories and tools is restricted and logged."
+    },
+    {
+      "id": "8.5",
+      "theme": "Technological",
+      "title": "Secure authentication",
+      "assessment": "technical",
+      "guidance": "Automated: lockout, NTLM/LM, credential protection, logon settings. Consider MFA for remote and privileged access (verify centrally)."
+    },
+    {
+      "id": "8.6",
+      "theme": "Technological",
+      "title": "Capacity management",
+      "assessment": "partial",
+      "guidance": "Automated: free disk space and log capacity. Manual: verify capacity monitoring and planning."
+    },
+    {
+      "id": "8.7",
+      "theme": "Technological",
+      "title": "Protection against malware",
+      "assessment": "technical",
+      "guidance": "Automated: Defender, ASR, SmartScreen, macro and browser protections."
+    },
+    {
+      "id": "8.8",
+      "theme": "Technological",
+      "title": "Management of technical vulnerabilities",
+      "assessment": "partial",
+      "guidance": "Automated: patch level, supported OS/software, update settings. Manual: verify vulnerability scanning and a patch management process with timelines."
+    },
+    {
+      "id": "8.9",
+      "theme": "Technological",
+      "title": "Configuration management",
+      "assessment": "technical",
+      "guidance": "Automated: secure configuration settings. Run WinCompliance regularly to detect drift; verify baselines are documented."
+    },
+    {
+      "id": "8.10",
+      "theme": "Technological",
+      "title": "Information deletion",
+      "assessment": "partial",
+      "guidance": "Automated: page file clearing. Manual: verify data retention/deletion rules and secure deletion procedures."
+    },
+    {
+      "id": "8.11",
+      "theme": "Technological",
+      "title": "Data masking",
+      "assessment": "organisational",
+      "guidance": "Verify data masking/pseudonymisation is applied where required by policy."
+    },
+    {
+      "id": "8.12",
+      "theme": "Technological",
+      "title": "Data leakage prevention",
+      "assessment": "partial",
+      "guidance": "Automated: removable media and RDP redirection restrictions. Manual: verify DLP measures for e-mail, cloud and endpoints."
+    },
+    {
+      "id": "8.13",
+      "theme": "Technological",
+      "title": "Information backup",
+      "assessment": "partial",
+      "guidance": "Automated: shadow copy / restore point presence. Manual: verify backup policy, offline/immutable copies and regular restore tests."
+    },
+    {
+      "id": "8.14",
+      "theme": "Technological",
+      "title": "Redundancy of information processing facilities",
+      "assessment": "organisational",
+      "guidance": "Verify redundancy meets availability requirements."
+    },
+    {
+      "id": "8.15",
+      "theme": "Technological",
+      "title": "Logging",
+      "assessment": "technical",
+      "guidance": "Automated: audit policy, PowerShell logging, event log sizes."
+    },
+    {
+      "id": "8.16",
+      "theme": "Technological",
+      "title": "Monitoring activities",
+      "assessment": "partial",
+      "guidance": "Automated: monitoring-related telemetry (command line auditing, Sysmon). Manual: verify logs are collected centrally (SIEM) and reviewed."
+    },
+    {
+      "id": "8.17",
+      "theme": "Technological",
+      "title": "Clock synchronization",
+      "assessment": "technical",
+      "guidance": "Automated: Windows Time service and NTP configuration."
+    },
+    {
+      "id": "8.18",
+      "theme": "Technological",
+      "title": "Use of privileged utility programs",
+      "assessment": "partial",
+      "guidance": "Automated: debug privilege and sensitive privilege use auditing. Manual: verify use of utility programs is restricted and controlled."
+    },
+    {
+      "id": "8.19",
+      "theme": "Technological",
+      "title": "Installation of software on operational systems",
+      "assessment": "partial",
+      "guidance": "Automated: installer elevation and application control. Manual: verify software installation is controlled by procedure."
+    },
+    {
+      "id": "8.20",
+      "theme": "Technological",
+      "title": "Networks security",
+      "assessment": "technical",
+      "guidance": "Automated: host firewall, SMB, legacy protocols."
+    },
+    {
+      "id": "8.21",
+      "theme": "Technological",
+      "title": "Security of network services",
+      "assessment": "partial",
+      "guidance": "Automated: RDP, WinRM, remote services. Manual: verify network service agreements and security mechanisms."
+    },
+    {
+      "id": "8.22",
+      "theme": "Technological",
+      "title": "Segregation of networks",
+      "assessment": "partial",
+      "guidance": "Automated: firewall profile separation. Manual: verify network segmentation (VLAN/zones) design."
+    },
+    {
+      "id": "8.23",
+      "theme": "Technological",
+      "title": "Web filtering",
+      "assessment": "partial",
+      "guidance": "Automated: SmartScreen and network protection. Manual: verify web filtering (proxy/DNS filtering) is applied centrally."
+    },
+    {
+      "id": "8.24",
+      "theme": "Technological",
+      "title": "Use of cryptography",
+      "assessment": "technical",
+      "guidance": "Automated: BitLocker, TLS/SChannel, Kerberos encryption, SMB signing."
+    },
+    {
+      "id": "8.25",
+      "theme": "Technological",
+      "title": "Secure development life cycle",
+      "assessment": "organisational",
+      "guidance": "Verify rules for secure development of software and systems."
+    },
+    {
+      "id": "8.26",
+      "theme": "Technological",
+      "title": "Application security requirements",
+      "assessment": "organisational",
+      "guidance": "Verify security requirements are identified when developing or acquiring applications."
+    },
+    {
+      "id": "8.27",
+      "theme": "Technological",
+      "title": "Secure system architecture and engineering principles",
+      "assessment": "organisational",
+      "guidance": "Verify secure engineering principles are documented and applied."
+    },
+    {
+      "id": "8.28",
+      "theme": "Technological",
+      "title": "Secure coding",
+      "assessment": "organisational",
+      "guidance": "Verify secure coding principles are applied in development."
+    },
+    {
+      "id": "8.29",
+      "theme": "Technological",
+      "title": "Security testing in development and acceptance",
+      "assessment": "organisational",
+      "guidance": "Verify security testing is part of development and acceptance."
+    },
+    {
+      "id": "8.30",
+      "theme": "Technological",
+      "title": "Outsourced development",
+      "assessment": "organisational",
+      "guidance": "Verify outsourced development is directed, monitored and reviewed."
+    },
+    {
+      "id": "8.31",
+      "theme": "Technological",
+      "title": "Separation of development, test and production environments",
+      "assessment": "organisational",
+      "guidance": "Verify development, test and production environments are separated."
+    },
+    {
+      "id": "8.32",
+      "theme": "Technological",
+      "title": "Change management",
+      "assessment": "organisational",
+      "guidance": "Verify changes to systems are subject to change management."
+    },
+    {
+      "id": "8.33",
+      "theme": "Technological",
+      "title": "Test information",
+      "assessment": "organisational",
+      "guidance": "Verify test information is selected, protected and managed."
+    },
+    {
+      "id": "8.34",
+      "theme": "Technological",
+      "title": "Protection of information systems during audit testing",
+      "assessment": "organisational",
+      "guidance": "Verify audit tests on operational systems are planned and agreed (WinCompliance itself is read-only by default)."
+    }
+  ]
+}

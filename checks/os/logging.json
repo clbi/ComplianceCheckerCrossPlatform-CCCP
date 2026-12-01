@@ -1,0 +1,1247 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Logging and auditing"
+  },
+  "checks": [
+    {
+      "id": "WC-LOG-001",
+      "title": "Audit \"Credential Validation\" includes Success and Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Credential Validation\" (Account Logon).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Logon > Audit Credential Validation = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Credential Validation",
+        "guid": "{0CCE923F-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-002",
+      "title": "Audit \"Kerberos Authentication Service\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Kerberos Authentication Service\" (Account Logon).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Logon > Audit Kerberos Authentication Service = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "DomainController"
+      ],
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Kerberos Authentication Service",
+        "guid": "{0CCE9242-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-003",
+      "title": "Audit \"Security Group Management\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Security Group Management\" (Account Management).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Management > Audit Security Group Management = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Security Group Management",
+        "guid": "{0CCE9237-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-004",
+      "title": "Audit \"User Account Management\" includes Success and Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"User Account Management\" (Account Management).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Management > Audit User Account Management = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "5.18"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "User Account Management",
+        "guid": "{0CCE9235-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-005",
+      "title": "Audit \"Computer Account Management\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Computer Account Management\" (Account Management).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Management > Audit Computer Account Management = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "DomainController"
+      ],
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Computer Account Management",
+        "guid": "{0CCE9236-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-006",
+      "title": "Audit \"Other Account Management Events\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Other Account Management Events\" (Account Management).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Account Management > Audit Other Account Management Events = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "DomainController"
+      ],
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Other Account Management Events",
+        "guid": "{0CCE923A-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-007",
+      "title": "Audit \"Process Creation\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Process Creation\" (Detailed Tracking).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Detailed Tracking > Audit Process Creation = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Process Creation",
+        "guid": "{0CCE922B-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-008",
+      "title": "Audit \"PNP Activity\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"PNP Activity\" (Detailed Tracking).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Detailed Tracking > Audit PNP Activity = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "7.10"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "PNP Activity",
+        "guid": "{0CCE9248-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-009",
+      "title": "Audit \"Account Lockout\" includes Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Account Lockout\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Account Lockout = Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Account Lockout",
+        "guid": "{0CCE9217-69AE-11D9-BED3-505054503030}",
+        "expected": "Failure"
+      }
+    },
+    {
+      "id": "WC-LOG-010",
+      "title": "Audit \"Group Membership\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Group Membership\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Group Membership = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Group Membership",
+        "guid": "{0CCE9249-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-011",
+      "title": "Audit \"Logoff\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Logoff\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Logoff = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Logoff",
+        "guid": "{0CCE9216-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-012",
+      "title": "Audit \"Logon\" includes Success and Failure",
+      "severity": "High",
+      "description": "Checks the advanced audit policy subcategory \"Logon\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Logon = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Logon",
+        "guid": "{0CCE9215-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-013",
+      "title": "Audit \"Other Logon/Logoff Events\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Other Logon/Logoff Events\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Other Logon/Logoff Events = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Other Logon/Logoff Events",
+        "guid": "{0CCE921C-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-014",
+      "title": "Audit \"Special Logon\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Special Logon\" (Logon/Logoff).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Logon/Logoff > Audit Special Logon = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Special Logon",
+        "guid": "{0CCE921B-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-015",
+      "title": "Audit \"Detailed File Share\" includes Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Detailed File Share\" (Object Access).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Object Access > Audit Detailed File Share = Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Detailed File Share",
+        "guid": "{0CCE9244-69AE-11D9-BED3-505054503030}",
+        "expected": "Failure"
+      }
+    },
+    {
+      "id": "WC-LOG-016",
+      "title": "Audit \"File Share\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"File Share\" (Object Access).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Object Access > Audit File Share = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "File Share",
+        "guid": "{0CCE9224-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-017",
+      "title": "Audit \"Other Object Access Events\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Other Object Access Events\" (Object Access).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Object Access > Audit Other Object Access Events = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Other Object Access Events",
+        "guid": "{0CCE9227-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-018",
+      "title": "Audit \"Removable Storage\" includes Success and Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Removable Storage\" (Object Access).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Object Access > Audit Removable Storage = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "7.10",
+          "8.12"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Removable Storage",
+        "guid": "{0CCE9245-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-019",
+      "title": "Audit \"Audit Policy Change\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Audit Policy Change\" (Policy Change).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Policy Change > Audit Audit Policy Change = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.9"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Audit Policy Change",
+        "guid": "{0CCE922F-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-020",
+      "title": "Audit \"Authentication Policy Change\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Authentication Policy Change\" (Policy Change).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Policy Change > Audit Authentication Policy Change = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Authentication Policy Change",
+        "guid": "{0CCE9230-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-021",
+      "title": "Audit \"Authorization Policy Change\" includes Success",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Authorization Policy Change\" (Policy Change).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Policy Change > Audit Authorization Policy Change = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Authorization Policy Change",
+        "guid": "{0CCE9231-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-022",
+      "title": "Audit \"MPSSVC Rule-Level Policy Change\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"MPSSVC Rule-Level Policy Change\" (Policy Change).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Policy Change > Audit MPSSVC Rule-Level Policy Change = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "MPSSVC Rule-Level Policy Change",
+        "guid": "{0CCE9232-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-023",
+      "title": "Audit \"Other Policy Change Events\" includes Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Other Policy Change Events\" (Policy Change).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Policy Change > Audit Other Policy Change Events = Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Other Policy Change Events",
+        "guid": "{0CCE9234-69AE-11D9-BED3-505054503030}",
+        "expected": "Failure"
+      }
+    },
+    {
+      "id": "WC-LOG-024",
+      "title": "Audit \"Sensitive Privilege Use\" includes Success and Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Sensitive Privilege Use\" (Privilege Use).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > Privilege Use > Audit Sensitive Privilege Use = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.18",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Sensitive Privilege Use",
+        "guid": "{0CCE9228-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-025",
+      "title": "Audit \"IPsec Driver\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"IPsec Driver\" (System).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > System > Audit IPsec Driver = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "IPsec Driver",
+        "guid": "{0CCE9213-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-026",
+      "title": "Audit \"Other System Events\" includes Success and Failure",
+      "severity": "Low",
+      "description": "Checks the advanced audit policy subcategory \"Other System Events\" (System).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > System > Audit Other System Events = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Other System Events",
+        "guid": "{0CCE9214-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-027",
+      "title": "Audit \"Security State Change\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Security State Change\" (System).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > System > Audit Security State Change = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Security State Change",
+        "guid": "{0CCE9210-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-028",
+      "title": "Audit \"Security System Extension\" includes Success",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"Security System Extension\" (System).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > System > Audit Security System Extension = Success."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.7"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "Security System Extension",
+        "guid": "{0CCE9211-69AE-11D9-BED3-505054503030}",
+        "expected": "Success"
+      }
+    },
+    {
+      "id": "WC-LOG-029",
+      "title": "Audit \"System Integrity\" includes Success and Failure",
+      "severity": "Medium",
+      "description": "Checks the advanced audit policy subcategory \"System Integrity\" (System).",
+      "rationale": "Security event logging is needed to detect attacks and investigate incidents.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Advanced Audit Policy Configuration > Audit Policies > System > Audit System Integrity = Success and Failure."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.7"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "auditpol",
+        "subcategory": "System Integrity",
+        "guid": "{0CCE9212-69AE-11D9-BED3-505054503030}",
+        "expected": "SuccessAndFailure"
+      }
+    },
+    {
+      "id": "WC-LOG-050",
+      "title": "Advanced audit policy subcategories override legacy categories",
+      "severity": "Medium",
+      "description": "Checks \"Audit: Force audit policy subcategory settings to override audit policy category settings\".",
+      "rationale": "Without it legacy category settings can silently override the advanced audit policy.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Audit: Force audit policy subcategory settings (Windows Vista or later) to override audit policy category settings = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "SCENoApplyLegacyAuditPolicy",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LOG-051",
+      "title": "Security event log is at least 192 MB",
+      "severity": "Medium",
+      "description": "Checks the maximum size of the Security event log.",
+      "rationale": "A small Security log overwrites evidence quickly, often within hours on busy systems.",
+      "remediation": {
+        "text": "GPO: Windows Components > Event Log Service > Security > Specify the maximum log file size (KB) = 196608 or more; or wevtutil sl Security /ms:201326592. Forward events to a SIEM.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6",
+          "5.33"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4",
+          "AU-11"
+        ]
+      },
+      "test": {
+        "type": "eventlog",
+        "log": "Security",
+        "property": "MaximumSizeInBytes",
+        "operator": "ge",
+        "expected": "$param:SecurityLogMinBytes"
+      }
+    },
+    {
+      "id": "WC-LOG-052",
+      "title": "Application event log is at least 32 MB",
+      "severity": "Low",
+      "description": "Checks the maximum size of the Application event log.",
+      "rationale": "A small log overwrites evidence quickly.",
+      "remediation": {
+        "text": "GPO: Windows Components > Event Log Service > Application > Specify the maximum log file size (KB) = 32768 or more.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "eventlog",
+        "log": "Application",
+        "property": "MaximumSizeInBytes",
+        "operator": "ge",
+        "expected": 33554432
+      }
+    },
+    {
+      "id": "WC-LOG-053",
+      "title": "System event log is at least 32 MB",
+      "severity": "Low",
+      "description": "Checks the maximum size of the System event log.",
+      "rationale": "A small log overwrites evidence quickly.",
+      "remediation": {
+        "text": "GPO: Windows Components > Event Log Service > System > Specify the maximum log file size (KB) = 32768 or more.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "eventlog",
+        "log": "System",
+        "property": "MaximumSizeInBytes",
+        "operator": "ge",
+        "expected": 33554432
+      }
+    },
+    {
+      "id": "WC-LOG-054",
+      "title": "PowerShell script block logging is enabled",
+      "severity": "High",
+      "description": "Checks \"Turn on PowerShell Script Block Logging\".",
+      "rationale": "Script block logging records de-obfuscated PowerShell code, essential to detect fileless attacks.",
+      "remediation": {
+        "text": "GPO: Windows Components > Windows PowerShell > Turn on PowerShell Script Block Logging = Enabled. Also set the same under \"PowerShell Core\" for PowerShell 7."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.8",
+          "8.2"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging",
+        "name": "EnableScriptBlockLogging",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LOG-055",
+      "title": "PowerShell module logging is enabled",
+      "severity": "Medium",
+      "description": "Checks \"Turn on Module Logging\".",
+      "rationale": "Module logging records pipeline execution details of PowerShell commands.",
+      "remediation": {
+        "text": "GPO: Windows Components > Windows PowerShell > Turn on Module Logging = Enabled, module names = *."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.8"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ModuleLogging",
+        "name": "EnableModuleLogging",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LOG-056",
+      "title": "PowerShell transcription is enabled",
+      "severity": "Low",
+      "description": "Checks \"Turn on PowerShell Transcription\".",
+      "rationale": "Transcripts record full PowerShell input/output for investigation.",
+      "remediation": {
+        "text": "GPO: Windows Components > Windows PowerShell > Turn on PowerShell Transcription = Enabled, with an output directory that users cannot read or delete."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.8"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\Transcription",
+        "name": "EnableTranscripting",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LOG-057",
+      "title": "Command line is included in process creation events",
+      "severity": "Medium",
+      "description": "Checks \"Include command line in process creation events\" (event 4688).",
+      "rationale": "Command lines reveal attacker tooling and living-off-the-land techniques.",
+      "remediation": {
+        "text": "GPO: System > Audit Process Creation > Include command line in process creation events = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.8"
+        ],
+        "nist": [
+          "AU-3",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit",
+        "name": "ProcessCreationIncludeCmdLine_Enabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LOG-058",
+      "title": "Windows Event Log service is running",
+      "severity": "High",
+      "description": "Checks the Windows Event Log service.",
+      "rationale": "Without the service no events are recorded.",
+      "remediation": {
+        "text": "Start-Service EventLog and make sure its start type is Automatic.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "EventLog",
+        "property": "Status",
+        "operator": "eq",
+        "expected": "Running"
+      }
+    },
+    {
+      "id": "WC-LOG-059",
+      "title": "PowerShell 2.0 engine is removed",
+      "severity": "Medium",
+      "description": "Checks that the Windows PowerShell 2.0 engine is not installed.",
+      "rationale": "PowerShell 2.0 bypasses script block logging and AMSI (downgrade attack).",
+      "remediation": {
+        "text": "Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root (on servers: Uninstall-WindowsFeature PowerShell-V2).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.7",
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AU-2"
+        ]
+      },
+      "test": {
+        "type": "feature",
+        "name": "MicrosoftWindowsPowerShellV2Root",
+        "operator": "in",
+        "expected": [
+          "Disabled",
+          "Absent"
+        ],
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LOG-060",
+      "title": "Sysmon is installed and running",
+      "severity": "Low",
+      "description": "Checks for Microsoft Sysinternals Sysmon.",
+      "rationale": "Sysmon provides detailed process, network and file telemetry for detection (or use an EDR with equivalent telemetry).",
+      "remediation": {
+        "text": "Install Sysmon with a maintained configuration (e.g. sysmon -i config.xml) or verify that an EDR agent provides equivalent telemetry.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.16",
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5",
+          "13.1"
+        ],
+        "nist": [
+          "SI-4",
+          "AU-12"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "service",
+            "name": "Sysmon64",
+            "property": "Status",
+            "operator": "eq",
+            "expected": "Running",
+            "onMissing": "fail"
+          },
+          {
+            "type": "service",
+            "name": "Sysmon",
+            "property": "Status",
+            "operator": "eq",
+            "expected": "Running",
+            "onMissing": "fail"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,679 @@
+{
+  "$comment": "Hand-maintained description of a well-hardened Windows 11 24H2 Enterprise workstation. Used by tests and for offline demo scans (wincompliance.ps1 scan --data tests/fixtures/hardened.json).",
+  "os": {
+    "ComputerName": "WS-HARDENED",
+    "Caption": "Microsoft Windows 11 Enterprise",
+    "Version": "10.0.26100",
+    "Build": 26100,
+    "UBR": 7171,
+    "DisplayVersion": "24H2",
+    "EditionId": "Enterprise",
+    "ProductType": 1,
+    "PartOfDomain": true,
+    "Domain": "corp.example.com"
+  },
+  "isElevated": true,
+  "registry": {
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Server": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Client": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Server": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Client": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Server": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Client": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Server": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Client": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 128/128": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 56/128": {
+      "Enabled": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 40/128": {
+      "Enabled": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\.NETFramework\\v4.0.30319": {
+      "SchUseStrongCrypto": 1
+    },
+    "HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\.NETFramework\\v4.0.30319": {
+      "SchUseStrongCrypto": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\FVE": {
+      "UseTPMPIN": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters": {
+      "Type": "NT5DS"
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\TimeProviders\\NtpClient": {
+      "Enabled": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection": {
+      "AllowTelemetry": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo": {
+      "DisabledByGroupPolicy": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent": {
+      "DisableWindowsConsumerFeatures": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management": {
+      "ClearPageFileAtShutdown": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\RemovableStorageDevices\\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}": {
+      "Deny_Write": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU": {
+      "NoAutoUpdate": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate": {
+      "WUServer": "https://wsus.example.local:8531"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System": {
+      "EnableLUA": 1,
+      "ConsentPromptBehaviorAdmin": 1,
+      "ConsentPromptBehaviorUser": 0,
+      "PromptOnSecureDesktop": 1,
+      "FilterAdministratorToken": 1,
+      "EnableInstallerDetection": 1,
+      "LocalAccountTokenFilterPolicy": 0,
+      "DontDisplayLastUserName": 1,
+      "DisableCAD": 0,
+      "InactivityTimeoutSecs": 900,
+      "LegalNoticeCaption": "Authorized use only",
+      "LegalNoticeText": "Authorized use only"
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer": {
+      "AlwaysInstallElevated": 0,
+      "EnableUserControl": 0
+    },
+    "HKCU:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Installer": {
+      "AlwaysInstallElevated": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp": {
+      "UserAuthentication": 1,
+      "SecurityLayer": 2,
+      "MinEncryptionLevel": 3
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services": {
+      "fDisableCdm": 1,
+      "fPromptForPassword": 1,
+      "MaxIdleTime": 900000
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance": {
+      "fAllowToGetHelp": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Client": {
+      "AllowBasic": 0,
+      "AllowUnencryptedTraffic": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WinRM\\Service": {
+      "AllowBasic": 0,
+      "AllowUnencryptedTraffic": 0,
+      "DisableRunAs": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters": {
+      "RequireSecuritySignature": 1,
+      "RestrictNullSessAccess": 1,
+      "NullSessionShares": ""
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters": {
+      "RequireSecuritySignature": 1,
+      "EnablePlainTextPassword": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LanmanWorkstation": {
+      "AllowInsecureGuestAuth": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient": {
+      "EnableMulticast": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters": {
+      "NodeType": 2
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters": {
+      "DisableIPSourceRouting": 2,
+      "EnableICMPRedirect": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters": {
+      "DisableIPSourceRouting": 2
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa": {
+      "LimitBlankPasswordUse": 1,
+      "RestrictAnonymousSAM": 1,
+      "RestrictAnonymous": 1,
+      "EveryoneIncludesAnonymous": 0,
+      "SCENoApplyLegacyAuditPolicy": 1,
+      "NoLMHash": 1,
+      "LmCompatibilityLevel": 5,
+      "RunAsPPL": 1
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon": {
+      "CachedLogonsCount": 4
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer": {
+      "NoDataExecutionPrevention": 0,
+      "NoAutoplayfornonVolume": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel": {
+      "DisableExceptionChainValidation": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System": {
+      "EnableSmartScreen": 1
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer": {
+      "NoDriveTypeAutoRun": 255,
+      "NoAutorun": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CI\\Config": {
+      "VulnerableDriverBlocklistEnable": 1
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows Script Host\\Settings": {
+      "Enabled": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging": {
+      "EnableScriptBlockLogging": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ModuleLogging": {
+      "EnableModuleLogging": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\Transcription": {
+      "EnableTranscripting": 1
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit": {
+      "ProcessCreationIncludeCmdLine_Enabled": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\MSV1_0": {
+      "NTLMMinClientSec": 537395200,
+      "NTLMMinServerSec": 537395200
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest": {
+      "UseLogonCredential": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Kerberos\\Parameters": {
+      "SupportedEncryptionTypes": 2147483640
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\LAPS": {
+      "BackupDirectory": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge": {
+      "SmartScreenEnabled": 1,
+      "PreventSmartScreenPromptOverride": 1,
+      "PreventSmartScreenPromptOverrideForFiles": 1,
+      "SmartScreenPuaEnabled": 1,
+      "SSLErrorOverrideAllowed": 0,
+      "DownloadRestrictions": 1,
+      "TyposquattingCheckerEnabled": 1,
+      "SitePerProcess": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\ExtensionInstallBlocklist": {
+      "1": "*"
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox": {
+      "DisableAppUpdate": 0,
+      "SSLVersionMin": "tls1.2",
+      "DisableTelemetry": 1,
+      "PasswordManagerEnabled": 0,
+      "ExtensionSettings": "{\"*\": {\"installation_mode\": \"blocked\"}}"
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox\\EnableTrackingProtection": {
+      "Value": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown": {
+      "bProtectedMode": 1,
+      "iProtectedView": 2,
+      "bEnhancedSecurityStandalone": 1,
+      "bDisableJavaScript": 1,
+      "iFileAttachmentPerms": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Adobe\\Acrobat Reader\\DC\\FeatureLockDown\\cDefaultLaunchURLPerms": {
+      "iURLPerms": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome": {
+      "SafeBrowsingProtectionLevel": 1,
+      "DisableSafeBrowsingProceedAnyway": 1,
+      "SSLErrorOverrideAllowed": 0,
+      "DownloadRestrictions": 1,
+      "SitePerProcess": 1,
+      "RemoteAccessHostFirewallTraversal": 0,
+      "PasswordManagerEnabled": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome\\ExtensionInstallBlocklist": {
+      "1": "*"
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Security": {
+      "MacroRuntimeScanScope": 2
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Outlook\\Security": {
+      "Level": 3
+    },
+    "HKCU:\\Software\\Microsoft\\Office\\16.0\\Word\\Options\\WordMail": {
+      "DontUpdateLinks": 1
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Excel\\Security\\External Content": {
+      "DisableDDEServerLaunch": 1
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Excel\\Security": {
+      "XL4MacroWarningFollowVBA": 1,
+      "VBAWarnings": 3,
+      "blockcontentexecutionfrominternet": 1,
+      "AccessVBOM": 0,
+      "RequireAddinSig": 1
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Word\\Security\\FileBlock": {
+      "Word2AndEarlier": 2
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\word\\Security": {
+      "VBAWarnings": 3,
+      "blockcontentexecutionfrominternet": 1,
+      "AccessVBOM": 0,
+      "RequireAddinSig": 1
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\powerpoint\\Security": {
+      "VBAWarnings": 3,
+      "blockcontentexecutionfrominternet": 1,
+      "AccessVBOM": 0,
+      "RequireAddinSig": 1
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\word\\Security\\ProtectedView": {
+      "DisableInternetFilesInPV": 0,
+      "DisableAttachmentsInPV": 0,
+      "DisableUnsafeLocationsInPV": 0
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\excel\\Security\\ProtectedView": {
+      "DisableInternetFilesInPV": 0,
+      "DisableAttachmentsInPV": 0,
+      "DisableUnsafeLocationsInPV": 0
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\powerpoint\\Security\\ProtectedView": {
+      "DisableInternetFilesInPV": 0,
+      "DisableAttachmentsInPV": 0,
+      "DisableUnsafeLocationsInPV": 0
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\word\\Security\\Trusted Locations": {
+      "AllowNetworkLocations": 0
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\excel\\Security\\Trusted Locations": {
+      "AllowNetworkLocations": 0
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\powerpoint\\Security\\Trusted Locations": {
+      "AllowNetworkLocations": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server": {
+      "fDenyTSConnections": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\msedge.exe": {
+      "(default)": "C:\\Program Files\\msedge.exe"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe": {
+      "(default)": "C:\\Program Files\\chrome.exe"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\firefox.exe": {
+      "(default)": "C:\\Program Files\\firefox.exe"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\AcroRd32.exe": {
+      "(default)": "C:\\Program Files\\AcroRd32.exe"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration": {
+      "VersionToReport": "16.0.19127.20264"
+    }
+  },
+  "securityPolicy": {
+    "System Access": {
+      "MinimumPasswordLength": "14",
+      "PasswordComplexity": "1",
+      "MaximumPasswordAge": "365",
+      "MinimumPasswordAge": "1",
+      "PasswordHistorySize": "24",
+      "ClearTextPassword": "0",
+      "LockoutBadCount": "5",
+      "LockoutDuration": "15",
+      "ResetLockoutCount": "15",
+      "EnableGuestAccount": "0",
+      "LSAAnonymousNameLookup": "0",
+      "EnableAdminAccount": "0",
+      "NewAdministratorName": "\"Administrator\""
+    },
+    "Privilege Rights": {
+      "SeDebugPrivilege": "*S-1-5-32-544",
+      "SeLoadDriverPrivilege": "*S-1-5-32-544",
+      "SeTakeOwnershipPrivilege": "*S-1-5-32-544",
+      "SeBackupPrivilege": "*S-1-5-32-544,*S-1-5-32-551",
+      "SeDenyNetworkLogonRight": "*S-1-5-32-546",
+      "SeRemoteInteractiveLogonRight": "*S-1-5-32-544,*S-1-5-32-555"
+    }
+  },
+  "auditPolicy": {
+    "{0CCE923F-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9242-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9237-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9235-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9236-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE923A-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE922B-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9248-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9217-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9249-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9216-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9215-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE921C-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE921B-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9244-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9224-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9227-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9245-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE922F-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9230-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9231-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9232-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9234-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9228-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9213-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9214-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9210-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9211-69AE-11D9-BED3-505054503030}": 3,
+    "{0CCE9212-69AE-11D9-BED3-505054503030}": 3
+  },
+  "services": {
+    "mpssvc": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "EventLog": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "W32Time": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "wuauserv": {
+      "Status": "Running",
+      "StartType": "Manual"
+    },
+    "VSS": {
+      "Status": "Stopped",
+      "StartType": "Manual"
+    },
+    "RemoteRegistry": {
+      "Status": "Stopped",
+      "StartType": "Disabled"
+    },
+    "Sysmon64": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "Spooler": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "WinHttpAutoProxySvc": {
+      "Status": "Stopped",
+      "StartType": "Disabled"
+    }
+  },
+  "features": {
+    "SMB1Protocol": "Disabled",
+    "SMB1Protocol-Client": "Disabled",
+    "MicrosoftWindowsPowerShellV2Root": "Disabled",
+    "TelnetClient": "Disabled",
+    "TFTP": "Disabled"
+  },
+  "firewall": {
+    "Domain": {
+      "Enabled": "True",
+      "DefaultInboundAction": "Block",
+      "DefaultOutboundAction": "Allow",
+      "LogBlocked": "True",
+      "LogFileName": "%systemroot%\\system32\\LogFiles\\Firewall\\pfirewall.log",
+      "LogMaxSizeKilobytes": 16384
+    },
+    "Private": {
+      "Enabled": "True",
+      "DefaultInboundAction": "Block",
+      "DefaultOutboundAction": "Allow",
+      "LogBlocked": "True",
+      "LogFileName": "%systemroot%\\system32\\LogFiles\\Firewall\\pfirewall.log",
+      "LogMaxSizeKilobytes": 16384
+    },
+    "Public": {
+      "Enabled": "True",
+      "DefaultInboundAction": "Block",
+      "DefaultOutboundAction": "Allow",
+      "LogBlocked": "True",
+      "LogFileName": "%systemroot%\\system32\\LogFiles\\Firewall\\pfirewall.log",
+      "LogMaxSizeKilobytes": 16384
+    }
+  },
+  "defenderStatus": {
+    "AMRunningMode": "Normal",
+    "AntivirusEnabled": true,
+    "RealTimeProtectionEnabled": true,
+    "AntivirusSignatureAge": 0,
+    "IsTamperProtected": true,
+    "BehaviorMonitorEnabled": true,
+    "AMServiceEnabled": true
+  },
+  "defenderPreference": {
+    "MAPSReporting": 2,
+    "PUAProtection": 1,
+    "EnableNetworkProtection": 1,
+    "DisableRemovableDriveScanning": false,
+    "EnableControlledFolderAccess": 1,
+    "DisableScriptScanning": false,
+    "DisableIOAVProtection": false,
+    "AttackSurfaceReductionRules_Ids": [
+      "56a863a9-875e-4185-98a7-b882c64b5ce5",
+      "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2",
+      "e6db77e5-3df2-4cf1-b95a-636979351e5b",
+      "be9ba2d9-53ea-4cdc-84e5-9b1eeee46550",
+      "d4f940ab-401b-4efc-aadc-ad5f3c50688a",
+      "3b576869-a4ec-4529-8536-b80a7769e899",
+      "75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84",
+      "92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b",
+      "5beb7efe-fd9a-4556-801d-275e5ffc04cc",
+      "d3e037e1-3eb8-44c8-a917-57927947596d",
+      "b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4",
+      "26190899-1602-49e8-8b27-eb1d0a1ce869"
+    ],
+    "AttackSurfaceReductionRules_Actions": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "cim": {
+    "root\\Microsoft\\Windows\\DeviceGuard:Win32_DeviceGuard": [
+      {
+        "SecurityServicesRunning": [
+          1,
+          2
+        ],
+        "VirtualizationBasedSecurityStatus": 2,
+        "AvailableSecurityProperties": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    ],
+    "root\\cimv2:Win32_LogicalDisk": [
+      {
+        "DeviceID": "C:",
+        "Size": 511000000000,
+        "FreeSpace": 210000000000
+      }
+    ],
+    "root\\cimv2:Win32_ShadowCopy": [
+      {
+        "ID": "{1}",
+        "InstallDate": "2026-11-28T03:00:00"
+      }
+    ]
+  },
+  "bitlocker": [
+    {
+      "MountPoint": "C:",
+      "VolumeType": "OperatingSystem",
+      "ProtectionStatus": "On",
+      "VolumeStatus": "FullyEncrypted",
+      "EncryptionMethod": "XtsAes256",
+      "KeyProtectors": [
+        "Tpm",
+        "RecoveryPassword"
+      ]
+    },
+    {
+      "MountPoint": "D:",
+      "VolumeType": "FixedData",
+      "ProtectionStatus": "On",
+      "VolumeStatus": "FullyEncrypted",
+      "EncryptionMethod": "XtsAes256",
+      "KeyProtectors": [
+        "ExternalKey",
+        "RecoveryPassword"
+      ]
+    }
+  ],
+  "tpm": {
+    "TpmPresent": true,
+    "TpmReady": true,
+    "TpmEnabled": true
+  },
+  "secureBoot": true,
+  "software": [
+    {
+      "Name": "Microsoft Edge",
+      "Version": "142.0.3595.94",
+      "Publisher": "Microsoft Corporation"
+    },
+    {
+      "Name": "Google Chrome",
+      "Version": "142.0.7444.176",
+      "Publisher": "Google LLC"
+    },
+    {
+      "Name": "Mozilla Firefox (x64 en-US)",
+      "Version": "145.0.2",
+      "Publisher": "Mozilla"
+    },
+    {
+      "Name": "Microsoft 365 Apps for enterprise - en-us",
+      "Version": "16.0.19127.20264",
+      "Publisher": "Microsoft Corporation"
+    },
+    {
+      "Name": "Adobe Acrobat Reader (64-bit)",
+      "Version": "25.001.20844",
+      "Publisher": "Adobe"
+    },
+    {
+      "Name": "7-Zip 25.01 (x64)",
+      "Version": "25.01",
+      "Publisher": "Igor Pavlov"
+    }
+  ],
+  "users": [
+    {
+      "Name": "Administrator",
+      "Sid": "S-1-5-21-1-2-3-500",
+      "Enabled": false,
+      "PasswordRequired": true,
+      "PasswordNeverExpires": false,
+      "LastLogon": null
+    },
+    {
+      "Name": "Guest",
+      "Sid": "S-1-5-21-1-2-3-501",
+      "Enabled": false,
+      "PasswordRequired": false,
+      "PasswordNeverExpires": true,
+      "LastLogon": null
+    },
+    {
+      "Name": "WDAGUtilityAccount",
+      "Sid": "S-1-5-21-1-2-3-504",
+      "Enabled": false,
+      "PasswordRequired": true,
+      "PasswordNeverExpires": false,
+      "LastLogon": null
+    }
+  ],
+  "groups": {
+    "S-1-5-32-544": [
+      {
+        "Name": "WS-HARDENED\\Administrator",
+        "Sid": "S-1-5-21-1-2-3-500"
+      },
+      {
+        "Name": "CORP\\Domain Admins",
+        "Sid": "S-1-5-21-9-9-9-512"
+      }
+    ]
+  },
+  "shares": [
+    {
+      "Name": "ADMIN$",
+      "Special": true,
+      "Access": []
+    },
+    {
+      "Name": "Projects",
+      "Special": false,
+      "Access": [
+        {
+          "AccountName": "CORP\\Project Team",
+          "AccessRight": "Change",
+          "AccessControlType": "Allow"
+        }
+      ]
+    }
+  ],
+  "eventLogs": {
+    "Security": {
+      "MaximumSizeInBytes": 1073741824,
+      "IsEnabled": true
+    },
+    "Application": {
+      "MaximumSizeInBytes": 33554432,
+      "IsEnabled": true
+    },
+    "System": {
+      "MaximumSizeInBytes": 33554432,
+      "IsEnabled": true
+    }
+  },
+  "hotfixes": [
+    {
+      "HotFixId": "KB5070773",
+      "Description": "Security Update",
+      "InstalledOn": "2026-11-12T00:00:00"
+    }
+  ]
+}

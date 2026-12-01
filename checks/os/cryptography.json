@@ -1,0 +1,396 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Cryptography"
+  },
+  "checks": [
+    {
+      "id": "WC-CRY-010",
+      "title": "SSL 2.0 is disabled for the Schannel server",
+      "severity": "High",
+      "description": "Checks that SSL 2.0 is disabled for inbound Schannel connections (IIS, RDP, WinRM, ...).",
+      "rationale": "SSL 2.0 has known cryptographic weaknesses (POODLE, BEAST, weak hashes) and is deprecated (RFC 8996 for TLS 1.0/1.1).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Server\\Enabled = 0 (DWORD) and DisabledByDefault = 1, then reboot. Verify that no legacy clients depend on it."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "baseline",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Server",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CRY-020",
+      "title": "SSL 2.0 is disabled for the Schannel client",
+      "severity": "Medium",
+      "description": "Checks that SSL 2.0 is disabled for outbound Schannel connections.",
+      "rationale": "SSL 2.0 has known cryptographic weaknesses and is deprecated.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Client\\Enabled = 0 (DWORD) and DisabledByDefault = 1."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 2.0\\Client",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CRY-011",
+      "title": "SSL 3.0 is disabled for the Schannel server",
+      "severity": "High",
+      "description": "Checks that SSL 3.0 is disabled for inbound Schannel connections (IIS, RDP, WinRM, ...).",
+      "rationale": "SSL 3.0 has known cryptographic weaknesses (POODLE, BEAST, weak hashes) and is deprecated (RFC 8996 for TLS 1.0/1.1).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Server\\Enabled = 0 (DWORD) and DisabledByDefault = 1, then reboot. Verify that no legacy clients depend on it."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "baseline",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Server",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CRY-021",
+      "title": "SSL 3.0 is disabled for the Schannel client",
+      "severity": "Medium",
+      "description": "Checks that SSL 3.0 is disabled for outbound Schannel connections.",
+      "rationale": "SSL 3.0 has known cryptographic weaknesses and is deprecated.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Client\\Enabled = 0 (DWORD) and DisabledByDefault = 1."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\SSL 3.0\\Client",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CRY-012",
+      "title": "TLS 1.0 is disabled for the Schannel server",
+      "severity": "Medium",
+      "description": "Checks that TLS 1.0 is disabled for inbound Schannel connections (IIS, RDP, WinRM, ...).",
+      "rationale": "TLS 1.0 has known cryptographic weaknesses (POODLE, BEAST, weak hashes) and is deprecated (RFC 8996 for TLS 1.0/1.1).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Server\\Enabled = 0 (DWORD) and DisabledByDefault = 1, then reboot. Verify that no legacy clients depend on it."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Server",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-CRY-022",
+      "title": "TLS 1.0 is disabled for the Schannel client",
+      "severity": "Low",
+      "description": "Checks that TLS 1.0 is disabled for outbound Schannel connections.",
+      "rationale": "TLS 1.0 has known cryptographic weaknesses and is deprecated.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Client\\Enabled = 0 (DWORD) and DisabledByDefault = 1."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.0\\Client",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-CRY-013",
+      "title": "TLS 1.1 is disabled for the Schannel server",
+      "severity": "Medium",
+      "description": "Checks that TLS 1.1 is disabled for inbound Schannel connections (IIS, RDP, WinRM, ...).",
+      "rationale": "TLS 1.1 has known cryptographic weaknesses (POODLE, BEAST, weak hashes) and is deprecated (RFC 8996 for TLS 1.0/1.1).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Server\\Enabled = 0 (DWORD) and DisabledByDefault = 1, then reboot. Verify that no legacy clients depend on it."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Server",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-CRY-023",
+      "title": "TLS 1.1 is disabled for the Schannel client",
+      "severity": "Low",
+      "description": "Checks that TLS 1.1 is disabled for outbound Schannel connections.",
+      "rationale": "TLS 1.1 has known cryptographic weaknesses and is deprecated.",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Client\\Enabled = 0 (DWORD) and DisabledByDefault = 1."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols\\TLS 1.1\\Client",
+        "name": "Enabled",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-CRY-030",
+      "title": "RC4 cipher is disabled in Schannel",
+      "severity": "Medium",
+      "description": "Checks that RC4 ciphers are not explicitly enabled.",
+      "rationale": "RC4 is cryptographically broken (RFC 7465).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 */128\\Enabled = 0.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 128/128",
+            "name": "Enabled",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 56/128",
+            "name": "Enabled",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Ciphers\\RC4 40/128",
+            "name": "Enabled",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-CRY-031",
+      "title": ".NET Framework uses strong cryptography (TLS 1.2+)",
+      "severity": "Low",
+      "description": "Checks SchUseStrongCrypto for 64- and 32-bit .NET Framework 4.x.",
+      "rationale": "Without it older .NET applications may negotiate obsolete protocols and ciphers.",
+      "remediation": {
+        "text": "Set SchUseStrongCrypto = 1 (and SystemDefaultTlsVersions = 1) under HKLM\\SOFTWARE\\[WOW6432Node\\]Microsoft\\.NETFramework\\v4.0.30319.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\.NETFramework\\v4.0.30319",
+            "name": "SchUseStrongCrypto",
+            "operator": "eq",
+            "expected": 1
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\.NETFramework\\v4.0.30319",
+            "name": "SchUseStrongCrypto",
+            "operator": "eq",
+            "expected": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-CRY-040",
+      "title": "BitLocker uses a TPM+PIN pre-boot authentication policy",
+      "severity": "Low",
+      "description": "Checks that BitLocker policy allows/requires a startup PIN with TPM.",
+      "rationale": "TPM-only protection can be bypassed by attacks on the TPM bus or DMA on stolen devices; a PIN adds a second factor.",
+      "remediation": {
+        "text": "GPO: Windows Components > BitLocker Drive Encryption > Operating System Drives > Require additional authentication at startup > Configure TPM startup PIN = Require startup PIN with TPM.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "7.9"
+        ],
+        "cisControls": [
+          "3.6"
+        ],
+        "nist": [
+          "SC-28",
+          "IA-2"
+        ]
+      },
+      "level": "high",
+      "platforms": [
+        "Client"
+      ],
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\FVE",
+        "name": "UseTPMPIN",
+        "operator": "in",
+        "expected": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

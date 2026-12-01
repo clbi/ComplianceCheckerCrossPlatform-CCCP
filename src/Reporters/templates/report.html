@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__WC_TITLE__</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--text:#1d2433;--muted:#5d6678;--line:#e2e5ea;--accent:#2563eb;
+  --pass:#15803d;--pass-bg:#dcfce7;--fail:#b91c1c;--fail-bg:#fee2e2;--error:#a21caf;--error-bg:#fae8ff;
+  --skip:#b45309;--skip-bg:#fef3c7;--na:#64748b;--na-bg:#eef2f6;--manual:#0e7490;--manual-bg:#cffafe;
+  --crit:#7f1d1d;--high:#dc2626;--med:#ea580c;--low:#ca8a04;--info:#64748b;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f141b;--panel:#171d27;--text:#e6e9ef;--muted:#9aa4b5;--line:#283142;--accent:#60a5fa;
+  --pass:#4ade80;--pass-bg:#12321f;--fail:#f87171;--fail-bg:#3b1717;--error:#e879f9;--error-bg:#361a3a;
+  --skip:#fbbf24;--skip-bg:#3a2c0d;--na:#94a3b8;--na-bg:#1f2733;--manual:#22d3ee;--manual-bg:#0d3039;
+  --crit:#fca5a5;--high:#f87171;--med:#fb923c;--low:#facc15;--info:#94a3b8;}}
+:root[data-theme=dark]{
+  --bg:#0f141b;--panel:#171d27;--text:#e6e9ef;--muted:#9aa4b5;--line:#283142;--accent:#60a5fa;
+  --pass:#4ade80;--pass-bg:#12321f;--fail:#f87171;--fail-bg:#3b1717;--error:#e879f9;--error-bg:#361a3a;
+  --skip:#fbbf24;--skip-bg:#3a2c0d;--na:#94a3b8;--na-bg:#1f2733;--manual:#22d3ee;--manual-bg:#0d3039;
+  --crit:#fca5a5;--high:#f87171;--med:#fb923c;--low:#facc15;--info:#94a3b8;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0}
+header .meta{color:var(--muted);font-size:13px}
+main{max-width:1400px;margin:0 auto;padding:16px 24px 48px}
+.warn{background:var(--skip-bg);color:var(--skip);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card .n{font-size:26px;font-weight:650}
+.card .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.card.score{cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--na-bg)}
+.bar span{display:block;height:100%}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row .k{width:150px;flex:none}
+.row .bar{flex:1}
+.row .v{width:120px;text-align:right;color:var(--muted);font-size:12px;flex:none}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 12px}
+.tab{padding:8px 14px;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.filters input[type=search]{flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}
+.filters select{padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;max-width:260px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+.chip.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip b{font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.count{color:var(--muted);font-size:13px;margin:6px 0}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.item>.h{display:grid;grid-template-columns:96px 78px 150px 1fr auto;gap:10px;align-items:center;padding:8px 12px;cursor:pointer}
+@media (max-width:800px){.item>.h{grid-template-columns:84px 70px 1fr}.item>.h .id,.item>.h .tags{display:none}}
+.item>.h:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.item .id{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
+.item .t{font-weight:500}
+.item .t small{display:block;color:var(--muted);font-weight:400}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--na-bg);color:var(--text);cursor:pointer;white-space:nowrap}
+.tag:hover{outline:1px solid var(--accent)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;text-align:center}
+.s-Pass{background:var(--pass-bg);color:var(--pass)}.s-Fail{background:var(--fail-bg);color:var(--fail)}
+.s-Error{background:var(--error-bg);color:var(--error)}.s-Skipped{background:var(--skip-bg);color:var(--skip)}
+.s-NotApplicable{background:var(--na-bg);color:var(--na)}.s-Manual{background:var(--manual-bg);color:var(--manual)}
+.sev{font-size:12px;font-weight:600}
+.v-Critical{color:var(--crit)}.v-High{color:var(--high)}.v-Medium{color:var(--med)}.v-Low{color:var(--low)}.v-Info{color:var(--info)}
+.d{display:none;border-top:1px solid var(--line);padding:12px 14px 14px;font-size:13px}
+.item.open .d{display:block}
+.d dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:0}
+.d dt{color:var(--muted)}
+.d dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.d code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--na-bg);padding:1px 4px;border-radius:4px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none}
+tr.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.c-Compliant{background:var(--pass-bg);color:var(--pass)}.c-NonCompliant{background:var(--fail-bg);color:var(--fail)}
+.c-PartiallyCompliant{background:var(--skip-bg);color:var(--skip)}.c-Manual{background:var(--manual-bg);color:var(--manual)}
+.c-NotAssessed{background:var(--na-bg);color:var(--na)}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:32px}
+@media print{header .actions,.filters,.chips,.tabs,.btn{display:none!important}.d{display:block!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="h-title">WinCompliance report</h1>
+    <div class="meta" id="h-meta"></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="theme" title="Toggle light/dark">◐ Theme</button>
+    <button class="btn" onclick="window.print()">Print</button>
+  </div>
+</header>
+<main>
+  <div id="warn" class="warn hidden"></div>
+  <div class="cards" id="cards"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Failed checks by severity</h2><div id="sevbars"></div></div>
+    <div class="panel"><h2>ISO/IEC 27002:2022 controls by theme</h2><div id="themebars"></div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="findings">Checks</button>
+    <button class="tab" data-tab="controls">ISO 27002 controls</button>
+    <button class="tab" data-tab="apps">Applications &amp; scan info</button>
+  </div>
+
+  <section id="tab-findings">
+    <div class="chips" id="statusChips"></div>
+    <div class="chips" id="sevChips"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search id, title, message, remediation… (press / to focus)">
+      <select id="fTheme"><option value="">All themes</option></select>
+      <select id="fControl"><option value="">All ISO 27002 controls</option></select>
+      <select id="fCategory"><option value="">All categories</option></select>
+      <select id="fApp"><option value="">OS and all applications</option></select>
+      <select id="fKind"><option value="">Automated and manual</option><option>Automated</option><option>Manual</option></select>
+      <button class="btn" id="reset">Reset</button>
+      <button class="btn" id="expand">Expand all</button>
+      <button class="btn" id="csv">Export CSV</button>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="tab-controls" class="hidden">
+    <div class="chips" id="ctlChips"></div>
+    <table id="ctlTable">
+      <thead><tr><th data-k="Id">Control</th><th data-k="Title">Title</th><th data-k="Theme">Theme</th><th data-k="Assessment">Assessment</th><th data-k="Status">Status</th><th data-k="Checks">Checks</th><th data-k="Pass">Pass</th><th data-k="Fail">Fail</th><th data-k="Score">Score</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="count">Click a control to see its checks. "Manual" controls are organisational, people or physical controls (or the organisational part of partly technical ones) and need documented evidence outside this tool.</p>
+  </section>
+
+  <section id="tab-apps" class="hidden">
+    <div class="grid2">
+      <div class="panel"><h2>Applications</h2><table id="appTable"><thead><tr><th>Module</th><th>Installed</th><th>Version</th></tr></thead><tbody></tbody></table></div>
+      <div class="panel"><h2>Scan</h2><dl id="scanInfo" style="display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0"></dl></div>
+    </div>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const DATA = /*__WC_DATA__*/null;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const arr = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+const STATUSES = ["Fail","Error","Skipped","Pass","NotApplicable","Manual"];
+const STATUS_LABEL = {Pass:"Pass",Fail:"Fail",Error:"Error",Skipped:"Skipped",NotApplicable:"N/A",Manual:"Manual"};
+const SEVS = ["Critical","High","Medium","Low","Info"];
+const SEV_RANK = {Critical:4,High:3,Medium:2,Low:1,Info:0};
+const STATUS_RANK = {Fail:0,Error:1,Skipped:2,Manual:3,Pass:4,NotApplicable:5};
+const CTL_STATUSES = ["NonCompliant","PartiallyCompliant","Compliant","Manual","NotAssessed"];
+const CTL_LABEL = {NonCompliant:"Non-compliant",PartiallyCompliant:"Partially compliant",Compliant:"Compliant",Manual:"Manual",NotAssessed:"Not assessed"};
+const results = arr(DATA.Results);
+const controls = arr(DATA.Controls);
+const ctlById = Object.fromEntries(controls.map(c => [c.Id, c]));
+const state = { status: new Set(), sev: new Set(), q: "", theme: "", control: "", category: "", app: "", kind: "", ctlStatus: new Set(), ctlSort: {k:"Id", dir:1} };
+
+function ctlSortKey(id){ return String(id).split(".").map(n => n.padStart(3,"0")).join("."); }
+
+// ---------- header & summary ----------
+(function header(){
+  const h = DATA.Host, s = DATA.Scan;
+  $("#h-title").textContent = `WinCompliance report — ${h.ComputerName}`;
+  $("#h-meta").textContent = `${h.OS} ${h.DisplayVersion || ""} (build ${h.Build}) · ${h.Platform}${h.PartOfDomain ? " · " + h.Domain : ""} · profile ${s.Profile} · ${new Date(s.StartedAt).toLocaleString()}`;
+  if (!s.Elevated) { const w = $("#warn"); w.textContent = "The scan did not run elevated: checks that need administrator rights were skipped."; w.classList.remove("hidden"); }
+  $("#foot").innerHTML = `Generated by <a href="${esc(DATA.Tool.Uri)}">${esc(DATA.Tool.Name)}</a> ${esc(DATA.Tool.Version)} · scan ${esc(s.Id)} · ${esc(s.DurationSeconds)} s`;
+  const sum = DATA.Summary, bs = sum.ByStatus;
+  const cards = [
+    {n: sum.WeightedScore == null ? "–" : sum.WeightedScore + "%", l: "Weighted score", cls: "score", title: `Unweighted: ${sum.Score}%`},
+    ...STATUSES.map(st => ({n: bs[st] || 0, l: STATUS_LABEL[st], st}))
+  ];
+  $("#cards").innerHTML = cards.map(c => `<div class="card ${c.cls||""}" ${c.st ? `data-st="${c.st}"` : ""} title="${esc(c.title||"Filter on " + c.l)}"><div class="n ${c.st ? "" : ""}" style="${c.st ? `color:var(--${({Pass:"pass",Fail:"fail",Error:"error",Skipped:"skip",NotApplicable:"na",Manual:"manual"})[c.st]})` : ""}">${esc(c.n)}</div><div class="l">${esc(c.l)}</div></div>`).join("");
+  $$("#cards .card[data-st]").forEach(el => el.onclick = () => { state.status = new Set([el.dataset.st]); showTab("findings"); render(); });
+
+  const fs = sum.FailedBySeverity, maxF = Math.max(1, ...SEVS.map(x => fs[x] || 0));
+  $("#sevbars").innerHTML = SEVS.map(x => {
+    const total = results.filter(r => r.Severity === x && (r.Status === "Pass" || r.Status === "Fail")).length;
+    return `<div class="row" style="cursor:pointer" data-sev="${x}"><div class="k sev v-${x}">${x}</div><div class="bar"><span style="width:${100*(fs[x]||0)/maxF}%;background:var(--${({Critical:"crit",High:"high",Medium:"med",Low:"low",Info:"info"})[x]})"></span></div><div class="v">${fs[x]||0} failed of ${total}</div></div>`;
+  }).join("");
+  $$("#sevbars .row").forEach(el => el.onclick = () => { state.sev = new Set([el.dataset.sev]); state.status = new Set(["Fail"]); showTab("findings"); render(); });
+
+  const themes = [...new Set(controls.map(c => c.Theme))];
+  const colors = {NonCompliant:"var(--fail)",PartiallyCompliant:"var(--skip)",Compliant:"var(--pass)",Manual:"var(--manual)",NotAssessed:"var(--na)"};
+  $("#themebars").innerHTML = themes.map(t => {
+    const cs = controls.filter(c => c.Theme === t);
+    const segs = CTL_STATUSES.map(st => { const n = cs.filter(c => c.Status === st).length; return n ? `<span title="${CTL_LABEL[st]}: ${n}" style="width:${100*n/cs.length}%;background:${colors[st]}"></span>` : ""; }).join("");
+    return `<div class="row" style="cursor:pointer" data-theme="${esc(t)}"><div class="k">${esc(t)}</div><div class="bar">${segs}</div><div class="v">${cs.length} controls</div></div>`;
+  }).join("") + `<div class="chips" style="margin-top:8px">${CTL_STATUSES.map(st => `<span class="badge c-${st}">${CTL_LABEL[st]} ${controls.filter(c => c.Status === st).length}</span>`).join("")}</div>`;
+  $$("#themebars .row").forEach(el => el.onclick = () => { $("#fTheme").value = state.theme = el.dataset.theme; showTab("controls"); renderControls(); });
+})();
+
+// ---------- filters ----------
+function fillSelect(sel, values, label = v => v){ sel.insertAdjacentHTML("beforeend", values.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join("")); }
+fillSelect($("#fTheme"), [...new Set(controls.map(c => c.Theme))]);
+fillSelect($("#fControl"), controls.map(c => c.Id).sort((a,b) => ctlSortKey(a).localeCompare(ctlSortKey(b))), id => `${id} ${ctlById[id]?.Title || ""}`);
+fillSelect($("#fCategory"), [...new Set(results.map(r => r.Category))].sort());
+const appNames = Object.fromEntries(arr(DATA.Apps).map(a => [a.Name, a.DisplayName]));
+fillSelect($("#fApp"), ["(os)", ...[...new Set(results.map(r => r.App).filter(Boolean))].sort()], v => v === "(os)" ? "Operating system only" : (appNames[v] || v));
+
+function chipRow(el, values, set, label, counts){
+  el.innerHTML = values.map(v => `<button class="chip ${set.has(v) ? "on" : ""}" data-v="${esc(v)}">${esc(label(v))} <b>${counts(v)}</b></button>`).join("");
+  $$(".chip", el).forEach(b => b.onclick = e => {
+    const v = b.dataset.v;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) { set.has(v) ? set.delete(v) : set.add(v); }
+    else if (set.size === 1 && set.has(v)) set.clear(); else { set.clear(); set.add(v); }
+    render();
+  });
+}
+
+function matches(r, skip){
+  if (skip !== "status" && state.status.size && !state.status.has(r.Status)) return false;
+  if (skip !== "sev" && state.sev.size && !state.sev.has(r.Severity)) return false;
+  if (state.kind && r.Kind !== state.kind) return false;
+  if (state.category && r.Category !== state.category) return false;
+  if (state.app) { if (state.app === "(os)" ? r.App : r.App !== state.app) return false; }
+  const iso = arr(r.Iso27002);
+  if (state.control && !iso.includes(state.control)) return false;
+  if (state.theme && !iso.some(i => ctlById[i]?.Theme === state.theme)) return false;
+  if (state.q) {
+    const hay = [r.Id, r.Title, r.Message, r.Description, r.Remediation, r.Category, r.App, r.Actual, r.Expected, ...iso, ...arr(r.CisControls), ...arr(r.Nist)].join(" ").toLowerCase();
+    if (!state.q.split(/\s+/).every(t => hay.includes(t))) return false;
+  }
+  return true;
+}
+
+function detail(r){
+  const refs = [];
+  const iso = arr(r.Iso27002).map(i => `<span class="tag" data-ctl="${esc(i)}">ISO 27002 ${esc(i)}${ctlById[i] ? " – " + esc(ctlById[i].Title) : ""}</span>`).join(" ");
+  if (arr(r.CisControls).length) refs.push("CIS Controls v8: " + arr(r.CisControls).map(esc).join(", "));
+  if (arr(r.Nist).length) refs.push("NIST SP 800-53: " + arr(r.Nist).map(esc).join(", "));
+  if (arr(r.OtherReferences).length) refs.push(arr(r.OtherReferences).map(esc).join(", "));
+  const rows = [
+    ["Result", esc(r.Message)],
+    r.Kind === "Automated" ? ["Actual", `<code>${esc(r.Actual)}</code>`] : null,
+    r.Kind === "Automated" ? ["Expected", `<code>${esc(r.Expected)}</code>`] : null,
+    ["Description", esc(r.Description)],
+    r.Rationale ? ["Why it matters", esc(r.Rationale)] : null,
+    [r.Kind === "Manual" ? "What to verify" : "Remediation", esc(r.Remediation) + (r.CanRemediate ? "\n\n(Can be fixed automatically with: wincompliance.ps1 scan --check " + esc(r.Id) + " --remediate --apply)" : "")],
+    ["ISO/IEC 27002", iso],
+    refs.length ? ["Other references", refs.join("<br>")] : null,
+    ["Category", esc(r.Category) + (r.App ? " · " + esc(appNames[r.App] || r.App) : "") + " · level " + esc(r.Level)],
+    ["Source", `<code>${esc(r.Source)}</code>`]
+  ].filter(Boolean);
+  return `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+
+let expandAll = false;
+function render(){
+  const counted = s => results.filter(r => r.Status === s && matches(r, "status")).length;
+  chipRow($("#statusChips"), STATUSES, state.status, s => STATUS_LABEL[s], counted);
+  chipRow($("#sevChips"), SEVS, state.sev, s => s, s => results.filter(r => r.Severity === s && matches(r, "sev")).length);
+  const rows = results.filter(r => matches(r)).sort((a, b) =>
+    (STATUS_RANK[a.Status] - STATUS_RANK[b.Status]) || (SEV_RANK[b.Severity] - SEV_RANK[a.Severity]) || String(a.Id).localeCompare(String(b.Id), undefined, {numeric: true}));
+  $("#count").textContent = `${rows.length} of ${results.length} items` + (state.status.size || state.sev.size ? " · Ctrl/Shift-click chips to select several" : "");
+  const list = $("#list");
+  list.innerHTML = rows.map((r, i) => `<div class="item ${expandAll ? "open" : ""}" data-i="${results.indexOf(r)}">
+    <div class="h"><span class="badge s-${esc(r.Status)}">${esc(STATUS_LABEL[r.Status] || r.Status)}</span>
+    <span class="sev v-${esc(r.Severity)}">${esc(r.Severity)}</span>
+    <span class="id">${esc(r.Id)}</span>
+    <span class="t">${esc(r.Title)}<small>${esc(r.Message)}</small></span>
+    <span class="tags">${arr(r.Iso27002).map(i => `<span class="tag" data-ctl="${esc(i)}" title="${esc(ctlById[i]?.Title || "")}">${esc(i)}</span>`).join("")}${r.App ? `<span class="tag" data-app="${esc(r.App)}">${esc(appNames[r.App] || r.App)}</span>` : ""}</span></div>
+    <div class="d">${expandAll ? detail(r) : ""}</div></div>`).join("");
+}
+
+$("#list").addEventListener("click", e => {
+  const tag = e.target.closest(".tag");
+  if (tag) {
+    e.stopPropagation();
+    if (tag.dataset.ctl) { state.control = tag.dataset.ctl; $("#fControl").value = state.control; }
+    if (tag.dataset.app) { state.app = tag.dataset.app; $("#fApp").value = state.app; }
+    render(); return;
+  }
+  const h = e.target.closest(".h"); if (!h) return;
+  const item = h.parentElement;
+  const d = $(".d", item);
+  if (!d.innerHTML) d.innerHTML = detail(results[+item.dataset.i]);
+  item.classList.toggle("open");
+});
+
+let qTimer;
+$("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value.trim().toLowerCase(); render(); }, 120); });
+for (const [id, key] of [["#fTheme","theme"],["#fControl","control"],["#fCategory","category"],["#fApp","app"],["#fKind","kind"]])
+  $(id).addEventListener("change", e => { state[key] = e.target.value; render(); if (key === "theme") renderControls(); });
+$("#reset").onclick = () => {
+  Object.assign(state, {q: "", theme: "", control: "", category: "", app: "", kind: ""}); state.status.clear(); state.sev.clear();
+  $("#q").value = ""; ["#fTheme","#fControl","#fCategory","#fApp","#fKind"].forEach(s => $(s).value = ""); render(); renderControls();
+};
+$("#expand").onclick = () => { expandAll = !expandAll; $("#expand").textContent = expandAll ? "Collapse all" : "Expand all"; render(); };
+document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); showTab("findings"); $("#q").focus(); } });
+
+$("#csv").onclick = () => {
+  const cols = ["Id","Title","Kind","Status","Severity","Category","App","Iso27002","CisControls","Nist","Message","Actual","Expected","Remediation"];
+  const cell = v => `"${String(Array.isArray(v) ? v.join(" ") : (v ?? "")).replace(/"/g, '""')}"`;
+  const lines = [cols.join(",")].concat(results.filter(r => matches(r)).map(r => cols.map(c => cell(r[c])).join(",")));
+  const blob = new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wincompliance-${DATA.Host.ComputerName}-filtered.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- controls tab ----------
+function renderControls(){
+  chipRow2();
+  const {k, dir} = state.ctlSort;
+  const rows = controls.filter(c => (!state.ctlStatus.size || state.ctlStatus.has(c.Status)) && (!state.theme || c.Theme === state.theme))
+    .sort((a, b) => {
+      let x = a[k], y = b[k];
+      if (k === "Id") { x = ctlSortKey(x); y = ctlSortKey(y); }
+      if (typeof x === "number" || typeof y === "number") return dir * ((x ?? -1) - (y ?? -1));
+      return dir * String(x ?? "").localeCompare(String(y ?? ""));
+    });
+  $("#ctlTable tbody").innerHTML = rows.map(c => `<tr class="click" data-id="${esc(c.Id)}" title="${esc(c.Guidance)}">
+    <td><b>${esc(c.Id)}</b></td><td>${esc(c.Title)}</td><td>${esc(c.Theme)}</td><td>${esc(c.Assessment)}</td>
+    <td><span class="badge c-${esc(c.Status)}">${esc(CTL_LABEL[c.Status] || c.Status)}</span></td>
+    <td>${c.Checks}</td><td>${c.Pass}</td><td>${c.Fail}</td><td>${c.Score == null ? "–" : c.Score + "%"}</td></tr>`).join("");
+  $$("#ctlTable tbody tr").forEach(tr => tr.onclick = () => {
+    state.control = tr.dataset.id; $("#fControl").value = state.control; state.status.clear(); state.sev.clear(); showTab("findings"); render();
+  });
+}
+function chipRow2(){
+  const el = $("#ctlChips");
+  el.innerHTML = CTL_STATUSES.map(v => `<button class="chip ${state.ctlStatus.has(v) ? "on" : ""}" data-v="${v}">${CTL_LABEL[v]} <b>${controls.filter(c => c.Status === v && (!state.theme || c.Theme === state.theme)).length}</b></button>`).join("")
+    + (state.theme ? `<button class="chip on" id="clrTheme">Theme: ${esc(state.theme)} ✕</button>` : "");
+  $$(".chip[data-v]", el).forEach(b => b.onclick = () => { const v = b.dataset.v; state.ctlStatus.has(v) ? state.ctlStatus.delete(v) : state.ctlStatus.add(v); renderControls(); });
+  const ct = $("#clrTheme"); if (ct) ct.onclick = () => { state.theme = ""; $("#fTheme").value = ""; renderControls(); render(); };
+}
+$$("#ctlTable th").forEach(th => th.onclick = () => {
+  const k = th.dataset.k; state.ctlSort = {k, dir: state.ctlSort.k === k ? -state.ctlSort.dir : 1}; renderControls();
+});
+
+// ---------- apps / scan info ----------
+(function apps(){
+  $("#appTable tbody").innerHTML = arr(DATA.Apps).map(a => `<tr class="click" data-app="${esc(a.Name)}"><td>${esc(a.DisplayName)}</td><td>${a.Detected ? "Yes" : "No"}</td><td>${esc(a.Version || "")}</td></tr>`).join("") || `<tr><td colspan="3">No application modules were scanned.</td></tr>`;
+  $$("#appTable tbody tr[data-app]").forEach(tr => tr.onclick = () => { state.app = tr.dataset.app; $("#fApp").value = state.app; showTab("findings"); render(); });
+  const s = DATA.Scan, h = DATA.Host, f = s.Filters || {};
+  const info = [["Computer", h.ComputerName], ["Operating system", `${h.OS} ${h.DisplayVersion || ""}`], ["Build", h.Build], ["Edition", h.Edition], ["Platform", h.Platform],
+    ["Domain", h.Domain], ["Profile", `${s.Profile} – ${s.ProfileDescription || ""}`], ["Elevated", s.Elevated ? "Yes" : "No"], ["Provider", s.Provider],
+    ["Started", new Date(s.StartedAt).toLocaleString()], ["Duration", s.DurationSeconds + " s"],
+    ["Filters", Object.entries(f).filter(([k, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${k}=${arr(v).join(",")}`).join("; ") || "none"]];
+  $("#scanInfo").innerHTML = info.map(([k, v]) => `<dt style="color:var(--muted)">${esc(k)}</dt><dd style="margin:0">${esc(v)}</dd>`).join("");
+})();
+
+// ---------- tabs & theme ----------
+function showTab(name){
+  $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  ["findings","controls","apps"].forEach(n => $("#tab-" + n).classList.toggle("hidden", n !== name));
+}
+$$(".tab").forEach(t => t.onclick = () => { showTab(t.dataset.tab); if (t.dataset.tab === "controls") renderControls(); });
+$("#theme").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+
+// Default view: problems first when there are any.
+if ((DATA.Summary.ByStatus.Fail || 0) + (DATA.Summary.ByStatus.Error || 0) > 0) { state.status = new Set(["Fail","Error"]); }
+render(); renderControls();
+</script>
+</body>
+</html>
