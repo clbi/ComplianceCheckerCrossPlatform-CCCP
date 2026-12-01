@@ -28,7 +28,7 @@ jobs:
       - name: Lint (errors only)
         shell: pwsh
         run: |
-          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error
+          $issues = @(Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 | Where-Object Severity -EQ 'Error')
           $issues | Format-Table -AutoSize | Out-String -Width 250 | Write-Host
           if ($issues) { throw "$(@($issues).Count) PSScriptAnalyzer error(s)" }
       - name: Pester (mocked provider)

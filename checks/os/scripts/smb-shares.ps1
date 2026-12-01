@@ -1,4 +1,4 @@
-@{
+﻿@{
     Id          = 'WC-NET-030'
     Title       = 'SMB shares do not grant write access to Everyone or anonymous users'
     Severity    = 'High'
