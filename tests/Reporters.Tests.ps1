@@ -36,7 +36,7 @@ Describe 'Report formats' {
         $h | Should -Not -Match '<link[^>]+href=.http'
         ([regex]::Matches($h, '</script>')).Count | Should -Be 1
     }
-    It 'HTML escapes "</script>" inside data' {
+    It 'HTML escapes closing script tags inside data' {
         $evil = $result | ConvertTo-Json -Depth 12 | ConvertFrom-Json
         $evil.Results[0].Message = '</script><script>alert(1)</script>'
         Export-WCReport -ScanResult $evil -Format html -OutputDirectory $out -BaseName 'evil' | Out-Null
