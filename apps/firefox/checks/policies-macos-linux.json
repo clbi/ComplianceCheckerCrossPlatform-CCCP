@@ -1,0 +1,188 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Mozilla Firefox",
+    "os": [
+      "macOS",
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-FFX-101",
+      "title": "Firefox: application updates are not disabled",
+      "severity": "High",
+      "description": "Checks the managed policy the DisableAppUpdate policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Firefox security releases must be installed promptly.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with DisableAppUpdate = false (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"DisableAppUpdate\": false}}."
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4",
+          "9.1"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "DisableAppUpdate",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-FFX-102",
+      "title": "Firefox: minimum TLS version is 1.2",
+      "severity": "Medium",
+      "description": "Checks the managed policy the SSLVersionMin policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents downgrade to deprecated TLS versions.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with SSLVersionMin = \"tls1.2\" (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"SSLVersionMin\": \"tls1.2\"}}."
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "SSLVersionMin",
+        "operator": "in",
+        "expected": [
+          "tls1.2",
+          "tls1.3"
+        ]
+      }
+    },
+    {
+      "id": "WC-FFX-103",
+      "title": "Firefox: telemetry is disabled",
+      "severity": "Low",
+      "description": "Checks the managed policy the DisableTelemetry policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Limits transfer of usage data to the vendor.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with DisableTelemetry = true (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"DisableTelemetry\": true}}."
+      },
+      "references": {
+        "iso27002": [
+          "5.34"
+        ],
+        "nist": [
+          "PT-2"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "DisableTelemetry",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FFX-104",
+      "title": "Firefox: built-in password manager is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy the PasswordManagerEnabled policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Browser-stored passwords are targeted by info-stealer malware.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with PasswordManagerEnabled = false (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"PasswordManagerEnabled\": false}}."
+      },
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "PasswordManagerEnabled",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-FFX-105",
+      "title": "Firefox: Enhanced Tracking Protection is enforced",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy the EnableTrackingProtection policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Blocks trackers, cryptominers and fingerprinting scripts.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with EnableTrackingProtection = {\"Value\": true} (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"EnableTrackingProtection\": {\"Value\": true}}}."
+      },
+      "references": {
+        "iso27002": [
+          "8.23",
+          "5.34"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "EnableTrackingProtection/Value",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FFX-106",
+      "title": "Firefox: extension installation is restricted",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy that ExtensionSettings defines a default \"blocked\" installation mode (allow list) (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Malicious extensions can read all browser data.",
+      "remediation": {
+        "text": "macOS: a configuration profile for org.mozilla.firefox with ExtensionSettings = {\"*\": {\"installation_mode\": \"blocked\"}} (plus EnterprisePoliciesEnabled = true). Linux: /etc/firefox/policies/policies.json: {\"policies\": {\"ExtensionSettings\": {\"*\": {\"installation_mode\": \"blocked\"}}}}."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "firefox",
+        "name": "ExtensionSettings/*/installation_mode",
+        "operator": "eq",
+        "expected": "blocked"
+      }
+    }
+  ]
+}

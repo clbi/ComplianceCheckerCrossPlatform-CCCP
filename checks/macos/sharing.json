@@ -1,0 +1,532 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Remote access"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-SHR-001",
+      "title": "Remote Apple Events are disabled",
+      "severity": "Medium",
+      "description": "Checks that the launchd service com.apple.AEServer is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/com.apple.AEServer\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.apple.AEServer",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-002",
+      "title": "Screen Sharing is disabled",
+      "severity": "Medium",
+      "description": "Checks that the launchd service com.apple.screensharing is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/com.apple.screensharing\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.apple.screensharing",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-003",
+      "title": "File Sharing (SMB) is disabled",
+      "severity": "Medium",
+      "description": "Checks that the launchd service com.apple.smbd is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/com.apple.smbd\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.apple.smbd",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-004",
+      "title": "Remote Login (SSH) is disabled",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that the launchd service com.openssh.sshd is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/com.openssh.sshd\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-005",
+      "title": "The built-in web server (Apache) is disabled",
+      "severity": "Medium",
+      "description": "Checks that the launchd service org.apache.httpd is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/org.apache.httpd\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "org.apache.httpd",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-006",
+      "title": "The NFS server is disabled",
+      "severity": "Medium",
+      "description": "Checks that the launchd service com.apple.nfsd is not loaded.",
+      "rationale": "Every sharing service is a way into the Mac from the network; enable only what the Mac is meant to provide.",
+      "remediation": "System Settings > General > Sharing: turn the service off (or \"sudo launchctl bootout system/com.apple.nfsd\"). Exclude the check in your profile on Macs that need it.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.apple.nfsd",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-007",
+      "title": "Printer Sharing is disabled",
+      "severity": "Low",
+      "description": "Checks \"cupsctl\" for _share_printers=0.",
+      "rationale": "Shared printers expose the CUPS service to the network.",
+      "remediation": "System Settings > General > Sharing: Printer Sharing off (or \"cupsctl --no-share-printers\").",
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "cupsctl",
+        "arguments": [],
+        "operator": "match",
+        "expected": "_share_printers=0",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-008",
+      "title": "Remote Management (Apple Remote Desktop) is not running",
+      "severity": "Medium",
+      "description": "Checks that the ARDAgent process is not running.",
+      "rationale": "Remote Management gives full remote control of the Mac.",
+      "remediation": "System Settings > General > Sharing: Remote Management off (or \"sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -deactivate -stop\"). Exclude the check if you manage Macs with ARD.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "pgrep",
+        "arguments": [
+          "-x",
+          "ARDAgent"
+        ],
+        "property": "ExitCode",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-009",
+      "title": "Internet Sharing is disabled",
+      "severity": "High",
+      "description": "Checks NAT Enabled in /Library/Preferences/SystemConfiguration/com.apple.nat.plist.",
+      "rationale": "Internet Sharing turns the Mac into a router that can bridge networks around the firewall.",
+      "remediation": "System Settings > General > Sharing: Internet Sharing off, or a configuration profile with allowInternetSharing = false.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-7",
+          "AC-4"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "/Library/Preferences/SystemConfiguration/com.apple.nat.plist",
+        "key": "NAT.Enabled",
+        "operator": "in",
+        "expected": [
+          0,
+          false
+        ],
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-010",
+      "title": "Content Caching is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks com.apple.AssetCache Activated = false.",
+      "rationale": "Content Caching shares Apple downloads with other devices on the network and stores their data.",
+      "remediation": "System Settings > General > Sharing: Content Caching off, or a configuration profile (allowContentCaching = false).",
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.AssetCache",
+        "key": "Activated",
+        "operator": "eq",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-011",
+      "title": "AirDrop is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the restriction allowAirDrop = false (com.apple.applicationaccess).",
+      "rationale": "AirDrop can be used to receive unsolicited files or move data out of the organisation.",
+      "remediation": "Deploy a Restrictions configuration profile with allowAirDrop = false.",
+      "references": {
+        "iso27002": [
+          "8.12",
+          "7.10"
+        ],
+        "cisControls": [
+          "13.1"
+        ],
+        "nist": [
+          "AC-18",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.applicationaccess",
+        "key": "allowAirDrop",
+        "operator": "eq",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MAC-SHR-012",
+      "title": "Guests cannot access shared folders",
+      "severity": "Medium",
+      "description": "Checks guest access for AFP and SMB file sharing.",
+      "rationale": "Guest access lets anyone on the network read shared folders without a password.",
+      "remediation": "System Settings > General > Sharing > File Sharing > Options: no guest access (\"sudo sysadminctl -smbGuestAccess off\").",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3",
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "preference",
+            "domain": "com.apple.AppleFileServer",
+            "key": "guestAccess",
+            "operator": "eq",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "preference",
+            "domain": "/Library/Preferences/SystemConfiguration/com.apple.smb.server.plist",
+            "key": "AllowGuestAccess",
+            "operator": "eq",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-MAC-SSH-001",
+      "title": "SSH root login is disabled",
+      "severity": "High",
+      "description": "Checks the effective sshd setting (\"sshd -T\") when Remote Login is on.",
+      "rationale": "When Remote Login is needed the SSH server must be hardened against password guessing and weak cryptography.",
+      "remediation": "Set \"PermitRootLogin no\" in /etc/ssh/sshd_config.d/100-hardening.conf and restart Remote Login.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "appliesTo": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": true
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permitrootlogin",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-MAC-SSH-002",
+      "title": "SSH does not allow empty passwords",
+      "severity": "Critical",
+      "description": "Checks the effective sshd setting (\"sshd -T\") when Remote Login is on.",
+      "rationale": "When Remote Login is needed the SSH server must be hardened against password guessing and weak cryptography.",
+      "remediation": "Set \"PermitEmptyPasswords no\" in /etc/ssh/sshd_config.d/100-hardening.conf and restart Remote Login.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "appliesTo": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": true
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permitemptypasswords",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-MAC-SSH-003",
+      "title": "SSH uses only strong ciphers",
+      "severity": "High",
+      "description": "Checks the effective sshd setting (\"sshd -T\") when Remote Login is on.",
+      "rationale": "When Remote Login is needed the SSH server must be hardened against password guessing and weak cryptography.",
+      "remediation": "Set \"Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr\" in /etc/ssh/sshd_config.d/100-hardening.conf and restart Remote Login.",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "appliesTo": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": true
+      },
+      "test": {
+        "type": "sshd",
+        "key": "ciphers",
+        "operator": "notMatch",
+        "expected": "(3des|blowfish|cast128|arcfour|rc4|aes(128|192|256)-cbc)"
+      }
+    },
+    {
+      "id": "WC-MAC-SSH-004",
+      "title": "SSH X11 forwarding is disabled",
+      "severity": "Low",
+      "description": "Checks the effective sshd setting (\"sshd -T\") when Remote Login is on.",
+      "rationale": "When Remote Login is needed the SSH server must be hardened against password guessing and weak cryptography.",
+      "remediation": "Set \"X11Forwarding no\" in /etc/ssh/sshd_config.d/100-hardening.conf and restart Remote Login.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "appliesTo": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": true
+      },
+      "test": {
+        "type": "sshd",
+        "key": "x11forwarding",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-MAC-SSH-005",
+      "title": "SSH limits authentication attempts",
+      "severity": "Medium",
+      "description": "Checks the effective sshd setting (\"sshd -T\") when Remote Login is on.",
+      "rationale": "When Remote Login is needed the SSH server must be hardened against password guessing and weak cryptography.",
+      "remediation": "Set \"MaxAuthTries 4\" in /etc/ssh/sshd_config.d/100-hardening.conf and restart Remote Login.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "appliesTo": {
+        "type": "service",
+        "name": "com.openssh.sshd",
+        "property": "InUse",
+        "expected": true
+      },
+      "test": {
+        "type": "sshd",
+        "key": "maxauthtries",
+        "operator": "le",
+        "expected": 4
+      }
+    }
+  ]
+}

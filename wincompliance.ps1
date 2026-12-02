@@ -21,18 +21,18 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'WinCompliance.psd1') -Force
 
 $usage = @'
-WinCompliance - Windows & application security compliance audit (ISO/IEC 27002:2022)
+WinCompliance - Windows, macOS, Linux & application security compliance audit (ISO/IEC 27002:2022)
 
 USAGE
   wincompliance.ps1 <command> [options]
 
 COMMANDS
-  scan        Run a compliance scan (default command)
-  list        List checks (honours --profile, --app, --control, --category, --severity)
+  scan        Run a compliance scan of this computer (Windows, macOS or Linux; default command)
+  list        List checks (honours --profile, --app, --control, --category, --severity, --os)
   apps        List application modules (and whether they are installed, with --detect)
   profiles    List scan profiles
   controls    List ISO/IEC 27002:2022 controls and how they are assessed
-  remote      Scan many computers over PowerShell remoting (WinRM) and build a fleet report
+  remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
   package     Create a .zip of the tool for file shares, GPO and Intune
   deploy-pwsh Install PowerShell 7 on remote computers that lack it (changes the targets)
@@ -72,7 +72,12 @@ REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
       --throttle <n>          Computers scanned at the same time (default 32)
       --timeout <seconds>     Max scan time per computer (default 1800)
       --use-ssl, --port <n>, --authentication <type>, --configuration-name <name>   WinRM connection options
-      --pwsh-path <path>      Path to pwsh.exe on the targets (default: PATH, Program Files, ProgramData)
+      --transport <winrm|ssh> remote: WinRM (default, Windows targets) or SSH (macOS/Linux targets; any controller OS)
+      --ssh-user <name>       SSH user (or user@host in the computer list); key-based login, no prompts
+      --ssh-key <file>        SSH private key file (default: ssh-agent / ~/.ssh config)
+      --ssh-option <list>     Extra ssh -o options, comma separated (e.g. StrictHostKeyChecking=accept-new)
+      --sudo                  Run the scan with "sudo -n" on the target (needs passwordless sudo for the account)
+      --pwsh-path <path>      Path to pwsh on the targets (default: PATH and the usual install folders)
       --keep-remote-files     Do not delete the temporary folder on the targets (troubleshooting)
       --input <dirs>          merge: folders or files with collected results
       --max-age <days>        merge: mark results older than this as stale
@@ -88,6 +93,7 @@ EXAMPLES
   wincompliance.ps1 list --app office
   wincompliance.ps1 scan --data tests/fixtures/weak.json --format html
   wincompliance.ps1 remote --computers servers.txt --profile baseline --throttle 50
+  wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user audit --sudo --profile baseline
   wincompliance.ps1 remote --ad-searchbase "OU=Servers,DC=corp,DC=example" --credential
   wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
   wincompliance.ps1 package --output \\srv\WinCompliance$\wincompliance.zip
@@ -97,7 +103,7 @@ function Get-Options {
     param([string[]]$ArgList)
     $aliases = @{ p = 'profile'; a = 'app'; c = 'check'; s = 'severity'; f = 'format'; o = 'output'; q = 'quiet'; h = 'help' }
     $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json',
-    'credential', 'use-ssl', 'keep-remote-files'
+    'credential', 'use-ssl', 'keep-remote-files', 'sudo'
     $opts = @{ _ = [System.Collections.Generic.List[string]]::new() }
     for ($i = 0; $i -lt $ArgList.Count; $i++) {
         $a = $ArgList[$i]
@@ -134,6 +140,8 @@ try {
         'list' {
             $apps = Split-List $o.app
             $checks = @(Get-WCCheck -ContentPath $contentPath -App ($apps | Where-Object { $_ -ne 'none' }) -SkipOS:([bool]$o.'skip-os'))
+            $osFilter = Split-List $o.os
+            if ($osFilter.Count) { $checks = @($checks | Where-Object { $c = $_; $osFilter | Where-Object { $_ -in @($c.os) } }) }
             if ($apps -contains 'none') { $checks = @($checks | Where-Object { -not $_.app }) }
             elseif ($apps.Count) { $checks = @($checks | Where-Object { $_.app }) }
             $prof = if ($o.profile) { Get-WCProfile -Name $o.profile -ContentPath $contentPath } else { $null }
@@ -142,7 +150,7 @@ try {
             if ($o.json) { $sel | ConvertTo-Json -Depth 8; exit 0 }
             $sel | Sort-Object id | Format-Table -AutoSize -Wrap @(
                 @{ n = 'Id'; e = { $_.id } }, @{ n = 'Severity'; e = { $_.severity } }, @{ n = 'Level'; e = { $_.level } },
-                @{ n = 'App'; e = { $_.app } }, @{ n = 'ISO 27002'; e = { $_.references.iso27002 -join ' ' } }, @{ n = 'Title'; e = { $_.title } }
+                @{ n = 'OS'; e = { $_.os -join ',' } }, @{ n = 'App'; e = { $_.app } }, @{ n = 'ISO 27002'; e = { $_.references.iso27002 -join ' ' } }, @{ n = 'Title'; e = { $_.title } }
             ) | Out-String -Width 250 | Write-Host
             Write-Host "$($sel.Count) check(s)."
             exit 0
@@ -154,13 +162,13 @@ try {
             foreach ($c in Get-WCCheck -ContentPath $contentPath -SkipOS) { $counts[$c.app] = 1 + [int]$counts[$c.app] }
             $detected = @{}
             if ($o.detect) {
-                if (-not $provider) { $provider = New-WCWindowsProvider }
+                if (-not $provider) { $provider = New-WCLocalProvider }
                 $ctx = [pscustomobject]@{ OS = $provider.GetOSInfo(); Parameters = [ordered]@{} }
                 $det = & (Get-Module WinCompliance) { param($a, $p, $c) Get-WCAppDetection -Apps $a -Provider $p -Context $c } $apps $provider $ctx
                 $detected = $det
             }
             $apps | ForEach-Object {
-                $row = [ordered]@{ Name = $_.name; DisplayName = $_.displayName; Checks = [int]$counts[$_.name]; Description = $_.description }
+                $row = [ordered]@{ Name = $_.name; DisplayName = $_.displayName; OS = ($_.os -join ','); Checks = [int]$counts[$_.name]; Description = $_.description }
                 if ($o.detect) { $row.Installed = $detected[$_.name].Detected; $row.Version = $detected[$_.name].Version }
                 [pscustomobject]$row
             } | Format-Table -AutoSize -Wrap | Out-String -Width 250 | Write-Host
@@ -198,7 +206,6 @@ try {
             }
             if ($o.severity) { $scanArgs.MinSeverity = $o.severity }
             if ($provider) { $scanArgs.Provider = $provider }
-            if (-not $provider -and -not $IsWindows) { throw 'Live scans need Windows. Use --data <file.json> for an offline scan on this platform.' }
 
             $result = Invoke-WCScan @scanArgs
             if ($formats -contains 'console') { Write-WCConsoleReport -ScanResult $result -ShowPassed:([bool]$o.'show-passed') -NoColor:([bool]$o.'no-color') -Quiet:([bool]$o.quiet) }
@@ -210,7 +217,7 @@ try {
             }
 
             if ($o.remediate) {
-                $plan = @(Invoke-WCRemediation -ScanResult $result -Provider $(if ($provider) { $provider } else { New-WCWindowsProvider }) -ContentPath $contentPath)
+                $plan = @(Invoke-WCRemediation -ScanResult $result -Provider $(if ($provider) { $provider } else { New-WCLocalProvider }) -ContentPath $contentPath)
                 $auto = @($plan | Where-Object Automatic)
                 Write-Host ''
                 Write-Host "Remediation plan: $($auto.Count) automatic change(s), $($plan.Count - $auto.Count) manual item(s)" -ForegroundColor White
@@ -227,7 +234,7 @@ try {
                     if (-not (Test-Path $outDir)) { $null = New-Item -ItemType Directory -Path $outDir -Force }
                     $backup = Join-Path $outDir ("wincompliance-rollback-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
                     $applied = Invoke-WCRemediation -ScanResult $result -Apply -Confirm:$false -BackupPath $backup -ContentPath $contentPath `
-                        -Provider $(if ($provider) { $provider } else { New-WCWindowsProvider })
+                        -Provider $(if ($provider) { $provider } else { New-WCLocalProvider })
                     $applied | Where-Object Automatic | Format-Table Id, Result, Description -AutoSize -Wrap | Out-String -Width 250 | Write-Host
                     Write-Host "Previous values saved to $backup. Run the scan again to verify."
                 }
@@ -238,7 +245,9 @@ try {
         'remote' {
             $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
             if (-not $targets.Count) { throw 'Give the computers to scan with --computers <names|file> or --ad-searchbase <OU>.' }
-            if (-not $IsWindows) { throw 'Remote scans use WinRM and need a Windows computer with PowerShell 7 as controller.' }
+            $transport = if ($o.transport) { $o.transport } else { 'winrm' }
+            if ($transport -notin 'winrm', 'ssh') { throw "Unknown --transport '$transport' (winrm or ssh)." }
+            if ($transport -eq 'winrm' -and -not $IsWindows) { throw 'WinRM scans need a Windows computer as controller. Use --transport ssh for macOS and Linux targets.' }
             $remoteArgs = @{
                 ComputerName = $targets; ProfileName = $profileName; App = Split-List $o.app; CheckId = Split-List $o.check
                 Control = Split-List $o.control; Category = Split-List $o.category; SkipOS = [bool]$o.'skip-os'; NoManual = [bool]$o.'no-manual'
@@ -254,6 +263,13 @@ try {
             if ($o.authentication) { $remoteArgs.Authentication = $o.authentication }
             if ($o.'configuration-name') { $remoteArgs.ConfigurationName = $o.'configuration-name' }
             if ($o.'pwsh-path') { $remoteArgs.PwshPath = $o.'pwsh-path' }
+            if ($transport -eq 'ssh') {
+                $remoteArgs.Transport = 'SSH'
+                if ($o.'ssh-user') { $remoteArgs.SshUser = $o.'ssh-user' }
+                if ($o.'ssh-key') { $remoteArgs.SshKey = $o.'ssh-key' }
+                if ($o.'ssh-option') { $remoteArgs.SshOption = Split-List $o.'ssh-option' }
+                if ($o.sudo) { $remoteArgs.Sudo = $true }
+            }
             if ($o.credential) { $remoteArgs.Credential = Get-Credential -Message 'Account with administrator rights on the target computers' }
             $fleet = Invoke-WCRemoteScan @remoteArgs
             exit (Get-WCFleetExitCode -FleetSummary $fleet)

@@ -1,0 +1,211 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Privileged access"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-PRIV-001",
+      "title": "sudo is installed",
+      "severity": "Low",
+      "description": "Checks that sudo is installed.",
+      "rationale": "sudo gives administrators personal, logged elevation instead of a shared root password.",
+      "remediation": "Install sudo and give administrators membership of the sudo/wheel group.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^sudo(-ldap)?$",
+        "installed": true
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-002",
+      "title": "sudo commands run in a pseudo terminal",
+      "severity": "Low",
+      "description": "Checks \"Defaults use_pty\" in the sudoers files.",
+      "rationale": "Without a pty a sudo command can keep running in the background after sudo exits and inject into the terminal.",
+      "remediation": "Add \"Defaults use_pty\" with \"visudo -f /etc/sudoers.d/hardening\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "^\\s*Defaults\\s+([^#]*,\\s*)?use_pty\\b",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-003",
+      "title": "sudo writes its own log file",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks \"Defaults logfile=\" in the sudoers files.",
+      "rationale": "A dedicated sudo log makes privileged actions easy to review.",
+      "remediation": "Add 'Defaults logfile=\"/var/log/sudo.log\"' with \"visudo -f /etc/sudoers.d/hardening\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "^\\s*Defaults\\s+([^#]*,\\s*)?logfile\\s*=",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-004",
+      "title": "sudo always asks for a password",
+      "severity": "Medium",
+      "description": "Checks that no sudoers rule uses NOPASSWD or !authenticate.",
+      "rationale": "Password-less sudo turns any compromise of the user account into full root access.",
+      "remediation": "Remove NOPASSWD and !authenticate from /etc/sudoers and /etc/sudoers.d/* (visudo). Use dedicated, restricted rules for automation accounts.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-11"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "(NOPASSWD|!authenticate)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-005",
+      "title": "sudo authentication timeout is 15 minutes or less",
+      "severity": "Low",
+      "description": "Checks that timestamp_timeout is not above 15 minutes or disabled (-1).",
+      "rationale": "A long or infinite timeout lets anyone at an unlocked terminal run root commands.",
+      "remediation": "Remove large timestamp_timeout values from the sudoers files (default 15 minutes).",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "IA-11"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "timestamp_timeout\\s*=\\s*(-1|1[6-9]|[2-9][0-9]|[0-9]{3,})",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-006",
+      "title": "su is restricted to an administrators group",
+      "severity": "Medium",
+      "description": "Checks that /etc/pam.d/su requires pam_wheel.so.",
+      "rationale": "Restricting su means a stolen root password alone is not enough to become root.",
+      "remediation": "Add \"auth required pam_wheel.so use_uid group=sugroup\" to /etc/pam.d/su and create an (empty) sugroup.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/pam.d/su",
+        "pattern": "^\\s*auth\\s+required\\s+pam_wheel\\.so",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-007",
+      "title": "sudoers files are only accessible by root",
+      "severity": "Medium",
+      "description": "Checks /etc/sudoers and /etc/sudoers.d/* (0440 or stricter, owner root).",
+      "rationale": "Anyone who can change sudoers can make themselves root.",
+      "remediation": "Run \"chown root:root /etc/sudoers /etc/sudoers.d/*\" and \"chmod 0440 /etc/sudoers /etc/sudoers.d/*\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "maxMode": "0440",
+        "owner": "root",
+        "group": "root"
+      }
+    }
+  ]
+}

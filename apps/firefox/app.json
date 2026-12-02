@@ -2,7 +2,12 @@
   "name": "firefox",
   "displayName": "Mozilla Firefox",
   "vendor": "Mozilla",
-  "description": "Mozilla Firefox enterprise policy hardening (registry/GPO policies; policies.json is not evaluated).",
+  "description": "Mozilla Firefox enterprise policy hardening (Windows: registry/GPO policies; macOS: configuration profile or policies.json; Linux: /etc/firefox/policies/policies.json).",
+  "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+  ],
   "detection": {
     "type": "any",
     "tests": [
@@ -19,5 +24,57 @@
   "version": {
     "type": "software",
     "namePattern": "^Mozilla Firefox"
+  },
+  "detectionByOS": {
+    "macOS": {
+      "type": "file",
+      "path": "/Applications/Firefox.app",
+      "exists": true
+    },
+    "Linux": {
+      "type": "any",
+      "tests": [
+        {
+          "type": "package",
+          "name": "^firefox(-esr)?$",
+          "installed": true
+        },
+        {
+          "type": "file",
+          "path": "/usr/lib/firefox/firefox",
+          "exists": true
+        },
+        {
+          "type": "file",
+          "path": "/usr/lib64/firefox/firefox",
+          "exists": true
+        },
+        {
+          "type": "file",
+          "path": "/usr/lib/firefox-esr/firefox-esr",
+          "exists": true
+        },
+        {
+          "type": "file",
+          "path": "/opt/firefox/firefox",
+          "exists": true
+        },
+        {
+          "type": "file",
+          "path": "/snap/bin/firefox",
+          "exists": true
+        }
+      ]
+    }
+  },
+  "versionByOS": {
+    "macOS": {
+      "type": "software",
+      "namePattern": "^Firefox$"
+    },
+    "Linux": {
+      "type": "software",
+      "namePattern": "^firefox(-esr)?$"
+    }
   }
 }

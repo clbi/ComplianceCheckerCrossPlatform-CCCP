@@ -1,0 +1,879 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Logging and auditing"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-LOG-001",
+      "title": "The audit daemon (auditd) is installed",
+      "severity": "Medium",
+      "description": "Checks that the auditd/audit package is installed.",
+      "rationale": "The Linux audit system records security relevant events (logins, privilege use, changes to accounts) that ordinary logs miss.",
+      "remediation": "Install auditd (apt install auditd audispd-plugins / dnf install audit) and enable it.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.5"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-002",
+      "title": "The audit daemon is enabled and running",
+      "severity": "Medium",
+      "description": "Checks that auditd.service is enabled and active.",
+      "rationale": "Installed but stopped auditing records nothing.",
+      "remediation": "Run \"systemctl enable --now auditd\".",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "auditd.service",
+            "property": "Enabled",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "auditd.service",
+            "property": "Active",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-003",
+      "title": "Processes started before auditd are audited",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks audit=1 on the kernel command line.",
+      "rationale": "Without audit=1, processes that start before auditd are never audited.",
+      "remediation": "Add \"audit=1 audit_backlog_limit=8192\" to GRUB_CMDLINE_LINUX in /etc/default/grub and regenerate grub.cfg.",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-14"
+        ]
+      },
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/proc/cmdline",
+        "pattern": "(^|\\s)audit=1(\\s|$)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-004",
+      "title": "Audit log size is configured",
+      "severity": "Low",
+      "description": "Checks max_log_file >= 8 (MB) in /etc/audit/auditd.conf.",
+      "rationale": "Tiny audit logs rotate away evidence quickly.",
+      "remediation": "Set \"max_log_file = 32\" (MB, per your retention needs) in /etc/audit/auditd.conf.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/audit/auditd.conf",
+        "key": "max_log_file",
+        "separator": "=",
+        "operator": "ge",
+        "expected": 8
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-005",
+      "title": "Audit logs are not deleted automatically",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks max_log_file_action = keep_logs in /etc/audit/auditd.conf.",
+      "rationale": "Rotating audit logs away destroys evidence; collect them centrally or archive them instead.",
+      "remediation": "Set \"max_log_file_action = keep_logs\" in /etc/audit/auditd.conf and archive or forward the logs.",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.3",
+          "8.10"
+        ],
+        "nist": [
+          "AU-11"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/audit/auditd.conf",
+        "key": "max_log_file_action",
+        "separator": "=",
+        "operator": "eq",
+        "expected": "keep_logs"
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-006",
+      "title": "The system reacts when audit storage runs low",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks space_left_action and admin_space_left_action in /etc/audit/auditd.conf.",
+      "rationale": "Auditing that silently stops when the disk fills leaves gaps an attacker can use.",
+      "remediation": "Set \"space_left_action = email\" and \"admin_space_left_action = single\" (or halt) in /etc/audit/auditd.conf.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-5"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "configValue",
+            "path": "/etc/audit/auditd.conf",
+            "key": "space_left_action",
+            "separator": "=",
+            "operator": "in",
+            "expected": [
+              "email",
+              "exec",
+              "single",
+              "halt"
+            ]
+          },
+          {
+            "type": "configValue",
+            "path": "/etc/audit/auditd.conf",
+            "key": "admin_space_left_action",
+            "separator": "=",
+            "operator": "in",
+            "expected": [
+              "single",
+              "halt"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-007",
+      "title": "Changes to users and groups are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -w /etc/passwd -p wa -k identity (and /etc/group, /etc/shadow, /etc/gshadow, /etc/security/opasswd)",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-w /etc/passwd -p wa -k identity (and /etc/group, /etc/shadow, /etc/gshadow, /etc/security/opasswd)\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "5.18"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AC-2(4)"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-w\\s+/etc/(passwd|shadow|group|gshadow)\\s",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-008",
+      "title": "Changes to sudo configuration are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -w /etc/sudoers -p wa -k scope",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-w /etc/sudoers -p wa -k scope and -w /etc/sudoers.d -p wa -k scope\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-w\\s+/etc/sudoers",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-009",
+      "title": "Logins and logouts are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -w /var/log/lastlog -p wa -k logins",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-w /var/log/lastlog -p wa -k logins and -w /var/run/faillock -p wa -k logins\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-w\\s+/var/(log/(lastlog|faillog|tallylog)|run/faillock)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-010",
+      "title": "Session start information is audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -w /var/run/utmp -p wa -k session, -w /var/log/wtmp ..., -w /var/log/btmp ...",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-w /var/run/utmp -p wa -k session, -w /var/log/wtmp ..., -w /var/log/btmp ...\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-w\\s+/var/(run|log)/(utmp|wtmp|btmp)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-011",
+      "title": "Changes to date and time are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time-change",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time-change and -w /etc/localtime -p wa -k time-change\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.17"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(adjtimex|settimeofday|clock_settime|/etc/localtime)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-012",
+      "title": "Changes to the network environment are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S sethostname,setdomainname -k system-locale",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S sethostname,setdomainname -k system-locale and -w /etc/hosts -p wa -k system-locale\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(sethostname|setdomainname|/etc/hosts)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-013",
+      "title": "Changes to mandatory access control are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -w /etc/apparmor/ -p wa -k MAC-policy (or /etc/selinux/)",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-w /etc/apparmor/ -p wa -k MAC-policy (or /etc/selinux/)\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-w\\s+/(etc|usr/share)/(selinux|apparmor)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-014",
+      "title": "Permission and ownership changes are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,chown,fchown,lchown,fchownat,setxattr,lsetxattr,fsetxattr,removexattr -F auid>=1000 -F auid!=unset -k perm_mod",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,chown,fchown,lchown,fchownat,setxattr,lsetxattr,fsetxattr,removexattr -F auid>=1000 -F auid!=unset -k perm_mod\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(chmod|chown|setxattr)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-015",
+      "title": "Unsuccessful file access attempts are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access (and -EPERM)",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access (and -EPERM)\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(EACCES|EPERM)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-016",
+      "title": "File system mounts are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k mounts",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k mounts\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "7.10"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "-S\\s+[^#]*\\bmount\\b",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-017",
+      "title": "File deletions by users are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=unset -k delete",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=unset -k delete\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(unlink|rename)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-018",
+      "title": "Kernel module loading is audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.19"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(init_module|finit_module|delete_module|/kmod)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-019",
+      "title": "Commands run as another user are audited",
+      "severity": "Low",
+      "description": "Checks the audit rules in /etc/audit/rules.d for: -a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S execve -k user_emulation",
+      "rationale": "CIS audit rules record the events needed to reconstruct what an attacker or administrator did.",
+      "remediation": "Add \"-a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S execve -k user_emulation\" to /etc/audit/rules.d/50-wincompliance.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.2"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "(euid!=uid|auid!=euid|-w\\s+/var/log/sudo\\.log)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-020",
+      "title": "Audit configuration is immutable",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for \"-e 2\" at the end of the audit rules.",
+      "rationale": "Immutable rules cannot be changed by an attacker without a reboot, which is itself logged.",
+      "remediation": "Add \"-e 2\" as the last line of /etc/audit/rules.d/99-finalize.rules and run \"augenrules --load\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.9"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-9"
+        ]
+      },
+      "requiresAdmin": true,
+      "appliesTo": {
+        "type": "package",
+        "name": "^(auditd|audit)$",
+        "installed": true
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/audit/rules.d/*.rules",
+          "/etc/audit/audit.rules"
+        ],
+        "pattern": "^\\s*-e\\s+2\\b",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-021",
+      "title": "System logs are stored persistently",
+      "severity": "Medium",
+      "description": "Checks journald Storage=persistent or an existing /var/log/journal directory, or rsyslog/syslog-ng.",
+      "rationale": "Logs that only live in memory are lost at reboot, often exactly when they are needed.",
+      "remediation": "Set \"Storage=persistent\" in /etc/systemd/journald.conf (or a drop-in in journald.conf.d) and restart systemd-journald, or install rsyslog.",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2",
+          "8.3"
+        ],
+        "nist": [
+          "AU-9",
+          "AU-11"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/systemd/journald.conf",
+              "/etc/systemd/journald.conf.d/*.conf"
+            ],
+            "key": "Storage",
+            "separator": "=",
+            "operator": "eq",
+            "expected": "persistent"
+          },
+          {
+            "type": "file",
+            "path": "/var/log/journal",
+            "exists": true
+          },
+          {
+            "type": "package",
+            "name": "^(rsyslog|syslog-ng|syslog-ng-core)$",
+            "installed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-022",
+      "title": "Logs are sent to a central log server",
+      "severity": "Medium",
+      "description": "Checks rsyslog (@@host / omfwd), syslog-ng (network destinations) and systemd-journal-upload for remote forwarding.",
+      "rationale": "Logs kept only on the host can be deleted by an attacker who gets root; central collection also enables monitoring (SIEM).",
+      "remediation": "Configure forwarding: rsyslog \"*.* @@logserver:514\" (preferably with TLS), syslog-ng network() destination, systemd-journal-upload URL=, or a log shipping agent.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.9"
+        ],
+        "nist": [
+          "AU-4(1)",
+          "AU-6"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/rsyslog.conf",
+              "/etc/rsyslog.d/*.conf"
+            ],
+            "pattern": "(^\\s*[^#\\s]+\\s+@@?[\\w\\[]|omfwd)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/syslog-ng/syslog-ng.conf",
+              "/etc/syslog-ng/conf.d/*.conf"
+            ],
+            "pattern": "\\b(network|syslog|tcp|udp)\\s*\\(",
+            "expected": true
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/systemd/journal-upload.conf",
+              "/etc/systemd/journal-upload.conf.d/*.conf"
+            ],
+            "key": "URL",
+            "separator": "=",
+            "operator": "notEmpty",
+            "expected": null
+          },
+          {
+            "type": "service",
+            "name": "elastic-agent.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "splunkd.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "wazuh-agent.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "fluent-bit.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "td-agent-bit.service",
+            "property": "InUse",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-LOG-023",
+      "title": "Log files are not readable by everyone",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that files directly in /var/log are not world-readable or writable (0640 or stricter).",
+      "rationale": "Logs contain user names, IP addresses and sometimes secrets.",
+      "remediation": "Run \"find /var/log -type f -exec chmod g-wx,o-rwx {} +\" and fix the permissions in the logrotate/rsyslog configuration.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AU-9"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/var/log/*.log",
+        "maxMode": "0640"
+      }
+    }
+  ]
+}

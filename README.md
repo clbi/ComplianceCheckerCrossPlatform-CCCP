@@ -1,25 +1,36 @@
 # WinCompliance
 
-Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+ and common
-applications, written in PowerShell 7. Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
+Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**
+and common applications, written in PowerShell 7. Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
 and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
 be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
 
-> **Svenska:** WinCompliance är ett kommandoradsverktyg som granskar att en Windows-dator och dess applikationer
-> är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
+> **Svenska:** WinCompliance är ett kommandoradsverktyg som granskar att en Windows-, Mac- eller Linuxdator och dess
+> applikationer är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
 > listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil.
 > Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
 > Många servrar och klienter kan skannas på en gång över WinRM, eller skanna sig själva via GPO/Intune och
-> leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
+> leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
+> över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) – se
+> [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
 
 ## Features
 
-- **255 automated checks** – 224 for the operating system and 31 for applications – plus 86 manual ISO 27002 items.
+- **499 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS and 54 for applications (browser
+  policies on all three platforms) – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
   ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
   SMBv1/signing, LLMNR/NetBIOS, RDP + NLA, WinRM, Remote Assistance, advanced audit policy, event log sizes,
   PowerShell logging, PowerShell 2.0, time sync, Windows Update, OS end-of-life, patch age, services and more.
+- **Linux coverage** (CIS Benchmark based; Ubuntu, Debian, RHEL family, SUSE, Fedora, Amazon Linux): kernel
+  modules and mount options, kernel/network sysctl hardening, host firewall (ufw/firewalld/nftables/iptables),
+  OpenSSH server, PAM password and lockout policy, accounts, sudo, file permissions, auditd rules, journald/rsyslog,
+  unneeded services, distribution end-of-life, pending security updates, automatic updates, package signatures,
+  AppArmor/SELinux, EDR, file integrity monitoring, LUKS and time sync.
+- **macOS coverage** (CIS Apple macOS Benchmark based): FileVault, Gatekeeper, SIP, application firewall, MDM
+  enrollment, software update settings and pending updates, macOS end-of-life, XProtect, password policy,
+  login window, screen lock, sharing services, Remote Login/SSH, security auditing and sudo.
 - **Application modules**: Microsoft Edge, Google Chrome, Mozilla Firefox, Microsoft 365 Apps/Office
   (macros, Protected View, DDE, trusted locations for Word/Excel/PowerPoint/Outlook), Adobe Acrobat Reader and an
   end-of-life / known-vulnerable software scanner. Applications that are not installed are marked N/A.
@@ -28,21 +39,23 @@ be verified from an endpoint are listed as **manual** items so the report covers
 - **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,
   severity, ISO theme/control, category and application; free-text search; expandable details; ISO control view;
   CSV export of the filtered view; light/dark mode; print-friendly).
-- **Fleet scanning**: scan hundreds of servers and clients over PowerShell remoting (`remote`), or let computers
-  scan themselves with a scheduled task (GPO/Intune/SCCM) and deliver to a file share or Azure Blob (`merge`).
+- **Fleet scanning**: scan hundreds of servers and clients over PowerShell remoting or SSH (`remote`), or let
+  computers scan themselves (scheduled task via GPO/Intune/SCCM; launchd, systemd timer or cron via Jamf, Intune
+  or Ansible) and deliver to a file share or Azure Blob (`merge`).
   One fleet report shows every computer, the most common findings and ISO 27002 status across the estate.
-  See [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md) (Swedish).
+  See [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md) and [docs/MAC-LINUX.md](docs/MAC-LINUX.md) (Swedish).
 - **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
   for confirmation and saves previous values to a rollback file.
-- **Testable**: all Windows access goes through a provider object. A mock provider (and JSON machine descriptions
+- **Testable**: all system access goes through a provider object (Windows, Linux, macOS). A mock provider (and JSON machine descriptions
   in `tests/fixtures`) lets the engine and every check run in Pester on any OS.
 
 ## Requirements
 
-- PowerShell 7.2 or later (`winget install Microsoft.PowerShell`)
-- Windows 10/11 or Windows Server 2019/2022/2025 for live scans
-- Run as administrator for full coverage (security policy, audit policy, BitLocker, TPM). Without elevation those
-  checks are reported as *Skipped*.
+- PowerShell 7.2 or later (`winget install Microsoft.PowerShell`, `brew install --cask powershell`, or the
+  Microsoft package repository on Linux)
+- For live scans: Windows 10/11 or Windows Server 2019/2022/2025, macOS 11+, or a current Linux distribution
+- Run as administrator / root (`sudo pwsh ...`) for full coverage (security policy, audit policy, BitLocker, TPM,
+  `/etc/shadow`, `sshd -T` ...). Without elevation those checks are reported as *Skipped*.
 
 ## Quick start
 
@@ -58,6 +71,9 @@ pwsh -File .\wincompliance.ps1 scan --profile baseline --format all --output C:\
 
 # Only browsers, no OS checks
 pwsh -File .\wincompliance.ps1 scan --app chrome,edge,firefox --skip-os
+
+# macOS or Linux (as root for full coverage)
+sudo pwsh ./wincompliance.ps1 scan --profile baseline
 
 # Only the checks for some ISO controls, high severity and above
 pwsh -File .\wincompliance.ps1 scan --control 8.5,8.7 --severity High
@@ -125,14 +141,22 @@ Get-WCCheck | Where-Object { $_.references.iso27002 -contains '8.24' }
 # Push over WinRM: 32 computers at a time, one report per computer plus fleet-report.html
 pwsh -File .\wincompliance.ps1 remote --computers servers.txt --profile baseline
 
+# macOS and Linux over SSH (key-based login, passwordless sudo for pwsh)
+pwsh -File ./wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user wcaudit --sudo
+
 # Computers that scan themselves (scheduled task as SYSTEM) and deliver to a share
 .\deploy\Register-WCScheduledScan.ps1 -ToolPath \\srv\WinCompliance$\tool\wincompliance-tool.zip -ResultPath \\srv\WinCompliance$\results
 pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
+
+# Macs and Linux computers that scan themselves (launchd / systemd timer / cron) and deliver to the same place
+sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.zip --result-path /mnt/wincompliance/results
 ```
 
 Targets need WinRM (for `remote`) and PowerShell 7; the connection itself uses Windows PowerShell 5.1, so
 computers without PowerShell 7 are reported as *NoPwsh* instead of failing silently. Full guide, including
 permissions, Intune, Azure Blob upload, security and troubleshooting: [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
+SSH scans need only the OpenSSH client on the controller (any OS) and PowerShell 7 on the targets; see
+[docs/MAC-LINUX.md](docs/MAC-LINUX.md) for SSH, launchd, systemd, cron, Ansible and Jamf/Intune.
 
 ## Result statuses
 
@@ -164,19 +188,24 @@ wincompliance.ps1            CLI (argument parsing, exit codes)
 WinCompliance.psd1/.psm1     Module
 src/Core/                    Engine, catalogue loader, operators, remediation
 src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
-                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not
-src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
+                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not;
+                             macOS/Linux: sysctl, configValue, fileLine, filePermission, kernelModule, mount, sshd,
+                             preference, browserPolicy, command, package
+src/Providers/               WindowsProvider, LinuxProvider, MacProvider (the only code that touches the system)
+                             and MockProvider
 src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html)
-src/Fleet/                   Remote scans (WinRM), target lists, tool package, fleet summary and merge
-deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible) and
-                             Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune)
-checks/os/*.json             Data-driven OS checks, grouped by area
-checks/os/scripts/*.ps1      Script checks for logic that does not fit a data test
+src/Fleet/                   Remote scans (WinRM, SSH), target lists, tool package, fleet summary and merge
+deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible),
+                             Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune),
+                             register-wincompliance-scan.sh (launchd/systemd/cron) and ansible/
+checks/os/, checks/linux/,   Data-driven checks per OS family, grouped by area (the folder sets the "os" field)
+  checks/macos/
+checks/*/scripts/*.ps1       Script checks for logic that does not fit a data test
 apps/<name>/app.json         Application module: detection + version rule
 apps/<name>/checks/*         Application checks (JSON or .ps1)
 profiles/*.json              Scan profiles and their parameters
-data/                        ISO 27002 catalogue, Windows lifecycle, software lifecycle rules
-tests/                       Pester tests and fixtures (hardened.json, weak.json)
+data/                        ISO 27002 catalogue, Windows / macOS / Linux lifecycle, software lifecycle rules
+tests/                       Pester tests and fixtures (hardened/weak machine descriptions per OS)
 ```
 
 ## Adding checks and applications
@@ -218,12 +247,15 @@ Invoke-Pester ./tests -ExcludeTag Integration      # unit tests, any OS (mock pr
 Invoke-Pester ./tests -Tag Integration             # live scan, Windows only (elevated)
 ```
 
-GitHub Actions runs the unit tests on Windows and Linux, and the integration tests plus a full scan (all report
-formats uploaded as a build artifact) on `windows-latest`.
+GitHub Actions runs the unit tests on Windows, Linux and macOS, the integration tests plus a full scan (all report
+formats uploaded as a build artifact) on `windows-latest`, and a live root scan, an SSH fleet scan of localhost and
+the scheduled self-scan on `ubuntu-latest` and `macos-latest`.
 
 ## Keeping data current
 
 - `data/os-lifecycle.json` – Windows end-of-servicing dates (verify at https://learn.microsoft.com/lifecycle).
+- `data/unix-lifecycle.json` – macOS and Linux distribution end-of-life dates (Apple publishes no dates; the macOS
+  rows are estimates based on Apple patching the three newest major versions and are marked as such).
 - `data/software-lifecycle.json` – end-of-life products and minimum secure versions; review at least quarterly
   and add the software used in your organisation.
 
@@ -235,3 +267,4 @@ formats uploaded as a build artifact) on `windows-latest`.
   Windows Security Center for an active product.
 - Extended Security Updates (ESU) are not detected; exclude `WC-UPD-001` in a profile if you have ESU.
 - Domain-wide settings (e.g. domain password policy) are evaluated as they apply to the scanned machine.
+- macOS and Linux are audit-only: `--remediate` acts on Windows checks only.

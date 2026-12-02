@@ -1,0 +1,153 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "System configuration and updates"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-UPD-002",
+      "title": "Automatic checking for macOS updates is enabled",
+      "severity": "High",
+      "description": "Checks com.apple.SoftwareUpdate AutomaticCheckEnabled = true.",
+      "rationale": "Updates can only be installed quickly when the Mac looks for them.",
+      "remediation": "System Settings > General > Software Update > Automatic updates: \"Check for updates\" on. Deploy it with a configuration profile from your MDM (Jamf, Intune, Kandji ...) so users cannot change it.",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.SoftwareUpdate",
+        "key": "AutomaticCheckEnabled",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-UPD-003",
+      "title": "macOS updates are downloaded automatically",
+      "severity": "Medium",
+      "description": "Checks com.apple.SoftwareUpdate AutomaticDownload = true.",
+      "rationale": "Pre-downloaded updates are installed sooner.",
+      "remediation": "System Settings > General > Software Update > Automatic updates: \"Download new updates when available\" on. Deploy it with a configuration profile from your MDM (Jamf, Intune, Kandji ...) so users cannot change it.",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.SoftwareUpdate",
+        "key": "AutomaticDownload",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-UPD-004",
+      "title": "Security responses and system data files are installed automatically",
+      "severity": "High",
+      "description": "Checks com.apple.SoftwareUpdate CriticalUpdateInstall and ConfigDataInstall = true.",
+      "rationale": "XProtect, Gatekeeper data and Rapid Security Responses fix actively exploited issues without waiting for a full update.",
+      "remediation": "System Settings > General > Software Update > Automatic updates: \"Install Security Responses and system files\" on. Deploy it with a configuration profile from your MDM (Jamf, Intune, Kandji ...) so users cannot change it.",
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.7"
+        ],
+        "cisControls": [
+          "7.3",
+          "10.2"
+        ],
+        "nist": [
+          "SI-2",
+          "SI-3(2)"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "preference",
+            "domain": "com.apple.SoftwareUpdate",
+            "key": "CriticalUpdateInstall",
+            "operator": "eq",
+            "expected": true
+          },
+          {
+            "type": "preference",
+            "domain": "com.apple.SoftwareUpdate",
+            "key": "ConfigDataInstall",
+            "operator": "eq",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-MAC-UPD-005",
+      "title": "macOS updates are installed automatically",
+      "severity": "Medium",
+      "description": "Checks com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates = true.",
+      "rationale": "Automatic installation closes the gap between release and installation.",
+      "remediation": "System Settings > General > Software Update > Automatic updates: \"Install macOS updates\" on, or enforce updates with MDM (Declarative Device Management software update enforcement).",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2(2)"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.SoftwareUpdate",
+        "key": "AutomaticallyInstallMacOSUpdates",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-UPD-006",
+      "title": "App Store applications are updated automatically",
+      "severity": "Low",
+      "description": "Checks com.apple.commerce AutoUpdate = true.",
+      "rationale": "Applications from the App Store also receive security fixes.",
+      "remediation": "System Settings > General > Software Update > Automatic updates: \"Install application updates from the App Store\" on. Deploy it with a configuration profile from your MDM (Jamf, Intune, Kandji ...) so users cannot change it.",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.4"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.commerce",
+        "key": "AutoUpdate",
+        "operator": "eq",
+        "expected": true
+      }
+    }
+  ]
+}

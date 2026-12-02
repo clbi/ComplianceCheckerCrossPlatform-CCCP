@@ -1,0 +1,115 @@
+# Example Ansible playbook for WinCompliance on macOS and Linux.
+#
+#   mode "scan"     : scan now and fetch <host>.json/.html to ./wincompliance-results on the controller,
+#                     then build the fleet report with: pwsh ./wincompliance.ps1 merge --input ./wincompliance-results
+#   mode "schedule" : install a weekly self-scan (launchd / systemd timer / cron) that delivers to a share or blob.
+#   mode "remove"   : remove the schedule and the install folder.
+#
+# Create the tool zip first (on any computer with the repository):
+#   pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.zip
+#
+# Examples:
+#   ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_mode=scan
+#   ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_mode=schedule \
+#       -e wincompliance_upload_url='https://acct.blob.core.windows.net/wincompliance?sv=...'
+- name: WinCompliance security compliance scan
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    wincompliance_mode: scan
+    wincompliance_zip: "{{ playbook_dir }}/../../wincompliance-tool.zip"
+    wincompliance_scan_args: "--profile baseline"
+    wincompliance_formats: "json,html"
+    wincompliance_fetch_dir: "./wincompliance-results"
+    # schedule mode
+    wincompliance_result_path: ""
+    wincompliance_upload_url: ""
+    wincompliance_schedule: weekly
+    wincompliance_at: "09:00"
+    wincompliance_random_delay: 240
+    wincompliance_install_dir: /opt/wincompliance
+  tasks:
+    - name: Find PowerShell 7
+      ansible.builtin.shell: |
+        for c in pwsh /usr/local/bin/pwsh /usr/bin/pwsh /opt/microsoft/powershell/7/pwsh /opt/homebrew/bin/pwsh /snap/bin/pwsh; do
+          if command -v "$c" >/dev/null 2>&1; then command -v "$c"; exit 0; fi
+        done
+        exit 1
+      register: wc_pwsh
+      changed_when: false
+      failed_when: false
+      when: wincompliance_mode != 'remove'
+
+    - name: Stop when PowerShell 7 is missing
+      ansible.builtin.fail:
+        msg: "PowerShell 7 (pwsh) is not installed on {{ inventory_hostname }}. See docs/MAC-LINUX.md."
+      when: wincompliance_mode != 'remove' and wc_pwsh.rc != 0
+
+    - name: Create a private work folder
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: wincompliance.
+      register: wc_tmp
+      when: wincompliance_mode != 'remove'
+
+    - name: Copy the tool
+      ansible.builtin.copy:
+        src: "{{ wincompliance_zip }}"
+        dest: "{{ wc_tmp.path }}/wincompliance-tool.zip"
+        mode: "0600"
+      when: wincompliance_mode != 'remove'
+
+    - name: Unpack the tool
+      ansible.builtin.command:
+        argv: [ "{{ wc_pwsh.stdout }}", -NoProfile, -NonInteractive, -Command,
+                "& { Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] }",
+                "{{ wc_tmp.path }}/wincompliance-tool.zip", "{{ wc_tmp.path }}/tool" ]
+      changed_when: false
+      when: wincompliance_mode != 'remove'
+
+    # ---- scan now and fetch the result ----
+    - name: Scan
+      ansible.builtin.command:
+        argv: [ "{{ wc_pwsh.stdout }}", -NoProfile, -NonInteractive, -File, "{{ wc_tmp.path }}/tool/deploy/Invoke-WCHostScan.ps1",
+                -ToolPath, "{{ wc_tmp.path }}/tool", -ResultPath, "{{ wc_tmp.path }}/results", -Name, "{{ inventory_hostname }}",
+                -Format, "{{ wincompliance_formats }}", -ScanArguments, "{{ wincompliance_scan_args }}" ]
+      register: wc_scan
+      # 0 = compliant, 1 = findings; anything else is a failed scan.
+      failed_when: wc_scan.rc not in [0, 1]
+      changed_when: false
+      when: wincompliance_mode == 'scan'
+
+    - name: Fetch the result files
+      ansible.builtin.fetch:
+        src: "{{ wc_tmp.path }}/results/{{ inventory_hostname }}.{{ item }}"
+        dest: "{{ wincompliance_fetch_dir }}/"
+        flat: true
+      loop: [ json, html, status.json ]
+      failed_when: false
+      when: wincompliance_mode == 'scan'
+
+    # ---- scheduled self-scan ----
+    - name: Register the scheduled scan
+      ansible.builtin.command:
+        argv: "{{ [ '/bin/sh', wc_tmp.path ~ '/tool/deploy/register-wincompliance-scan.sh', '--tool', wc_tmp.path ~ '/tool',
+                    '--scan-args', wincompliance_scan_args, '--format', wincompliance_formats, '--schedule', wincompliance_schedule,
+                    '--at', wincompliance_at, '--random-delay', wincompliance_random_delay | string,
+                    '--install-dir', wincompliance_install_dir, '--pwsh', wc_pwsh.stdout ]
+                  + (['--result-path', wincompliance_result_path] if wincompliance_result_path else [])
+                  + (['--upload-url', wincompliance_upload_url] if wincompliance_upload_url else []) }}"
+      no_log: "{{ wincompliance_upload_url != '' }}"
+      when: wincompliance_mode == 'schedule'
+
+    - name: Remove the scheduled scan
+      ansible.builtin.command:
+        argv: [ /bin/sh, "{{ wincompliance_install_dir }}/tool/deploy/register-wincompliance-scan.sh", --unregister,
+                --install-dir, "{{ wincompliance_install_dir }}" ]
+        removes: "{{ wincompliance_install_dir }}/run-scan.sh"
+      when: wincompliance_mode == 'remove'
+
+    - name: Remove the work folder
+      ansible.builtin.file:
+        path: "{{ wc_tmp.path }}"
+        state: absent
+      when: wincompliance_mode != 'remove'

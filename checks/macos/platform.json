@@ -1,0 +1,277 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Platform security"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-SYS-001",
+      "title": "Gatekeeper is enabled",
+      "severity": "High",
+      "description": "Checks \"spctl --status\" (assessments enabled).",
+      "rationale": "Gatekeeper only lets notarised and signed applications run, which stops most downloaded malware.",
+      "remediation": "Run \"sudo spctl --global-enable\" or enforce it with a configuration profile (System Policy Control).",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.19"
+        ],
+        "cisControls": [
+          "10.1",
+          "2.7"
+        ],
+        "nist": [
+          "CM-14",
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "spctl",
+        "arguments": [
+          "--status"
+        ],
+        "operator": "match",
+        "expected": "assessments enabled"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-002",
+      "title": "System Integrity Protection is enabled",
+      "severity": "Critical",
+      "description": "Checks \"csrutil status\".",
+      "rationale": "SIP prevents even root from changing the operating system and protected processes.",
+      "remediation": "Boot into Recovery, open Terminal and run \"csrutil enable\", then restart.",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-7",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "csrutil",
+        "arguments": [
+          "status"
+        ],
+        "operator": "match",
+        "expected": "status:\\s*enabled"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-003",
+      "title": "The application firewall is enabled",
+      "severity": "High",
+      "description": "Checks \"socketfilterfw --getglobalstate\".",
+      "rationale": "The firewall blocks unsolicited incoming connections to applications.",
+      "remediation": "System Settings > Network > Firewall on, or a configuration profile (com.apple.security.firewall EnableFirewall).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "/usr/libexec/ApplicationFirewall/socketfilterfw",
+        "arguments": [
+          "--getglobalstate"
+        ],
+        "operator": "match",
+        "expected": "(enabled|State = [12])"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-004",
+      "title": "Firewall stealth mode is enabled",
+      "severity": "Medium",
+      "description": "Checks \"socketfilterfw --getstealthmode\".",
+      "rationale": "Stealth mode does not answer probes such as ping, which makes the Mac harder to discover.",
+      "remediation": "System Settings > Network > Firewall > Options: \"Enable stealth mode\", or the configuration profile key EnableStealthMode.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "/usr/libexec/ApplicationFirewall/socketfilterfw",
+        "arguments": [
+          "--getstealthmode"
+        ],
+        "operator": "match",
+        "expected": "(stealth mode is on|Stealth mode enabled|State = 1)"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-005",
+      "title": "Firewall logging is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks \"socketfilterfw --getloggingmode\".",
+      "rationale": "Blocked connection attempts should be visible for investigation.",
+      "remediation": "Run \"sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setloggingmode on\" or use the configuration profile.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "/usr/libexec/ApplicationFirewall/socketfilterfw",
+        "arguments": [
+          "--getloggingmode"
+        ],
+        "operator": "match",
+        "expected": "(Log mode is on|logging.*on)"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-006",
+      "title": "Time is set automatically from a network time server",
+      "severity": "Medium",
+      "description": "Checks \"systemsetup -getusingnetworktime\".",
+      "rationale": "Correct time is needed to correlate logs and to validate certificates and Kerberos tickets.",
+      "remediation": "System Settings > General > Date & Time: \"Set time and date automatically\" on (or \"sudo systemsetup -setusingnetworktime on\").",
+      "references": {
+        "iso27002": [
+          "8.17"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": [
+          "AU-8"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "command",
+        "command": "systemsetup",
+        "arguments": [
+          "-getusingnetworktime"
+        ],
+        "operator": "match",
+        "expected": "Network Time:\\s*On"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-007",
+      "title": "The Mac is enrolled in device management (MDM)",
+      "severity": "Medium",
+      "description": "Checks \"profiles status -type enrollment\".",
+      "rationale": "MDM enrolment is how security settings, updates and FileVault keys are managed and verified across the fleet.",
+      "remediation": "Enrol the Mac in the organisation's MDM (Automated Device Enrollment via Apple Business Manager is recommended).",
+      "references": {
+        "iso27002": [
+          "8.1",
+          "8.9",
+          "5.9"
+        ],
+        "cisControls": [
+          "1.1",
+          "4.1"
+        ],
+        "nist": [
+          "CM-2",
+          "CM-8"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "command",
+        "command": "profiles",
+        "arguments": [
+          "status",
+          "-type",
+          "enrollment"
+        ],
+        "operator": "match",
+        "expected": "MDM enrollment:\\s*Yes"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-008",
+      "title": "Diagnostic data is not sent to Apple automatically",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks AutoSubmit in /Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist.",
+      "rationale": "Diagnostic reports can contain personal data and details about the organisation's systems.",
+      "remediation": "System Settings > Privacy & Security > Analytics & Improvements: \"Share Mac Analytics\" off, or the configuration profile key allowDiagnosticSubmission = false.",
+      "references": {
+        "iso27002": [
+          "5.34",
+          "8.12"
+        ],
+        "nist": [
+          "PT-2"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist",
+        "key": "AutoSubmit",
+        "operator": "eq",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-SYS-009",
+      "title": "Bonjour advertising is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks com.apple.mDNSResponder NoMulticastAdvertisements = true.",
+      "rationale": "Bonjour advertises the Mac and its services to everyone on the local network.",
+      "remediation": "Deploy a configuration profile with com.apple.mDNSResponder NoMulticastAdvertisements = true.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.mDNSResponder",
+        "key": "NoMulticastAdvertisements",
+        "operator": "eq",
+        "expected": true
+      }
+    }
+  ]
+}

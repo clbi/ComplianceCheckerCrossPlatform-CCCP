@@ -80,11 +80,11 @@ function Get-WCSafeFileName {
 function Invoke-WCRemoteScan {
     <#
     .SYNOPSIS
-    Scans many computers over PowerShell remoting and collects the results centrally.
+    Scans many computers over PowerShell remoting (WinRM) or SSH and collects the results centrally.
     .DESCRIPTION
-    Read-only. Requires PowerShell 7 on this (controller) computer and, on every target, WinRM plus
-    PowerShell 7 (installed, or the portable copy put there by Install-WCRemotePwsh). Targets that only have
-    Windows PowerShell 5.1 are reported as 'NoPwsh'.
+    Read-only. Requires PowerShell 7 on this (controller) computer and, on every target, PowerShell 7 plus
+    WinRM (-Transport WinRM, Windows) or an SSH server with key authentication (-Transport SSH, macOS/Linux).
+    Targets without PowerShell 7 are reported as 'NoPwsh'.
 
     Writes into <OutputDirectory>/fleet-<timestamp>/:
       hosts/<computer>.json|.html|...   one report per computer (formats from -Format)
@@ -93,6 +93,8 @@ function Invoke-WCRemoteScan {
     Returns the fleet summary object.
     .EXAMPLE
     Invoke-WCRemoteScan -ComputerName (Get-WCTargetList servers.txt) -ProfileName baseline -ThrottleLimit 50
+    .EXAMPLE
+    Invoke-WCRemoteScan -ComputerName (Get-WCTargetList linux.txt) -Transport SSH -SshUser audit -Sudo
     #>
     [CmdletBinding()]
     param(
@@ -110,7 +112,11 @@ function Invoke-WCRemoteScan {
         [switch]$UseSSL, [int]$Port, [string]$Authentication, [string]$ConfigurationName,
         [string]$PwshPath,
         [switch]$KeepRemoteFiles,
-        [switch]$Quiet
+        [switch]$Quiet,
+        # WinRM (Windows targets, default) or SSH (macOS, Linux, or Windows with OpenSSH server and pwsh).
+        [ValidateSet('WinRM', 'SSH')][string]$Transport = 'WinRM',
+        # SSH: user name (default: ssh config / current user), private key file, extra -o options, and sudo -n for the scan.
+        [string]$SshUser, [string]$SshKey, [string[]]$SshOption, [switch]$Sudo
     )
     $targets = @(Get-WCTargetList -ComputerName $ComputerName)
     if (-not $targets.Count) { throw 'No computers to scan.' }
@@ -118,8 +124,10 @@ function Invoke-WCRemoteScan {
 
     $profileFile = if ($ProfileName -match '\.json$' -and (Test-Path -LiteralPath $ProfileName)) { $ProfileName } else { $null }
     $pkg = New-WCToolPackage -ContentPath $ContentPath -ProfileFile $profileFile
-    $scanArgs = @(ConvertTo-WCScanArgument -ProfileName $(if ($profileFile) { $null } else { $ProfileName }) -App $App -CheckId $CheckId -Control $Control `
-            -Category $Category -MinSeverity $MinSeverity -SkipOS:$SkipOS -NoManual:$NoManual) + @($pkg.ScanArguments)
+    # ConvertTo-WCScanArgument returns one array: unroll it so every option is its own argument.
+    $filterArgs = ConvertTo-WCScanArgument -ProfileName $(if ($profileFile) { $null } else { $ProfileName }) -App $App -CheckId $CheckId -Control $Control `
+            -Category $Category -MinSeverity $MinSeverity -SkipOS:$SkipOS -NoManual:$NoManual
+    $scanArgs = [string[]](@($filterArgs | ForEach-Object { $_ }) + @($pkg.ScanArguments))
 
     $hostParams = @{
         PackageBase64  = [Convert]::ToBase64String($pkg.Bytes)
@@ -143,26 +151,45 @@ function Invoke-WCRemoteScan {
     $runTimeout = [int]($HostTimeoutSeconds * [math]::Ceiling($targets.Count / [math]::Max(1, $ThrottleLimit)) + 600)
     if (-not $Quiet) { Write-Host "Scanning $($targets.Count) computer(s), $ThrottleLimit at a time (max $HostTimeoutSeconds s per computer). Results: $runDir" }
 
-    $code = Get-Content -LiteralPath $script:WCHostScanScript -Raw
     $records = [System.Collections.Generic.List[object]]::new()
     $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $n = 0
-    Invoke-WCRemoteTransport -ComputerName $targets -ScriptBlock $script:WCRemoteRunner -ArgumentList @($code, $hostParams) `
-        -ConnectionParameters $conn -ThrottleLimit $ThrottleLimit -TimeoutSeconds $runTimeout | ForEach-Object {
+    # A script block (not a variable) so results are processed while the other computers are still scanning.
+    $runTransport = {
+        if ($Transport -eq 'SSH') {
+            $remote = New-WCSshRemoteCommand -ScanArguments $scanArgs -TimeoutSeconds $HostTimeoutSeconds -Sudo:$Sudo -PwshPath $PwshPath
+            $sshArgs = @{ Target = $targets; Package = $pkg.Bytes; RemoteCommand = $remote; ThrottleLimit = $ThrottleLimit; TimeoutSeconds = ($HostTimeoutSeconds + 300) }
+            if ($SshUser) { $sshArgs.User = $SshUser }
+            if ($SshKey) { $sshArgs.IdentityFile = $SshKey }
+            if ($Port) { $sshArgs.Port = $Port }
+            if ($SshOption) { $sshArgs.SshOption = $SshOption }
+            Invoke-WCSshTransport @sshArgs
+        }
+        else {
+            $code = Get-Content -LiteralPath $script:WCHostScanScript -Raw
+            Invoke-WCRemoteTransport -ComputerName $targets -ScriptBlock $script:WCRemoteRunner -ArgumentList @($code, $hostParams) `
+                -ConnectionParameters $conn -ThrottleLimit $ThrottleLimit -TimeoutSeconds $runTimeout
+        }
+    }
+    & $runTransport | ForEach-Object {
         $r = $_
         $target = if ($r.Target) { [string]$r.Target } else { [string]$r.ComputerName }
         if (-not $seen.Add($target)) { return }
         $n++
-        $rec = Save-WCRemoteResult -Result $r -Target $target -HostDirectory $hostDir -Format $Format
+        $name = if ($Transport -eq 'SSH') { (ConvertTo-WCSshTarget -Target $target).Name } else { $target }
+        $rec = Save-WCRemoteResult -Result $r -Target $name -HostDirectory $hostDir -Format $Format
         $records.Add($rec)
         if (-not $Quiet) {
             $detail = if ($rec.Status -eq 'Completed') { "score $($rec.ScanResult.Summary.WeightedScore)%, $($rec.ScanResult.Summary.ByStatus.Fail) failed" } else { $rec.Message }
             $color = @{ Completed = 'Green'; Unreachable = 'Red'; NoPwsh = 'Yellow'; Timeout = 'Yellow'; Failed = 'Red' }[$rec.Status]
-            Write-Host ("[{0}/{1}] {2,-30} {3,-12} {4}" -f $n, $targets.Count, $target, $rec.Status, $detail) -ForegroundColor $(if ($color) { $color } else { 'Gray' })
+            Write-Host ("[{0}/{1}] {2,-30} {3,-12} {4}" -f $n, $targets.Count, $name, $rec.Status, $detail) -ForegroundColor $(if ($color) { $color } else { 'Gray' })
         }
     }
     foreach ($t in $targets) {
-        if (-not $seen.Contains($t)) { $records.Add((New-WCFleetHost -Name $t -Status 'Failed' -Message 'No result was returned.')) }
+        if (-not $seen.Contains($t)) {
+            $name = if ($Transport -eq 'SSH') { (ConvertTo-WCSshTarget -Target $t).Name } else { $t }
+            $records.Add((New-WCFleetHost -Name $name -Status 'Failed' -Message 'No result was returned.'))
+        }
     }
 
     $fleet = ConvertTo-WCFleetSummary -Hosts $records -FailOn $FailOn -Source 'remote'

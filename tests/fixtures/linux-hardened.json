@@ -1,0 +1,397 @@
+{
+  "$comment": "A hardened Ubuntu 24.04 server: every automated Linux check passes or is not applicable.",
+  "os": {
+    "Family": "Linux",
+    "ComputerName": "lnx-hardened",
+    "Caption": "Ubuntu 24.04.1 LTS",
+    "Distribution": "ubuntu",
+    "DistributionLike": "debian",
+    "Version": "24.04",
+    "Build": "6.8.0-48-generic",
+    "Kernel": "6.8.0-48-generic",
+    "Architecture": "x86_64",
+    "IsServer": true,
+    "PartOfDomain": false,
+    "Domain": null,
+    "InstallationType": "Server"
+  },
+  "isElevated": true,
+  "fileContent": {
+    "/etc/passwd": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nsystemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin\nsshd:x:105:65534::/run/sshd:/usr/sbin/nologin\nalice:x:1000:1000:Alice Admin:/home/alice:/bin/bash\nbob:x:1001:1001:Bob:/home/bob:/bin/bash",
+    "/etc/group": "root:x:0:\ndaemon:x:1:\nbin:x:2:\nsys:x:3:\nadm:x:4:syslog,alice\nshadow:x:42:\nsudo:x:27:alice\nwww-data:x:33:\nnogroup:x:65534:\nsystemd-network:x:998:\nalice:x:1000:\nbob:x:1001:",
+    "/etc/shadow": "root:*:20000:0:99999:7:::\ndaemon:*:20000:0:99999:7:::\nbin:*:20000:0:99999:7:::\nsys:*:20000:0:99999:7:::\nsync:*:20000:0:99999:7:::\nwww-data:*:20000:0:99999:7:::\nnobody:*:20000:0:99999:7:::\nsystemd-network:!*:20000::::::\nsshd:!:20000::::::\nalice:$y$j9T$abcdefghijklmnop$0123456789012345678901234567890123456789012:20400:1:365:7:30::\nbob:$6$saltsalt$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz0123456789ab:20400:1:365:7:30::",
+    "/etc/login.defs": "PASS_MAX_DAYS 365\nPASS_MIN_DAYS 1\nPASS_WARN_AGE 7\nUID_MIN 1000\nUMASK 027\nENCRYPT_METHOD YESCRYPT",
+    "/etc/default/useradd": "INACTIVE=30",
+    "/etc/pam.d/common-password": "password requisite pam_pwquality.so retry=3\npassword [success=1 default=ignore] pam_unix.so obscure use_authtok try_first_pass yescrypt\npassword required pam_pwhistory.so remember=24 enforce_for_root use_authtok",
+    "/etc/pam.d/common-auth": "auth required pam_faillock.so preauth\nauth [success=1 default=ignore] pam_unix.so nullok_secure\nauth [default=die] pam_faillock.so authfail\nauth sufficient pam_faillock.so authsucc",
+    "/etc/pam.d/su": "auth required pam_wheel.so use_uid group=sugroup",
+    "/etc/security/faillock.conf": "deny = 5\nunlock_time = 900\neven_deny_root",
+    "/etc/security/pwhistory.conf": "remember = 24\nenforce_for_root",
+    "/etc/profile.d/wincompliance.sh": "umask 027\nreadonly TMOUT=900\nexport TMOUT",
+    "/etc/profile": "umask 027",
+    "/proc/cmdline": "BOOT_IMAGE=/vmlinuz-6.8.0-48-generic root=/dev/mapper/vg-root ro quiet apparmor=1 security=apparmor audit=1 audit_backlog_limit=8192",
+    "/sys/module/apparmor/parameters/enabled": "Y",
+    "/sys/kernel/security/apparmor/profiles": "/usr/sbin/sshd (enforce)\n/usr/sbin/chronyd (enforce)\nlsb_release (enforce)",
+    "/etc/chrony/chrony.conf": "pool ntp.ubuntu.com iburst maxsources 4",
+    "/etc/apt/apt.conf.d/20auto-upgrades": "APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"1\";",
+    "/etc/apt/sources.list.d/ubuntu.sources": "Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble noble-updates noble-security\nComponents: main restricted universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg",
+    "/etc/sudoers": "Defaults env_reset\nDefaults use_pty\nDefaults logfile=\"/var/log/sudo.log\"\nDefaults timestamp_timeout=15\nroot ALL=(ALL:ALL) ALL\n%sudo ALL=(ALL:ALL) ALL",
+    "/etc/issue": "Authorised use only. All activity may be monitored and reported.",
+    "/etc/issue.net": "Authorised use only. All activity may be monitored and reported.",
+    "/etc/motd": "",
+    "/etc/rsyslog.conf": "$FileCreateMode 0640\n*.*;auth,authpriv.none -/var/log/syslog\n*.* @@loghost.example.com:514",
+    "/etc/audit/auditd.conf": "max_log_file = 32\nmax_log_file_action = keep_logs\nspace_left_action = email\nadmin_space_left_action = halt\ndisk_full_action = halt\ndisk_error_action = halt",
+    "/boot/grub/grub.cfg": "set superusers=\"root\"\npassword_pbkdf2 root grub.pbkdf2.sha512.10000.ABCDEF",
+    "/etc/security/pwquality.conf": "minlen 14\nminclass 3",
+    "/etc/gdm3/custom.conf": "AutomaticLoginEnable = false",
+    "/etc/systemd/journald.conf": "Storage = persistent",
+    "/etc/postfix/main.cf": "inet_interfaces loopback-only",
+    "/etc/audit/rules.d/50-wincompliance.rules": "-D\n-b 8192\n-f 1\n-w /etc/passwd -p wa -k identity\n-w /etc/shadow -p wa -k identity\n-w /etc/group -p wa -k identity\n-w /etc/gshadow -p wa -k identity\n-w /etc/sudoers -p wa -k scope\n-w /etc/sudoers.d -p wa -k scope\n-w /var/log/lastlog -p wa -k logins\n-w /var/run/faillock -p wa -k logins\n-w /var/run/utmp -p wa -k session\n-w /var/log/wtmp -p wa -k session\n-w /var/log/btmp -p wa -k session\n-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time-change\n-w /etc/localtime -p wa -k time-change\n-a always,exit -F arch=b64 -S sethostname,setdomainname -k system-locale\n-w /etc/hosts -p wa -k system-locale\n-w /etc/apparmor/ -p wa -k MAC-policy\n-w /etc/apparmor.d/ -p wa -k MAC-policy\n-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,chown,fchown,lchown,fchownat,setxattr,lsetxattr,fsetxattr -F auid>=1000 -F auid!=unset -k perm_mod\n-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access\n-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access\n-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k mounts\n-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=unset -k delete\n-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules\n-w /usr/bin/kmod -p x -k modules\n-a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S execve -k user_emulation\n-w /var/log/sudo.log -p wa -k sudo_log_file\n-e 2",
+    "/etc/security/limits.d/10-coredump.conf": "* hard core 0",
+    "/etc/security/limits.conf": "# /etc/security/limits.conf"
+  },
+  "files": {
+    "/tmp": {
+      "Mode": "1777",
+      "Owner": "root",
+      "Group": "root",
+      "Type": "Directory"
+    },
+    "/var/tmp": {
+      "Mode": "1777",
+      "Owner": "root",
+      "Group": "root",
+      "Type": "Directory"
+    },
+    "/var/log/journal": {
+      "Mode": "2755",
+      "Owner": "root",
+      "Group": "systemd-journal",
+      "Type": "Directory"
+    },
+    "/etc/ssh/ssh_host_ed25519_key": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/ssh/ssh_host_rsa_key": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/log/auth.log": {
+      "Mode": "0640",
+      "Owner": "syslog",
+      "Group": "adm"
+    },
+    "/var/log/kern.log": {
+      "Mode": "0640",
+      "Owner": "syslog",
+      "Group": "adm"
+    },
+    "/var/lib/apt/periodic/update-success-stamp": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root",
+      "LastWriteTime": "2026-11-30T03:00:00Z"
+    },
+    "/etc/passwd": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/shadow": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/group": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gshadow": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/passwd-": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/shadow-": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/crontab": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/cron.hourly": {
+      "Mode": "0700",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/root": {
+      "Mode": "0750",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/issue": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/boot/grub/grub.cfg": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/sudoers": {
+      "Mode": "0440",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/ssh/sshd_config": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    }
+  },
+  "directories": {
+    "/etc/profile.d": [
+      "wincompliance.sh"
+    ],
+    "/etc/sudoers.d": [],
+    "/etc/apt/apt.conf.d": [
+      "20auto-upgrades"
+    ],
+    "/etc/apt/sources.list.d": [
+      "ubuntu.sources"
+    ]
+  },
+  "services": {
+    "systemd-journald.service": {
+      "Status": "Running",
+      "StartType": "Static"
+    },
+    "chrony.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "ssh.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "apparmor.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "unattended-upgrades.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "auditd.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    }
+  },
+  "software": [
+    {
+      "Name": "openssh-server",
+      "Version": "1:9.6p1-3ubuntu13.5"
+    },
+    {
+      "Name": "chrony",
+      "Version": "4.5-1ubuntu4"
+    },
+    {
+      "Name": "unattended-upgrades",
+      "Version": "2.9.1+nmu4ubuntu1"
+    },
+    {
+      "Name": "aide",
+      "Version": "0.18.6-2build2"
+    },
+    {
+      "Name": "apparmor",
+      "Version": "4.0.1really4.0.1-0ubuntu0.24.04.3"
+    },
+    {
+      "Name": "mdatp",
+      "Version": "101.24092.0002"
+    },
+    {
+      "Name": "sudo",
+      "Version": "1.9.15p5-3ubuntu5"
+    },
+    {
+      "Name": "ufw",
+      "Version": "0.36.2-6"
+    },
+    {
+      "Name": "auditd",
+      "Version": "1.0"
+    },
+    {
+      "Name": "sudo(-ldap)?",
+      "Version": "1.0"
+    }
+  ],
+  "commands": {
+    "apt-get -s -o Debug::NoLocking=1 upgrade": "Reading package lists...\nBuilding dependency tree...\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.",
+    "ufw status verbose": "Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n\nTo                         Action      From\n--                         ------      ----\n22/tcp                     ALLOW IN    10.0.0.0/8",
+    "lsblk -J -o NAME,TYPE,MOUNTPOINT": "{\"blockdevices\": [{\"name\": \"nvme0n1\", \"type\": \"disk\", \"mountpoint\": null, \"children\": [{\"name\": \"nvme0n1p1\", \"type\": \"part\", \"mountpoint\": \"/boot/efi\"}, {\"name\": \"nvme0n1p3\", \"type\": \"part\", \"mountpoint\": null, \"children\": [{\"name\": \"dm_crypt-0\", \"type\": \"crypt\", \"mountpoint\": null, \"children\": [{\"name\": \"vg-root\", \"type\": \"lvm\", \"mountpoint\": \"/\"}]}]}]}]}",
+    "df -P -k": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/mapper/vg-root 51290592 12000000 36652960 25% /\n/dev/mapper/vg-var 20511312 4000000 15446352 21% /var",
+    "mokutil --sb-state": "SecureBoot enabled",
+    "sh -c ls -d /sys/class/net/*/wireless 2>/dev/null | wc -l": "0",
+    "aa-status --enabled": {
+      "exitCode": 0,
+      "output": []
+    }
+  },
+  "sshd": {
+    "permitrootlogin": "no",
+    "permitemptypasswords": "no",
+    "hostbasedauthentication": "no",
+    "ignorerhosts": "yes",
+    "maxauthtries": "4",
+    "loglevel": "INFO",
+    "x11forwarding": "no",
+    "permituserenvironment": "no",
+    "clientaliveinterval": "1",
+    "clientalivecountmax": "1",
+    "logingracetime": "1",
+    "maxsessions": "10",
+    "usepam": "yes",
+    "allowtcpforwarding": "no",
+    "passwordauthentication": "no",
+    "ciphers": "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr",
+    "macs": "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com",
+    "kexalgorithms": "sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512",
+    "banner": "/etc/issue.net",
+    "allowgroups": "sshusers"
+  },
+  "sysctl": {
+    "kernel.randomize_va_space": "2",
+    "kernel.yama.ptrace_scope": "1",
+    "fs.suid_dumpable": "0",
+    "kernel.dmesg_restrict": "1",
+    "kernel.kptr_restrict": "1",
+    "fs.protected_hardlinks": "1",
+    "fs.protected_symlinks": "1",
+    "kernel.unprivileged_bpf_disabled": "1",
+    "kernel.sysrq": "0",
+    "net.ipv4.ip_forward": "0",
+    "net.ipv6.conf.all.forwarding": "0",
+    "net.ipv4.conf.all.send_redirects": "0",
+    "net.ipv4.conf.default.send_redirects": "0",
+    "net.ipv4.conf.all.accept_redirects": "0",
+    "net.ipv4.conf.default.accept_redirects": "0",
+    "net.ipv6.conf.all.accept_redirects": "0",
+    "net.ipv6.conf.default.accept_redirects": "0",
+    "net.ipv4.conf.all.secure_redirects": "0",
+    "net.ipv4.conf.default.secure_redirects": "0",
+    "net.ipv4.conf.all.accept_source_route": "0",
+    "net.ipv4.conf.default.accept_source_route": "0",
+    "net.ipv6.conf.all.accept_source_route": "0",
+    "net.ipv4.conf.all.log_martians": "1",
+    "net.ipv4.conf.default.log_martians": "1",
+    "net.ipv4.icmp_echo_ignore_broadcasts": "1",
+    "net.ipv4.icmp_ignore_bogus_error_responses": "1",
+    "net.ipv4.conf.all.rp_filter": "1",
+    "net.ipv4.conf.default.rp_filter": "1",
+    "net.ipv4.tcp_syncookies": "1",
+    "net.ipv6.conf.all.accept_ra": "0",
+    "net.ipv6.conf.default.accept_ra": "0"
+  },
+  "mounts": [
+    {
+      "Target": "/",
+      "Source": "/dev/mapper/vg-root",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime"
+      ]
+    },
+    {
+      "Target": "/tmp",
+      "Source": "/dev/mapper/vg-tmp",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime",
+        "nodev",
+        "nosuid",
+        "noexec"
+      ]
+    },
+    {
+      "Target": "/dev/shm",
+      "Source": "/dev/mapper/vg-dev_shm",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime",
+        "nodev",
+        "nosuid",
+        "noexec"
+      ]
+    },
+    {
+      "Target": "/var/tmp",
+      "Source": "/dev/mapper/vg-var_tmp",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime",
+        "nodev",
+        "nosuid",
+        "noexec"
+      ]
+    },
+    {
+      "Target": "/home",
+      "Source": "/dev/mapper/vg-home",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime",
+        "nodev",
+        "nosuid"
+      ]
+    },
+    {
+      "Target": "/var",
+      "Source": "/dev/mapper/vg-var",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime"
+      ]
+    },
+    {
+      "Target": "/var/log",
+      "Source": "/dev/mapper/vg-var_log",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime"
+      ]
+    },
+    {
+      "Target": "/var/log/audit",
+      "Source": "/dev/mapper/vg-var_log_audit",
+      "FsType": "ext4",
+      "Options": [
+        "rw",
+        "relatime"
+      ]
+    }
+  ],
+  "preferences": {}
+}

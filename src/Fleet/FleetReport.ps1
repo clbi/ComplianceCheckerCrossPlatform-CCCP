@@ -31,7 +31,7 @@ function ConvertTo-WCFleetSummary {
         $s = $h.ScanResult
         $row = [ordered]@{
             Name = $h.Name; Status = $h.Status; Compliant = $null; Message = $h.Message
-            ComputerName = $null; OS = $null; Build = $null; Platform = $null; Domain = $null; Profile = $null; Elevated = $null; ScanTime = $null
+            ComputerName = $null; OS = $null; Family = $null; Build = $null; Platform = $null; Domain = $null; Profile = $null; Elevated = $null; ScanTime = $null
             Score = $null; WeightedScore = $null; Pass = $null; Fail = $null; Error = $null; Skipped = $null
             Critical = $null; High = $null; Medium = $null; Low = $null; ControlsNonCompliant = $null; Apps = $null
             ExitCode = $h.ExitCode; DurationSeconds = $h.DurationSeconds; Report = $h.Report
@@ -40,6 +40,7 @@ function ConvertTo-WCFleetSummary {
             $sum = $s.Summary
             $row.ComputerName = $s.Host.ComputerName; $row.OS = (("{0} {1}" -f $s.Host.OS, $s.Host.DisplayVersion).Trim())
             $row.Build = $s.Host.Build; $row.Platform = $s.Host.Platform; $row.Domain = $s.Host.Domain
+            $row.Family = if ($s.Host.Family) { $s.Host.Family } else { 'Windows' }
             $row.Profile = $s.Scan.Profile; $row.Elevated = $s.Scan.Elevated; $row.ScanTime = $s.Scan.StartedAt
             $row.Score = $sum.Score; $row.WeightedScore = $sum.WeightedScore
             $row.Pass = $sum.ByStatus.Pass; $row.Fail = $sum.ByStatus.Fail; $row.Error = $sum.ByStatus.Error; $row.Skipped = $sum.ByStatus.Skipped

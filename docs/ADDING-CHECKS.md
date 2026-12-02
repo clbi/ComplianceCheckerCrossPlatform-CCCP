@@ -5,6 +5,7 @@ WinCompliance is built so that extending it means adding files, not changing the
 | You want to add… | Add this file |
 |---|---|
 | An OS check | a JSON entry in `checks/os/<area>.json`, a new JSON file in `checks/os/`, or a `.ps1` script check in `checks/os/scripts/` |
+| A Linux or macOS check | the same in `checks/linux/` or `checks/macos/` (the folder sets `os`) |
 | An application | `apps/<name>/app.json` + `apps/<name>/checks/*.json` (or `.ps1`) |
 | A profile | `profiles/<name>.json` |
 | A new kind of data test | a function `Invoke-WCTestType_<type>` in a new `src/TestTypes/<Name>.ps1` |
@@ -37,6 +38,7 @@ check once per value; `{{app}}` or `{{app.key}}` placeholders are replaced anywh
 | `rationale` | yes* | Why it matters |
 | `remediation` | yes* | `{ "text": "...", "action": {...} }` or just a string. See *Remediation* |
 | `references` | yes | `iso27002` (at least one control id from `data/iso27002-2022.json`), optional `cisControls`, `nist`, `other` |
+| `os` | | Operating system families the check runs on: `Windows`, `macOS`, `Linux` (one or a list). Default: `Linux` for files under `checks/linux/`, `macOS` under `checks/macos/`, otherwise `Windows`. Checks for another family are left out of a scan entirely |
 | `platforms` | | Any of `Client`, `Server`, `DomainController` (default: all) |
 | `appliesTo` | | A test; if it does not pass, the check is N/A (e.g. RDP checks only when RDP is enabled) |
 | `requiresAdmin` | | Overrides the automatic detection (secpol, privilege and auditpol tests need elevation) |
@@ -67,12 +69,31 @@ Profile parameters can be referenced in `expected` as `"$param:Name"`; every pro
 | `all` / `any` | `tests: [...]` | All must pass / at least one must pass |
 | `not` | `test: {...}` | Inverts pass/fail |
 
+macOS and Linux test types:
+
+| type | Fields | Notes |
+|---|---|---|
+| `sysctl` | `name`, `operator`, `expected`, `onMissing` | Linux `/proc/sys`, macOS `sysctl -n` |
+| `configValue` | `path` or `paths` (wildcard in the last segment), `key`, `separator` (default `=` or whitespace), `operator`, `expected`, `onMissing` | `key value` / `key = value` files; comments ignored; the last value wins |
+| `fileLine` | `path`/`paths`, `pattern` (regex), `expected` (`true` = a line must match, `false` = no line may match), `onMissing` | |
+| `filePermission` | `path`/`paths`, `maxMode` (e.g. `"0640"`), `owner`, `group` (list) | Fails when any file is looser than `maxMode`; missing files are N/A unless `onMissing` |
+| `kernelModule` | `name` | Passes when the module is not loaded and cannot be loaded (`install <name> /bin/false` or not present) |
+| `mount` | `target`, `options` (list) or `separate: true` | Not a separate mount: N/A (or Fail with `separate`) |
+| `sshd` | `key` (lower case, as `sshd -T` prints it), `operator`, `expected` | Effective sshd configuration; N/A when OpenSSH server is not installed |
+| `preference` | `domain` (or a plist path), `key` (dots for nested keys), `operator`, `expected`, `onMissing` | macOS: managed profile first, then `/Library/Preferences` |
+| `browserPolicy` | `product` (`chrome`, `edge`, `firefox`), `name` (`/` for nested keys), `operator`, `expected`, `onMissing` | macOS configuration profiles; Linux managed policy JSON files |
+| `command` | `command`, `arguments`, `property` (`Output` default, or `ExitCode`), `operator`, `expected`, `onMissing` | Runs a read-only command without a shell (`LC_ALL=C`); a missing command follows `onMissing` |
+| `package` | `name` (regex), `installed` (default true) | dpkg, rpm, pacman or apk on Linux, /Applications on macOS |
+
+The `service` test also works on Linux (systemd unit names such as `ssh.service`) and macOS (launchd labels such as
+`com.openssh.sshd`) with the properties `Enabled`, `Active` and `InUse` (enabled or running).
+
 **Operators:** `eq` (default), `ne`, `gt`, `ge`, `lt`, `le`, `in`, `notIn`, `between` (`[min,max]`), `contains`,
 `notContains`, `subsetOf`, `match`, `notMatch` (regex), `empty`, `notEmpty`, `exists`, `notExists`,
-`versionLt`, `versionLe`, `versionGt`, `versionGe`, `versionEq`. Comparisons are case-insensitive; numeric strings
+`versionLt`, `versionLe`, `versionGt`, `versionGe`, `versionEq`, `modeMax` (file mode no looser than expected). Comparisons are case-insensitive; numeric strings
 compare as numbers; `"True"`/`1` compare equal to `true`.
 
-**onMissing:** what to report when the value is not set: `fail` (default), `pass` (the Windows default is
+**onMissing:** what to report when the value is not set: `fail` (default), `pass` (the built-in default is
 compliant), `notApplicable`, `error`. Use `pass` only when the built-in default really is the compliant value.
 
 ## 3. Script checks (.ps1)
@@ -130,6 +151,9 @@ apps/notepadpp/
 ```
 
 - `detection` is any test; if it does not pass, all checks of the application are reported as N/A.
+- `os` (optional, default `Windows`) lists the families the application exists on. Use `detectionByOS` and
+  `versionByOS` (`{ "macOS": {...}, "Linux": {...} }`) when detection differs per OS; `detection`/`version` are the
+  fallback. Give each check its own `os` when policies differ (see `apps/chrome/checks/policies-macos-linux.json`).
 - `version` (optional) is shown in reports.
 - Checks in `checks/` automatically get `app = <name>`; `--app notepadpp` selects them.
 

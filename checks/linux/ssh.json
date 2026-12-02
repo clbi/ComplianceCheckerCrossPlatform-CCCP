@@ -1,0 +1,657 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Remote access"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-SSH-001",
+      "title": "SSH root login is not allowed with a password",
+      "severity": "High",
+      "description": "Checks PermitRootLogin (no, prohibit-password or forced-commands-only).",
+      "rationale": "Password logins as root are the main target of SSH brute-force attacks and leave no personal accountability.",
+      "remediation": "Set \"PermitRootLogin no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permitrootlogin",
+        "operator": "in",
+        "expected": [
+          "no",
+          "prohibit-password",
+          "without-password",
+          "forced-commands-only"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-002",
+      "title": "SSH root login is disabled",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks PermitRootLogin no.",
+      "rationale": "Administrators should log in with a personal account and elevate with sudo so actions are traceable.",
+      "remediation": "Set \"PermitRootLogin no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permitrootlogin",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-003",
+      "title": "SSH does not allow empty passwords",
+      "severity": "Critical",
+      "description": "Checks PermitEmptyPasswords no.",
+      "rationale": "Accounts without a password would be reachable from the network.",
+      "remediation": "Set \"PermitEmptyPasswords no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permitemptypasswords",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-004",
+      "title": "SSH host-based authentication is disabled",
+      "severity": "Medium",
+      "description": "Checks HostbasedAuthentication no and IgnoreRhosts yes.",
+      "rationale": "Trust based on host names and .rhosts files is easy to abuse.",
+      "remediation": "Set \"HostbasedAuthentication no\", \"IgnoreRhosts yes\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sshd",
+            "key": "hostbasedauthentication",
+            "operator": "eq",
+            "expected": "no"
+          },
+          {
+            "type": "sshd",
+            "key": "ignorerhosts",
+            "operator": "eq",
+            "expected": "yes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-005",
+      "title": "SSH limits authentication attempts",
+      "severity": "Medium",
+      "description": "Checks MaxAuthTries <= 4.",
+      "rationale": "Fewer attempts per connection slow down password guessing.",
+      "remediation": "Set \"MaxAuthTries 4\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "maxauthtries",
+        "operator": "le",
+        "expected": 4
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-006",
+      "title": "SSH logs at INFO or VERBOSE level",
+      "severity": "Low",
+      "description": "Checks LogLevel.",
+      "rationale": "Logins and key fingerprints must be logged to investigate incidents.",
+      "remediation": "Set \"LogLevel VERBOSE\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.21"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "loglevel",
+        "operator": "in",
+        "expected": [
+          "INFO",
+          "VERBOSE"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-007",
+      "title": "SSH X11 forwarding is disabled",
+      "severity": "Medium",
+      "description": "Checks X11Forwarding no.",
+      "rationale": "X11 forwarding exposes the client display to a compromised server.",
+      "remediation": "Set \"X11Forwarding no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "x11forwarding",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-008",
+      "title": "SSH users cannot set environment options",
+      "severity": "Medium",
+      "description": "Checks PermitUserEnvironment no.",
+      "rationale": "User-controlled environment variables (LD_PRELOAD ...) can bypass restrictions.",
+      "remediation": "Set \"PermitUserEnvironment no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "permituserenvironment",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-009",
+      "title": "SSH uses only strong ciphers",
+      "severity": "High",
+      "description": "Checks that Ciphers contains no CBC, 3DES, Blowfish, CAST or RC4 ciphers.",
+      "rationale": "Weak ciphers allow decryption or manipulation of SSH sessions.",
+      "remediation": "Set \"Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "ciphers",
+        "operator": "notMatch",
+        "expected": "(3des|blowfish|cast128|arcfour|rc4|aes(128|192|256)-cbc|rijndael)"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-010",
+      "title": "SSH uses only strong MAC algorithms",
+      "severity": "Medium",
+      "description": "Checks that MACs contains no MD5, SHA-1, UMAC-64 or RIPEMD-160 algorithms.",
+      "rationale": "Weak integrity algorithms make session manipulation feasible.",
+      "remediation": "Set \"MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "macs",
+        "operator": "notMatch",
+        "expected": "(hmac-md5|hmac-sha1|umac-64|hmac-ripemd160)"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-011",
+      "title": "SSH uses only strong key exchange algorithms",
+      "severity": "Medium",
+      "description": "Checks that KexAlgorithms contains no SHA-1 based Diffie-Hellman groups.",
+      "rationale": "Weak key exchange undermines the confidentiality of every session.",
+      "remediation": "Set \"KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "kexalgorithms",
+        "operator": "notMatch",
+        "expected": "(diffie-hellman-group1-sha1|diffie-hellman-group14-sha1|diffie-hellman-group-exchange-sha1)"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-012",
+      "title": "Idle SSH sessions are disconnected",
+      "severity": "Low",
+      "description": "Checks ClientAliveInterval between 1 and the profile inactivity limit, and ClientAliveCountMax >= 1.",
+      "rationale": "Unattended sessions can be taken over.",
+      "remediation": "Set \"ClientAliveInterval 300\", \"ClientAliveCountMax 3\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "7.7"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-12"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sshd",
+            "key": "clientaliveinterval",
+            "operator": "between",
+            "expected": [
+              "1",
+              "$param:InactivityTimeoutSeconds"
+            ]
+          },
+          {
+            "type": "sshd",
+            "key": "clientalivecountmax",
+            "operator": "ge",
+            "expected": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-013",
+      "title": "SSH login grace time is one minute or less",
+      "severity": "Low",
+      "description": "Checks LoginGraceTime between 1 and 60 seconds.",
+      "rationale": "Long grace times allow many unauthenticated connections to be held open.",
+      "remediation": "Set \"LoginGraceTime 60\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "logingracetime",
+        "operator": "between",
+        "expected": [
+          1,
+          60
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-014",
+      "title": "SSH limits sessions per connection",
+      "severity": "Low",
+      "description": "Checks MaxSessions <= 10.",
+      "rationale": "Limits resource abuse over a single connection.",
+      "remediation": "Set \"MaxSessions 10\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "maxsessions",
+        "operator": "le",
+        "expected": 10
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-015",
+      "title": "SSH shows a warning banner",
+      "severity": "Low",
+      "description": "Checks that Banner points to a file.",
+      "rationale": "A banner states that access is restricted and monitored, which supports legal action.",
+      "remediation": "Set \"Banner /etc/issue.net\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "5.10"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-8"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "banner",
+        "operator": "ne",
+        "expected": "none"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-016",
+      "title": "SSH uses PAM",
+      "severity": "Medium",
+      "description": "Checks UsePAM yes.",
+      "rationale": "PAM applies the account lockout, password and session policy to SSH logins.",
+      "remediation": "Set \"UsePAM yes\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "usepam",
+        "operator": "eq",
+        "expected": "yes"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-017",
+      "title": "SSH TCP forwarding is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks AllowTcpForwarding no.",
+      "rationale": "Port forwarding can tunnel traffic around firewalls.",
+      "remediation": "Set \"AllowTcpForwarding no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "allowtcpforwarding",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-018",
+      "title": "SSH access is limited to specific users or groups",
+      "severity": "Low",
+      "description": "Checks that AllowUsers, AllowGroups, DenyUsers or DenyGroups is set.",
+      "rationale": "Only accounts that need remote access should be able to log in over SSH.",
+      "remediation": "Set \"AllowGroups ssh-users\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.15",
+          "8.21"
+        ],
+        "cisControls": [
+          "6.1",
+          "5.4"
+        ],
+        "nist": [
+          "AC-3",
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "sshd",
+            "key": "allowusers",
+            "operator": "exists",
+            "expected": null
+          },
+          {
+            "type": "sshd",
+            "key": "allowgroups",
+            "operator": "exists",
+            "expected": null
+          },
+          {
+            "type": "sshd",
+            "key": "denyusers",
+            "operator": "exists",
+            "expected": null
+          },
+          {
+            "type": "sshd",
+            "key": "denygroups",
+            "operator": "exists",
+            "expected": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-019",
+      "title": "SSH password authentication is disabled",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks PasswordAuthentication no (keys or certificates only).",
+      "rationale": "Key-based authentication is immune to password guessing and credential stuffing.",
+      "remediation": "Set \"PasswordAuthentication no\" in /etc/ssh/sshd_config (or a file in /etc/ssh/sshd_config.d) and reload sshd. Verify with \"sshd -T\". Make sure every administrator has a key first.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.2"
+        ],
+        "nist": [
+          "AC-17",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sshd",
+        "key": "passwordauthentication",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-020",
+      "title": "sshd_config is only accessible by root",
+      "severity": "Medium",
+      "description": "Checks /etc/ssh/sshd_config (0600, owner root).",
+      "rationale": "The server configuration should not be readable or changeable by other users.",
+      "remediation": "Run \"chown root:root /etc/ssh/sshd_config\" and \"chmod 0600 /etc/ssh/sshd_config\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/ssh/sshd_config",
+          "/etc/ssh/sshd_config.d/*.conf"
+        ],
+        "maxMode": "0600",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-LNX-SSH-021",
+      "title": "SSH private host keys are protected",
+      "severity": "High",
+      "description": "Checks /etc/ssh/ssh_host_*_key (0600, or 0640 with group ssh_keys; owner root).",
+      "rationale": "Anyone who can read a host private key can impersonate the server.",
+      "remediation": "Run \"chmod 0600 /etc/ssh/ssh_host_*_key\" and \"chown root:root /etc/ssh/ssh_host_*_key\".",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "SC-12",
+          "AC-3"
+        ]
+      },
+      "requiresAdmin": false,
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/ssh/ssh_host_*_key",
+        "maxMode": "0640",
+        "owner": "root",
+        "group": [
+          "root",
+          "ssh_keys",
+          "wheel"
+        ]
+      }
+    }
+  ]
+}

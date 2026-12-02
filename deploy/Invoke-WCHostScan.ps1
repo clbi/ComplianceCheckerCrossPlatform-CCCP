@@ -12,8 +12,10 @@ delivers the JSON (and HTML) result:
   * back to the caller           (-PassThru, as gzip+base64 in JsonGzip; used by "wincompliance.ps1 remote")
 
 It is used in three ways:
-  1. By "wincompliance.ps1 remote", which sends this script and the tool (as -PackageBase64) over WinRM.
-  2. By a scheduled task created with Register-WCScheduledScan.ps1 (GPO, Intune, SCCM or by hand).
+  1. By "wincompliance.ps1 remote", which sends this script and the tool (as -PackageBase64) over WinRM,
+     or streams the tool over SSH and runs this script with -PassThruJson (macOS and Linux).
+  2. By a scheduled task created with Register-WCScheduledScan.ps1 (GPO, Intune, SCCM or by hand), or by the
+     launchd / systemd / cron job created with deploy/register-wincompliance-scan.sh on macOS and Linux.
   3. Interactively, for a one-off scan that is saved to a share.
 
 A status file <COMPUTER>.status.json is written next to the result on every run, also when the scan fails,
@@ -25,7 +27,7 @@ Exit codes: the scan's own exit code (0 = compliant, 1 = findings, 2 = errors), 
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-WCHostScan.ps1 -ToolPath \\srv\WinCompliance$\tool -ResultPath \\srv\WinCompliance$\results -ScanArguments '--profile','baseline'
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     # Folder or .zip with the WinCompliance tool (wincompliance.ps1 at its root). Default: the folder above this script.
     [string]$ToolPath,
@@ -47,11 +49,15 @@ param(
     [string]$Name,
     # Return a result object (with the JSON text) instead of only writing files.
     [switch]$PassThru,
+    # Like -PassThru, but print the result as one line "WINCOMPLIANCE-RESULT:<json>" (used by SSH scans).
+    [switch]$PassThruJson,
     # Keep the temporary folder (for troubleshooting).
     [switch]$KeepFiles
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PassThruJson) { $PassThru = [switch]$true }
+$ScanArguments = @($ScanArguments | Where-Object { $_ })
 # "powershell -File ... -ScanArguments '--profile baseline'" passes one string: split it into options.
 if ($ScanArguments.Count -eq 1 -and $ScanArguments[0] -match '^\s*--?\w' -and $ScanArguments[0] -match '\s') {
     $ScanArguments = @($ScanArguments[0] -split '\s+' | Where-Object { $_ })
@@ -92,6 +98,8 @@ function Find-WCPwsh([string]$Explicit) {
         if ($cmd) { $candidates += $cmd.Source }
         if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe') }
         if ($env:ProgramData) { $candidates += (Join-Path $env:ProgramData 'WinCompliance\pwsh\pwsh.exe') }
+        # macOS and Linux
+        $candidates += '/usr/local/bin/pwsh', '/usr/bin/pwsh', '/opt/microsoft/powershell/7/pwsh', '/usr/local/microsoft/powershell/7/pwsh', '/opt/homebrew/bin/pwsh', '/snap/bin/pwsh'
     }
     $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
     [pscustomobject]@{ Path = $found; Candidates = $candidates }
@@ -250,7 +258,8 @@ if ($ResultPath -or $UploadUrl) {
     }
 }
 
-if ($PassThru) { [pscustomobject]$result }
+if ($PassThruJson) { Write-Output ('WINCOMPLIANCE-RESULT:' + (New-Object PSObject -Property $result | ConvertTo-Json -Compress -Depth 4)) }
+elseif ($PassThru) { [pscustomobject]$result }
 else {
     Write-Output ("WinCompliance {0}: {1}{2}" -f $computer, $result.Status, $(if ($result.Message) { ' - ' + $result.Message } else { '' }))
     foreach ($d in $result.Delivered) { Write-Output "  -> $d" }

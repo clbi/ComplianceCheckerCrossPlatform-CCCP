@@ -3,6 +3,11 @@
   "displayName": "Microsoft Edge",
   "vendor": "Microsoft",
   "description": "Microsoft Edge (Chromium) policy hardening.",
+  "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+  ],
   "detection": {
     "type": "any",
     "tests": [
@@ -19,5 +24,37 @@
   "version": {
     "type": "software",
     "namePattern": "^Microsoft Edge$"
+  },
+  "detectionByOS": {
+    "macOS": {
+      "type": "file",
+      "path": "/Applications/Microsoft Edge.app",
+      "exists": true
+    },
+    "Linux": {
+      "type": "any",
+      "tests": [
+        {
+          "type": "package",
+          "name": "^microsoft-edge-(stable|beta|dev)$",
+          "installed": true
+        },
+        {
+          "type": "file",
+          "path": "/opt/microsoft/msedge/msedge",
+          "exists": true
+        }
+      ]
+    }
+  },
+  "versionByOS": {
+    "macOS": {
+      "type": "software",
+      "namePattern": "^Microsoft Edge$"
+    },
+    "Linux": {
+      "type": "software",
+      "namePattern": "^microsoft-edge-(stable|beta|dev)$"
+    }
   }
 }

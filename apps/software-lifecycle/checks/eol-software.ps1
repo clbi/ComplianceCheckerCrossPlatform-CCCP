@@ -5,7 +5,8 @@
     Title       = 'No end-of-life or known-vulnerable software is installed'
     Severity    = 'High'
     Category    = 'Software lifecycle'
-    Description = 'Matches installed programs against the rules in data/software-lifecycle.json (end-of-life products and minimum secure versions).'
+    OS          = @('Windows', 'macOS', 'Linux')
+    Description = 'Matches installed programs (Windows), applications (macOS) and packages (Linux) against the rules in data/software-lifecycle.json (end-of-life products and minimum secure versions).'
     Rationale   = 'Unsupported software receives no security fixes; outdated versions of common tools have publicly known, often exploited vulnerabilities.'
     Remediation = 'Uninstall end-of-life products or upgrade to a supported version. Keep data/software-lifecycle.json current and add products used in your organisation.'
     References  = @{ Iso27002 = @('8.8', '8.19', '5.9'); CisControls = @('2.2', '7.4'); Nist = @('SA-22', 'SI-2', 'CM-8') }
@@ -15,6 +16,8 @@
         $software = @($Provider.GetInstalledSoftware() | Where-Object { $_ })
         $findings = foreach ($sw in $software) {
             foreach ($r in $rules) {
+                $ruleOs = if ($r.os) { @($r.os) } else { @('Windows', 'macOS') }
+                if ($Context.OSFamily -and $Context.OSFamily -notin $ruleOs) { continue }
                 if ([string]$sw.Name -notmatch [string]$r.namePattern) { continue }
                 if ($r.publisherPattern -and [string]$sw.Publisher -notmatch [string]$r.publisherPattern) { continue }
                 if ($r.minVersion) {

@@ -1,0 +1,116 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Logging and auditing"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-LOG-001",
+      "title": "Security auditing is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the launchd service com.apple.auditd is loaded.",
+      "rationale": "The BSM audit trail records logins, privilege use and administrative changes. Apple deprecated it in macOS 14; use an EDR / Endpoint Security based tool where it is not available.",
+      "remediation": "Run \"sudo launchctl enable system/com.apple.auditd\" and copy /etc/security/audit_control.example to audit_control, or collect the events with an Endpoint Security based tool.",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "com.apple.auditd",
+        "property": "InUse",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-LOG-002",
+      "title": "Security auditing records logins, administrative and file events",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the flags line in /etc/security/audit_control for lo, aa, ad, fd and fm.",
+      "rationale": "These event classes are needed to see who logged in, used admin rights or deleted and changed files.",
+      "remediation": "Set \"flags:-fm,ad,-ex,aa,-fr,lo,-fw\" in /etc/security/audit_control and run \"sudo audit -s\".",
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-2"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/security/audit_control",
+            "pattern": "^\\s*flags:\\s*(\\S*,)?-?lo(,|$)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/security/audit_control",
+            "pattern": "^\\s*flags:\\s*(\\S*,)?-?aa(,|$)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/security/audit_control",
+            "pattern": "^\\s*flags:\\s*(\\S*,)?-?ad(,|$)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/security/audit_control",
+            "pattern": "^\\s*flags:\\s*(\\S*,)?-?fd(,|$)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/security/audit_control",
+            "pattern": "^\\s*flags:\\s*(\\S*,)?-?fm(,|$)",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-MAC-LOG-003",
+      "title": "Install logs are kept for at least a year",
+      "severity": "Low",
+      "description": "Checks ttl in /etc/asl/com.apple.install (>= 365 days, no all_max limit).",
+      "rationale": "Install logs show which software was installed when, which matters in incident investigations.",
+      "remediation": "Set \"ttl=365\" (and remove all_max=) in /etc/asl/com.apple.install.",
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.19"
+        ],
+        "cisControls": [
+          "8.10"
+        ],
+        "nist": [
+          "AU-11"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/asl/com.apple.install",
+        "pattern": "ttl=(36[5-9]|3[7-9][0-9]|[4-9][0-9]{2}|[0-9]{4,})",
+        "expected": true
+      }
+    }
+  ]
+}

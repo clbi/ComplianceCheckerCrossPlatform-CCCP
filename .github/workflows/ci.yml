@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - name: Install Pester and PSScriptAnalyzer
@@ -80,3 +80,65 @@ jobs:
         with:
           name: runner-compliance-report
           path: reports/
+
+  integration-unix:
+    name: Integration (live scan on ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PowerShell 7 (macOS)
+        if: runner.os == 'macOS'
+        run: command -v pwsh || brew install --cask powershell
+      - name: Full scan of the runner as root (all report formats)
+        run: |
+          set +e
+          sudo "$(command -v pwsh)" -NoProfile -File ./wincompliance.ps1 scan --profile iso27002 --format all --output reports --name runner --no-color
+          code=$?
+          echo "Exit code: $code (1 = findings, which is expected on a default runner image)"
+          [ "$code" -le 1 ] || exit "$code"
+      - name: Check the scan result
+        shell: pwsh
+        run: |
+          $r = Get-Content -Raw reports/runner.json | ConvertFrom-Json
+          $family = if ($IsMacOS) { 'macOS' } else { 'Linux' }
+          if ($r.Host.Family -ne $family) { throw "Host family is '$($r.Host.Family)', expected $family" }
+          $auto = @($r.Results | Where-Object Kind -EQ 'Automated')
+          $errors = @($auto | Where-Object Status -EQ 'Error')
+          Write-Host "$($auto.Count) automated checks: $(($auto | Group-Object Status | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', ')"
+          $errors | ForEach-Object { Write-Host "::warning::$($_.Id): $($_.Message)" }
+          $crashed = @($errors | Where-Object Message -Like 'Check failed to run*')
+          if ($crashed.Count) { throw "$($crashed.Count) check(s) crashed: $(($crashed.Id) -join ', ')" }
+          if ($auto.Count -lt 50) { throw "Only $($auto.Count) automated checks ran" }
+      - name: SSH fleet scan of localhost
+        if: runner.os == 'Linux'
+        run: |
+          set +e
+          # Key-based login for the runner account on this throwaway runner only.
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/wc_test
+          cat ~/.ssh/wc_test.pub >> ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          sudo systemctl start ssh || sudo service ssh start
+          pwsh -NoProfile -File ./wincompliance.ps1 remote --transport ssh --computers "$USER@localhost" --ssh-key ~/.ssh/wc_test \
+            --ssh-option StrictHostKeyChecking=accept-new --sudo --profile baseline --output fleet --no-color
+          code=$?
+          echo "Exit code: $code"
+          set -e
+          pwsh -NoProfile -Command '$s = Get-Content -Raw (Get-ChildItem fleet -Recurse -Filter fleet-summary.json | Select-Object -First 1).FullName | ConvertFrom-Json; $h = @($s.Hosts)[0]; "Status: $($h.Status) $($h.Message)"; if ($h.Status -ne "Completed") { exit 3 }'
+      - name: Scheduled self-scan (register, run, unregister)
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          sudo sh deploy/register-wincompliance-scan.sh --tool . --result-path "$RUNNER_TEMP/results" --scan-args "--profile baseline" --run-now
+          ls -l "$RUNNER_TEMP/results"
+          sudo sh -c "ls $RUNNER_TEMP/results/*.json"
+          sudo sh deploy/register-wincompliance-scan.sh --unregister
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runner-compliance-report-${{ matrix.os }}
+          path: |
+            reports/
+            fleet/

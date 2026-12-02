@@ -3,6 +3,11 @@
   "displayName": "Google Chrome",
   "vendor": "Google",
   "description": "Google Chrome policy hardening.",
+  "os": [
+    "Windows",
+    "macOS",
+    "Linux"
+  ],
   "detection": {
     "type": "any",
     "tests": [
@@ -19,5 +24,37 @@
   "version": {
     "type": "software",
     "namePattern": "^Google Chrome$"
+  },
+  "detectionByOS": {
+    "macOS": {
+      "type": "file",
+      "path": "/Applications/Google Chrome.app",
+      "exists": true
+    },
+    "Linux": {
+      "type": "any",
+      "tests": [
+        {
+          "type": "package",
+          "name": "^google-chrome-(stable|beta|unstable)$",
+          "installed": true
+        },
+        {
+          "type": "file",
+          "path": "/opt/google/chrome/chrome",
+          "exists": true
+        }
+      ]
+    }
+  },
+  "versionByOS": {
+    "macOS": {
+      "type": "software",
+      "namePattern": "^Google Chrome$"
+    },
+    "Linux": {
+      "type": "software",
+      "namePattern": "^google-chrome-(stable|beta|unstable)$"
+    }
   }
 }

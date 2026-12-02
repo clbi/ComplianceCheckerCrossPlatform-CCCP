@@ -11,6 +11,11 @@ Det finns två sätt att samla in, och de kan kombineras:
 | **A. Push över WinRM** | Servrar och klienter i nätverket som nås med PowerShell remoting | `wincompliance.ps1 remote` från en administrationsdator |
 | **B. Schemalagd självskanning** | Bärbara datorer, DMZ, andra nät, datorer utan WinRM | Schemalagd uppgift (GPO, Intune, SCCM) som levererar till en filresurs eller Azure Blob; `wincompliance.ps1 merge` bygger rapporten |
 
+Mac- och Linuxdatorer samlas in på motsvarande sätt: push över **SSH** (`remote --transport ssh`) eller
+schemalagd självskanning med **launchd, systemd eller cron** (via Jamf, Intune, Ansible eller för hand). De
+levererar samma filer, så en flottrapport kan innehålla alla tre operativsystemen. Se
+[MAC-LINUX.md](MAC-LINUX.md).
+
 Båda sätten ger samma resultat: en rapport per dator plus en **flottrapport** (`fleet-report.html`) med alla
 datorer, de vanligaste avvikelserna och ISO 27002-kontrollerna sammanställda.
 

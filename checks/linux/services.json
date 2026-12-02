@@ -1,0 +1,703 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Services and software"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-SVC-001",
+      "title": "Telnet server is not installed",
+      "severity": "High",
+      "description": "Checks that no package matching /^(telnetd|telnet-server|inetutils-telnetd|telnetd-ssl)$/ is installed.",
+      "rationale": "Telnet sends passwords and sessions in clear text.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove) and use SSH instead.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(telnetd|telnet-server|inetutils-telnetd|telnetd-ssl)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-002",
+      "title": "rsh/rlogin servers are not installed",
+      "severity": "High",
+      "description": "Checks that no package matching /^(rsh-server|rsh-redone-server|rsh-server-krb5)$/ is installed.",
+      "rationale": "The r-services send credentials in clear text and trust host names.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove) and use SSH instead.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(rsh-server|rsh-redone-server|rsh-server-krb5)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-003",
+      "title": "NIS server is not installed",
+      "severity": "Medium",
+      "description": "Checks that no package matching /^(nis|ypserv)$/ is installed.",
+      "rationale": "NIS distributes password hashes without encryption.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(nis|ypserv)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-004",
+      "title": "TFTP server is not installed",
+      "severity": "Medium",
+      "description": "Checks that no package matching /^(tftpd-hpa|tftp-server|atftpd|tftpd)$/ is installed.",
+      "rationale": "TFTP has no authentication at all.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(tftpd-hpa|tftp-server|atftpd|tftpd)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-005",
+      "title": "inetd/xinetd is not installed",
+      "severity": "Low",
+      "description": "Checks that no package matching /^(xinetd|openbsd-inetd|inetutils-inetd)$/ is installed.",
+      "rationale": "Super-servers start legacy network services that are rarely needed.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(xinetd|openbsd-inetd|inetutils-inetd)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-006",
+      "title": "Telnet client is not installed",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that no package matching /^(telnet|inetutils-telnet)$/ is installed.",
+      "rationale": "The client invites clear-text logins to network devices; use SSH.",
+      "remediation": "Remove the package with the package manager (apt purge / dnf remove) and use SSH instead.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(telnet|inetutils-telnet)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-007",
+      "title": "Avahi (mDNS/DNS-SD) is not in use",
+      "severity": "Low",
+      "platforms": [
+        "Server"
+      ],
+      "description": "Checks that avahi-daemon.service, avahi-daemon.socket are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now avahi-daemon.service avahi-daemon.socket\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "avahi-daemon.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "avahi-daemon.socket",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-008",
+      "title": "CUPS printing service is not in use on servers",
+      "severity": "Low",
+      "platforms": [
+        "Server"
+      ],
+      "description": "Checks that cups.service, cups.socket are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now cups.service cups.socket\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "cups.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "cups.socket",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-009",
+      "title": "DHCP server is not in use",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that isc-dhcp-server.service, dhcpd.service, kea-dhcp4-server.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now isc-dhcp-server.service dhcpd.service kea-dhcp4-server.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "isc-dhcp-server.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "dhcpd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "kea-dhcp4-server.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-010",
+      "title": "DNS server is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that named.service, bind9.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now named.service bind9.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "named.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "bind9.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-011",
+      "title": "FTP server is not in use",
+      "severity": "Medium",
+      "description": "Checks that vsftpd.service, proftpd.service, pure-ftpd.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now vsftpd.service proftpd.service pure-ftpd.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "vsftpd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "proftpd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "pure-ftpd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-012",
+      "title": "SNMP agent is not in use",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that snmpd.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now snmpd.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "snmpd.service",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-013",
+      "title": "Samba file sharing is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that smbd.service, smb.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now smbd.service smb.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "smbd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "smb.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-014",
+      "title": "NFS server is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that nfs-server.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now nfs-server.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "nfs-server.service",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-015",
+      "title": "rpcbind is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that rpcbind.service, rpcbind.socket are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now rpcbind.service rpcbind.socket\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "rpcbind.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "rpcbind.socket",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-016",
+      "title": "HTTP proxy server is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that squid.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now squid.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "squid.service",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-017",
+      "title": "rsync daemon is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that rsync.service, rsyncd.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now rsync.service rsyncd.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "rsync.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "service",
+            "name": "rsyncd.service",
+            "property": "InUse",
+            "expected": false,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-018",
+      "title": "Automounting of removable media (autofs) is not in use",
+      "severity": "Low",
+      "description": "Checks that autofs.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now autofs.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "autofs.service",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-019",
+      "title": "LDAP server is not in use",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that slapd.service are neither enabled nor running.",
+      "rationale": "Every network service that is not needed is attack surface; disable what the system is not meant to provide.",
+      "remediation": "If the service is not required: \"systemctl disable --now slapd.service\" or remove the package. Exclude the check in your profile on systems that provide this service.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "slapd.service",
+        "property": "InUse",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-020",
+      "title": "Mail transfer agent only listens on the loopback interface",
+      "severity": "Medium",
+      "description": "Checks inet_interfaces in /etc/postfix/main.cf (not applicable when Postfix is not installed).",
+      "rationale": "An open mail relay or exposed MTA is a common entry point and spam source.",
+      "remediation": "Set \"inet_interfaces = loopback-only\" in /etc/postfix/main.cf and restart Postfix, unless the system is a mail server.",
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "inet_interfaces",
+        "operator": "in",
+        "expected": [
+          "loopback-only",
+          "localhost",
+          "127.0.0.1",
+          "127.0.0.1, [::1]"
+        ],
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-LNX-SVC-021",
+      "title": "X Window System is not installed on servers",
+      "severity": "Low",
+      "level": "high",
+      "platforms": [
+        "Server"
+      ],
+      "description": "Checks that no X server package is installed on systems without a graphical target.",
+      "rationale": "A graphical stack on a server adds hundreds of packages and attack surface that are never used.",
+      "remediation": "Remove the X server packages (apt purge xserver-xorg* / dnf remove xorg-x11-server-*).",
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(xserver-xorg|xserver-xorg-core|xorg-x11-server-Xorg)$",
+        "installed": false
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "$comment": "Software that is end-of-life or below a minimum secure version, used by the 'software-lifecycle' application module. Each rule: namePattern (regex on the Programs and Features name), optional publisherPattern, and either eol=true (any version is unsupported) or minVersion (versions below are vulnerable/unsupported), or maxVersionExclusive with eol=true for a range. Keep this list current - review it at least quarterly.",
+  "$comment": "Software that is end-of-life or below a minimum secure version, used by the 'software-lifecycle' application module. Each rule: os (optional, default Windows and macOS: Linux packages are only matched by rules that list Linux, because distributions backport fixes without changing the upstream version), namePattern (regex on the Programs and Features name, macOS application name or Linux package name), optional publisherPattern, and either eol=true (any version is unsupported) or minVersion (versions below are vulnerable/unsupported), or maxVersionExclusive with eol=true for a range. Keep this list current - review it at least quarterly.",
   "rules": [
     { "name": "Adobe Flash Player", "namePattern": "Adobe Flash Player", "eol": true, "severity": "Critical", "reason": "End of life since 2020-12-31; no security updates." },
     { "name": "Microsoft Silverlight", "namePattern": "Microsoft Silverlight", "eol": true, "severity": "High", "reason": "End of support 2021-10-12." },
@@ -23,6 +23,11 @@
     { "name": "VLC media player < 3.0.21", "namePattern": "^VLC media player", "minVersion": "3.0.21", "severity": "Medium", "reason": "Memory corruption fixes up to 3.0.21." },
     { "name": "OpenSSL 1.x", "namePattern": "^OpenSSL.*\\b1\\.[01]\\.", "eol": true, "severity": "High", "reason": "OpenSSL 1.1.1 end of life 2023-09-11." },
     { "name": "TeamViewer < 15", "namePattern": "^TeamViewer", "minVersion": "15.0", "severity": "Medium", "reason": "Versions before 15 are out of support." },
-    { "name": "Node.js < 20", "namePattern": "^Node\\.js", "minVersion": "20.0", "severity": "Medium", "reason": "Node.js 18 and older are end of life." }
+    { "name": "Node.js < 20", "namePattern": "^Node\\.js", "minVersion": "20.0", "severity": "Medium", "reason": "Node.js 18 and older are end of life." },
+    { "name": "Python 2 (Linux package)", "os": ["Linux"], "namePattern": "^python2(\\.\\d+)?(-minimal)?$", "eol": true, "severity": "High", "reason": "Python 2 end of life 2020-01-01." },
+    { "name": "PHP 5 / 7.0-7.3 (Linux package)", "os": ["Linux"], "namePattern": "^php(5|7\\.[0-3])(-|$)", "eol": true, "severity": "High", "reason": "No security support from PHP or the supported distributions." },
+    { "name": "MySQL 5.x server (Linux package)", "os": ["Linux"], "namePattern": "^mysql-(community-)?server-5\\.", "eol": true, "severity": "High", "reason": "MySQL 5.7 end of life 2023-10-31." },
+    { "name": "PostgreSQL 12 or older (Linux package)", "os": ["Linux"], "namePattern": "^postgresql-(9\\.\\d|1[0-2])$", "eol": true, "severity": "Medium", "reason": "PostgreSQL 12 end of life 2024-11-21." },
+    { "name": "Node.js < 20 (Linux package)", "os": ["Linux"], "namePattern": "^nodejs$", "minVersion": "20.0", "severity": "Medium", "reason": "Node.js 18 and older are end of life." }
   ]
 }

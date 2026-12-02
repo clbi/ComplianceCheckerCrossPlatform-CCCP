@@ -60,7 +60,7 @@ function Test-WCRequiresElevation {
     <# True when a test (or any nested test) needs an elevated session on Windows. #>
     param([System.Collections.IDictionary]$Test)
     if (-not $Test) { return $false }
-    if ($Test.type -in 'secpol', 'privilege', 'auditpol') { return $true }
+    if ($Test.type -in 'secpol', 'privilege', 'auditpol', 'sshd') { return $true }
     foreach ($t in @($Test.tests)) { if ($t -and (Test-WCRequiresElevation $t)) { return $true } }
     if ($Test.test -and (Test-WCRequiresElevation $Test.test)) { return $true }
     return $false
