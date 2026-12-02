@@ -39,3 +39,35 @@ Describe 'Live Windows scan' -Tag 'Integration' -Skip:$skip {
         $files.Count | Should -Be 4
     }
 }
+
+Describe 'Host scan script under Windows PowerShell 5.1' -Tag 'Integration' -Skip:$skip {
+    It 'runs a live scan from Windows PowerShell 5.1 and delivers to a folder' {
+        $hostScript = Join-Path $PSScriptRoot '..' 'deploy' 'Invoke-WCHostScan.ps1'
+        $tool = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+        $res = Join-Path $TestDrive 'ps51'
+        $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hostScript -ToolPath $tool -ResultPath $res -Name 'ps51' -ScanArguments '--profile baseline' 2>&1
+        Write-Host ($out -join "`n")
+        $LASTEXITCODE | Should -BeIn 0, 1
+        Test-Path (Join-Path $res 'ps51.json') | Should -BeTrue
+        (Get-Content (Join-Path $res 'ps51.status.json') -Raw | ConvertFrom-Json).HostStatus.Status | Should -Be 'Completed'
+    }
+}
+
+Describe 'Remote scan over WinRM (localhost)' -Tag 'Integration' -Skip:$skip {
+    BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+        # GitHub's Windows runners are elevated; make sure the default (Windows PowerShell) endpoint exists.
+        # Enable-PSRemoting also allows local administrator accounts to connect elevated (workgroup runner).
+        & powershell.exe -NoProfile -Command 'Enable-PSRemoting -Force -SkipNetworkProfileCheck' | Out-Null
+        $script:fleet = Invoke-WCRemoteScan -ComputerName localhost -ProfileName baseline -OutputDirectory (Join-Path $TestDrive 'remote') -ThrottleLimit 2 -HostTimeoutSeconds 900
+        $fleet.Hosts | Format-List Name, Status, Message, WeightedScore | Out-String -Width 250 | Write-Host
+    }
+    It 'scans localhost through the Windows PowerShell 5.1 endpoint' {
+        ($fleet.Hosts | Where-Object Name -EQ 'localhost').Status | Should -Be 'Completed'
+        ($fleet.Hosts | Where-Object Name -EQ 'localhost').Elevated | Should -BeTrue
+    }
+    It 'writes the host report and the fleet report' {
+        Test-Path (Join-Path $fleet.OutputDirectory 'hosts/localhost.html') | Should -BeTrue
+        Test-Path (Join-Path $fleet.OutputDirectory 'fleet-report.html') | Should -BeTrue
+    }
+}
