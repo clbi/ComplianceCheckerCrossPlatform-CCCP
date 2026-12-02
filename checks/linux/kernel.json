@@ -1,0 +1,383 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Platform security"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-KRN-001",
+      "title": "Address space layout randomisation (ASLR) is fully enabled",
+      "severity": "High",
+      "description": "Checks kernel.randomize_va_space = 2.",
+      "rationale": "ASLR makes memory corruption exploits much harder to write reliably.",
+      "remediation": "Set \"kernel.randomize_va_space = 2\" in /etc/sysctl.d/60-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-16"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.randomize_va_space",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-002",
+      "title": "ptrace is restricted (Yama)",
+      "severity": "Medium",
+      "description": "Checks kernel.yama.ptrace_scope >= 1.",
+      "rationale": "Unrestricted ptrace lets any process of a user read the memory (passwords, keys) of the user's other processes.",
+      "remediation": "Set \"kernel.yama.ptrace_scope = 1\" (or 2) in /etc/sysctl.d/60-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.2"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.yama.ptrace_scope",
+        "operator": "ge",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-003",
+      "title": "Core dumps of set-uid programs are disabled",
+      "severity": "Medium",
+      "description": "Checks fs.suid_dumpable = 0.",
+      "rationale": "Core dumps of privileged programs can contain password hashes and keys readable by users.",
+      "remediation": "Set \"fs.suid_dumpable = 0\" in /etc/sysctl.d/60-hardening.conf and \"* hard core 0\" in /etc/security/limits.d/60-coredump.conf.",
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "fs.suid_dumpable",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-004",
+      "title": "Core dumps are restricted for all users",
+      "severity": "Low",
+      "description": "Checks for \"* hard core 0\" in /etc/security/limits.conf or limits.d.",
+      "rationale": "Core dumps can leak sensitive memory contents to disk.",
+      "remediation": "Add \"* hard core 0\" to /etc/security/limits.d/60-coredump.conf. With systemd-coredump also set Storage=none in /etc/systemd/coredump.conf.",
+      "references": {
+        "iso27002": [
+          "8.12"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/security/limits.conf",
+          "/etc/security/limits.d/*.conf"
+        ],
+        "pattern": "^\\s*\\*\\s+hard\\s+core\\s+0\\b",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-005",
+      "title": "Kernel log access is restricted (dmesg_restrict)",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks kernel.dmesg_restrict = 1.",
+      "rationale": "The kernel log reveals addresses and hardware details useful for exploitation.",
+      "remediation": "Set \"kernel.dmesg_restrict = 1\" in /etc/sysctl.d/60-hardening.conf.",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.dmesg_restrict",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-006",
+      "title": "Kernel pointers are hidden (kptr_restrict)",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks kernel.kptr_restrict >= 1.",
+      "rationale": "Exposed kernel addresses defeat kernel ASLR.",
+      "remediation": "Set \"kernel.kptr_restrict = 2\" in /etc/sysctl.d/60-hardening.conf.",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SI-16"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.kptr_restrict",
+        "operator": "ge",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-007",
+      "title": "Hard and symbolic link protection is enabled",
+      "severity": "Medium",
+      "description": "Checks fs.protected_hardlinks = 1 and fs.protected_symlinks = 1.",
+      "rationale": "Prevents classic /tmp link attacks against privileged programs.",
+      "remediation": "Set \"fs.protected_hardlinks = 1\" and \"fs.protected_symlinks = 1\" in /etc/sysctl.d/60-hardening.conf.",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "fs.protected_hardlinks",
+            "operator": "eq",
+            "expected": 1
+          },
+          {
+            "type": "sysctl",
+            "name": "fs.protected_symlinks",
+            "operator": "eq",
+            "expected": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-008",
+      "title": "Unprivileged eBPF is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks kernel.unprivileged_bpf_disabled >= 1.",
+      "rationale": "Unprivileged BPF has been a recurring source of local privilege escalation bugs.",
+      "remediation": "Set \"kernel.unprivileged_bpf_disabled = 1\" in /etc/sysctl.d/60-hardening.conf.",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.2"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.unprivileged_bpf_disabled",
+        "operator": "ge",
+        "expected": 1,
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-009",
+      "title": "Magic SysRq key is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks kernel.sysrq = 0.",
+      "rationale": "SysRq lets anyone at the console reboot the system or kill processes without logging in.",
+      "remediation": "Set \"kernel.sysrq = 0\" in /etc/sysctl.d/60-hardening.conf.",
+      "references": {
+        "iso27002": [
+          "7.8",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "kernel.sysrq",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-010",
+      "title": "Boot loader configuration is only readable by root",
+      "severity": "Medium",
+      "description": "Checks owner and permissions of grub.cfg (0600 or stricter, owner root).",
+      "rationale": "grub.cfg can contain the boot loader password hash and boot parameters.",
+      "remediation": "Run \"chown root:root <grub.cfg>\" and \"chmod 0600 <grub.cfg>\" (/boot/grub/grub.cfg or /boot/grub2/grub.cfg).",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/boot/grub/grub.cfg",
+          "/boot/grub2/grub.cfg"
+        ],
+        "maxMode": "0600",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-011",
+      "title": "A boot loader password is set",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that GRUB defines a superuser with a password.",
+      "rationale": "Without a boot loader password anyone at the console can edit boot parameters and get a root shell.",
+      "remediation": "Generate a hash with \"grub-mkpasswd-pbkdf2\", add \"set superusers\" and \"password_pbkdf2\" to /etc/grub.d/40_custom (or run grub2-setpassword) and regenerate grub.cfg.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "7.8"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/boot/grub/grub.cfg",
+          "/boot/grub2/grub.cfg",
+          "/boot/grub2/user.cfg"
+        ],
+        "pattern": "^\\s*(set\\s+superusers|password_pbkdf2|GRUB2_PASSWORD=)",
+        "expected": true,
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-012",
+      "title": "UEFI Secure Boot is enabled",
+      "severity": "Medium",
+      "platforms": [
+        "Client"
+      ],
+      "description": "Checks \"mokutil --sb-state\".",
+      "rationale": "Secure Boot only lets signed boot loaders and kernels start, which stops boot kits.",
+      "remediation": "Enable Secure Boot in the UEFI firmware settings (signed shim/kernel from the distribution are required).",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SI-7"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "mokutil",
+        "arguments": [
+          "--sb-state"
+        ],
+        "operator": "match",
+        "expected": "SecureBoot enabled",
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-LNX-KRN-013",
+      "title": "Kernel boot parameters do not disable security features",
+      "severity": "High",
+      "description": "Checks /proc/cmdline for selinux=0, enforcing=0, apparmor=0, audit=0, nokaslr or mitigations=off.",
+      "rationale": "These parameters silently switch off mandatory access control, auditing or CPU vulnerability mitigations.",
+      "remediation": "Remove the parameters from GRUB_CMDLINE_LINUX in /etc/default/grub and regenerate grub.cfg.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1",
+          "10.5"
+        ],
+        "nist": [
+          "CM-6",
+          "SI-16"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/proc/cmdline",
+        "pattern": "(^|\\s)(selinux=0|enforcing=0|apparmor=0|audit=0|nokaslr|mitigations=off|pti=off)(\\s|$)",
+        "expected": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Google Chrome",
+    "os": [
+      "macOS",
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-CHR-101",
+      "title": "Chrome: Safe Browsing is enforced",
+      "severity": "High",
+      "description": "Checks the managed policy SafeBrowsingProtectionLevel (1 = standard, 2 = enhanced) (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Safe Browsing blocks phishing and malware sites and downloads; policy enforcement prevents users turning it off.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with SafeBrowsingProtectionLevel = 1. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"SafeBrowsingProtectionLevel\": 1}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3",
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "SafeBrowsingProtectionLevel",
+        "operator": "in",
+        "expected": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "WC-CHR-102",
+      "title": "Chrome: users cannot proceed past Safe Browsing warnings",
+      "severity": "Medium",
+      "description": "Checks the managed policy DisableSafeBrowsingProceedAnyway (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents users from clicking through malware/phishing warnings.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with DisableSafeBrowsingProceedAnyway = true. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"DisableSafeBrowsingProceedAnyway\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "DisableSafeBrowsingProceedAnyway",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-CHR-103",
+      "title": "Chrome: users cannot proceed past TLS certificate errors",
+      "severity": "High",
+      "description": "Checks the managed policy SSLErrorOverrideAllowed (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Clicking through certificate errors defeats TLS.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with SSLErrorOverrideAllowed = false. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"SSLErrorOverrideAllowed\": false}."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.23"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "SSLErrorOverrideAllowed",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-CHR-104",
+      "title": "Chrome: dangerous downloads are blocked",
+      "severity": "Medium",
+      "description": "Checks the managed policy DownloadRestrictions (1 = block dangerous) (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents downloading files flagged as dangerous.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with DownloadRestrictions = 1. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"DownloadRestrictions\": 1}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "DownloadRestrictions",
+        "operator": "in",
+        "expected": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-CHR-106",
+      "title": "Chrome: extension installation is controlled by an allow list",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy that ExtensionInstallBlocklist blocks all (\"*\") (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Malicious extensions can read all browser data.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with ExtensionInstallBlocklist = [\"*\"]. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"ExtensionInstallBlocklist\": [\"*\"]}."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "ExtensionInstallBlocklist",
+        "operator": "contains",
+        "expected": "*"
+      }
+    },
+    {
+      "id": "WC-CHR-107",
+      "title": "Chrome: site isolation is not disabled",
+      "severity": "Medium",
+      "description": "Checks the managed policy SitePerProcess is not turned off (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Site isolation limits the impact of renderer exploits.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with SitePerProcess = true. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"SitePerProcess\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "SitePerProcess",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-CHR-108",
+      "title": "Chrome: remote access host firewall traversal is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy RemoteAccessHostFirewallTraversal (Chrome Remote Desktop) (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents unmanaged remote access that bypasses the corporate firewall.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with RemoteAccessHostFirewallTraversal = false. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"RemoteAccessHostFirewallTraversal\": false}."
+      },
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "RemoteAccessHostFirewallTraversal",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-CHR-109",
+      "title": "Chrome: built-in password manager is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy PasswordManagerEnabled (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Browser-stored passwords are a prime target for info-stealer malware; use the organisation's password manager.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.google.Chrome with PasswordManagerEnabled = false. Linux: /etc/opt/chrome/policies/managed/wincompliance.json: {\"PasswordManagerEnabled\": false}."
+      },
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "chrome",
+        "name": "PasswordManagerEnabled",
+        "operator": "eq",
+        "expected": 0
+      }
+    }
+  ]
+}

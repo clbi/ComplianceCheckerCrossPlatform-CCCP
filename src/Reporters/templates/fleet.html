@@ -106,6 +106,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:32px}
     <div class="chips" id="hostChips"></div>
     <div class="filters">
       <input type="search" id="hq" placeholder="Search computer, OS, domain, message, applications…">
+      <select id="hFamily"><option value="">All operating systems</option></select>
       <select id="hPlatform"><option value="">All platforms</option></select>
       <select id="hCompliance"><option value="">Compliant and non-compliant</option><option value="nok">Non-compliant</option><option value="ok">Compliant</option></select>
       <button class="btn" id="hcsv">Export CSV</button>
@@ -159,7 +160,7 @@ const HSTATUS = ["Completed","Unreachable","NoPwsh","Timeout","Failed","Stale","
 const HLABEL = {Completed:"Scanned",Unreachable:"Unreachable",NoPwsh:"No PowerShell 7",Timeout:"Timeout",Failed:"Failed",Stale:"Stale result",Missing:"Missing"};
 const hosts = arr(DATA.Hosts), checks = arr(DATA.Checks), controls = arr(DATA.Controls);
 const S = DATA.Summary;
-const state = { hstatus:new Set(), hq:"", platform:"", compliance:"", hsort:{k:"WeightedScore",dir:1}, sev:new Set(), cq:"", scope:"fail", csort:{k:"Fail",dir:-1}, ksort:{k:"Id",dir:1}, open:new Set() };
+const state = { hstatus:new Set(), hq:"", platform:"", family:"", compliance:"", hsort:{k:"WeightedScore",dir:1}, sev:new Set(), cq:"", scope:"fail", csort:{k:"Fail",dir:-1}, ksort:{k:"Id",dir:1}, open:new Set() };
 const ctlKey = id => String(id).split(".").map(n => n.padStart(3,"0")).join(".");
 const fmtDate = v => v ? new Date(v).toLocaleString() : "";
 const scoreColor = v => v == null ? "var(--na)" : v >= 90 ? "var(--pass)" : v >= 70 ? "var(--skip)" : "var(--fail)";
@@ -200,6 +201,9 @@ function showTab(t){ $$(".tab").forEach(b => b.classList.toggle("on", b.dataset.
 $$(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
 // ---------- hosts ----------
+const families = [...new Set(hosts.map(h => h.Family).filter(Boolean))].sort();
+$("#hFamily").insertAdjacentHTML("beforeend", families.map(p => `<option>${esc(p)}</option>`).join(""));
+if (families.length < 2) $("#hFamily").style.display = "none";
 const platforms = [...new Set(hosts.map(h => h.Platform).filter(Boolean))].sort();
 $("#hPlatform").insertAdjacentHTML("beforeend", platforms.map(p => `<option>${esc(p)}</option>`).join(""));
 function hostChips(){
@@ -210,6 +214,7 @@ function filteredHosts(){
   const q = state.hq.toLowerCase();
   return hosts.filter(h => (!state.hstatus.size || state.hstatus.has(h.Status))
     && (!state.platform || h.Platform === state.platform)
+    && (!state.family || h.Family === state.family)
     && (!state.compliance || (state.compliance === "ok" ? h.Compliant === true : h.Compliant === false))
     && (!q || [h.Name,h.ComputerName,h.OS,h.Domain,h.Message,h.Apps,h.Status].join(" ").toLowerCase().includes(q)));
 }
@@ -226,12 +231,13 @@ function renderHosts(){
       <td><span class="badge h-${esc(h.Status)}">${esc(HLABEL[h.Status]||h.Status)}</span></td><td>${res}</td>
       <td class="num score" style="color:${scoreColor(h.WeightedScore)}">${h.WeightedScore==null?"":h.WeightedScore+"%"}</td>
       <td class="num v-Critical">${n(h.Critical)||""}</td><td class="num v-High">${n(h.High)||""}</td><td class="num v-Medium">${n(h.Medium)||""}</td><td class="num v-Low">${n(h.Low)||""}</td><td class="num">${n(h.Error)||""}</td>
-      <td>${esc(h.OS||"")}${h.Build?`<div class="muted">build ${esc(h.Build)}</div>`:""}</td><td>${esc(h.Platform||"")}</td><td>${esc(fmtDate(h.ScanTime))}${h.Elevated===false?`<div class="v-Medium">not elevated</div>`:""}</td>
+      <td>${esc(h.OS||"")}${h.Build?`<div class="muted">${h.Family==="Linux"?"kernel":"build"} ${esc(h.Build)}</div>`:""}</td><td>${esc(h.Platform||"")}</td><td>${esc(fmtDate(h.ScanTime))}${h.Elevated===false?`<div class="v-Medium">not elevated</div>`:""}</td>
       <td class="muted" style="max-width:380px;word-break:break-word">${esc(h.Message||"")}</td></tr>`; }).join("") || `<tr><td colspan="13">No computers match the filters.</td></tr>`;
   $$("#hostTable tbody tr.click").forEach(tr => tr.onclick = () => window.open(tr.dataset.r, "_blank"));
 }
 $("#hq").oninput = e => { state.hq = e.target.value; renderHosts(); };
 $("#hPlatform").onchange = e => { state.platform = e.target.value; renderHosts(); };
+$("#hFamily").onchange = e => { state.family = e.target.value; renderHosts(); };
 $("#hCompliance").onchange = e => { state.compliance = e.target.value; renderHosts(); };
 $$("#hostTable th").forEach(th => th.onclick = () => { const k = th.dataset.k; state.hsort = {k, dir: state.hsort.k === k ? -state.hsort.dir : (["Name","OS","Platform","Status","Message","WeightedScore","ScanTime"].includes(k) ? 1 : -1)}; renderHosts(); });
 
@@ -282,7 +288,7 @@ function csv(rows, cols, name){
   const text = [cols.map(q).join(",")].concat(rows.map(r => cols.map(c => q(Array.isArray(r[c]) ? r[c].join(" ") : r[c])).join(","))).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], {type:"text/csv"})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-$("#hcsv").onclick = () => csv(filteredHosts(), ["Name","Status","Compliant","WeightedScore","Score","Critical","High","Medium","Low","Error","Skipped","OS","Build","Platform","Domain","Profile","Elevated","ScanTime","Apps","Message"], "wincompliance-fleet-hosts.csv");
+$("#hcsv").onclick = () => csv(filteredHosts(), ["Name","Status","Compliant","WeightedScore","Score","Critical","High","Medium","Low","Error","Skipped","OS","Family","Build","Platform","Domain","Profile","Elevated","ScanTime","Apps","Message"], "wincompliance-fleet-hosts.csv");
 $("#ccsv").onclick = () => csv(filteredChecks(), ["Id","Severity","Title","Category","App","Iso27002","Fail","Pass","Error","Skipped","NotApplicable","FailedHosts","Remediation"], "wincompliance-fleet-checks.csv");
 
 // ---------- theme ----------

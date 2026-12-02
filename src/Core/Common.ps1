@@ -120,6 +120,7 @@ function Format-WCExpected {
         'notempty' { return '(any value)' }
         'exists' { return '(present)' }
         'notexists' { return '(absent)' }
+        'modemax' { return "mode $e or stricter" }
         default { return "$Operator $e" }
     }
 }

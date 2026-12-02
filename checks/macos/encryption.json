@@ -1,0 +1,41 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Cryptography"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-CRY-001",
+      "title": "FileVault disk encryption is on",
+      "severity": "High",
+      "description": "Checks \"fdesetup status\".",
+      "rationale": "FileVault protects all data on a lost or stolen Mac.",
+      "remediation": "System Settings > Privacy & Security > FileVault: Turn On, and escrow the recovery key in MDM (FileVault configuration profile).",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "7.9",
+          "7.10",
+          "8.1"
+        ],
+        "cisControls": [
+          "3.6",
+          "3.11"
+        ],
+        "nist": [
+          "SC-28",
+          "MP-5"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "fdesetup",
+        "arguments": [
+          "status"
+        ],
+        "operator": "match",
+        "expected": "FileVault is On"
+      }
+    }
+  ]
+}

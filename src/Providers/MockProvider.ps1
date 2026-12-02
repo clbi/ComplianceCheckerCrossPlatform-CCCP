@@ -20,6 +20,17 @@
 #   "smbServer": { ... }, "shares": [ ... ], "eventLogs": { "Security": { "MaximumSizeInBytes": 201326592 } },
 #   "hotfixes": [ { "HotFixId": "KB...", "InstalledOn": "2026-11-12" } ],
 #   "files": { "C:\\path\\file.exe": { "Version": "1.2.3" } }
+#
+#   macOS / Linux sections ("os": { "Family": "Linux" | "macOS", ... }):
+#   "files": { "/etc/shadow": { "Mode": "0640", "Owner": "root", "Group": "shadow" } },
+#   "fileContent": { "/etc/login.defs": "PASS_MAX_DAYS 365\nPASS_MIN_DAYS 1" },   (string or list of lines)
+#   "directories": { "/etc/sudoers.d": ["README"] },
+#   "commands": { "fdesetup status": "FileVault is On." | { "exitCode": 1, "output": [...] } },
+#   "sysctl": { "kernel.randomize_va_space": "2" }, "sshd": { "permitrootlogin": "no" } (null = not installed),
+#   "mounts": [ { "Target": "/tmp", "FsType": "tmpfs", "Options": ["rw","nosuid"] } ],
+#   "kernelModules": { "cramfs": { "Loaded": false, "Available": true, "InstallDisabled": true } },
+#   "preferences": { "com.apple.screensaver": { "idleTime": 600 } },
+#   "policies": { "chrome": { "SafeBrowsingProtectionLevel": 1 } }
 # }
 
 function New-WCMockProvider {
@@ -90,7 +101,17 @@ function New-WCMockProvider {
             }
             return @($a | ForEach-Object { [ordered]@{ Subcategory = $_.subcategory; Guid = $_.guid; Setting = [int]$_.setting } })
         }
-        GetService           = { param([string]$Name) $s = Get-WCValue $this.Data.services $Name; if ($s) { $o = [ordered]@{ Name = $Name } + $s; $o } else { $null } }
+        GetService           = {
+            param([string]$Name)
+            $s = Get-WCValue $this.Data.services $Name
+            if (-not $s) { return $null }
+            $o = [ordered]@{ Name = $Name } + $s
+            # Unix service records also carry Enabled / Active / InUse; derive them when the fixture leaves them out.
+            if (-not $o.Contains('Enabled')) { $o.Enabled = [string]$o.StartType -in 'Enabled', 'Automatic', 'Static', 'Indirect' }
+            if (-not $o.Contains('Active')) { $o.Active = [string]$o.Status -eq 'Running' }
+            if (-not $o.Contains('InUse')) { $o.InUse = ($o.Enabled -and [string]$o.StartType -ne 'Static') -or $o.Active }
+            $o
+        }
         GetOptionalFeature   = { param([string]$Name) $s = Get-WCValue $this.Data.features $Name; if ($s) { [ordered]@{ Name = $Name; State = [string]$s } } else { $null } }
         GetFirewallProfile   = { param([string]$Name) Get-WCValue $this.Data.firewall $Name }
         GetDefenderStatus    = { $this.Data.defenderStatus }
@@ -111,7 +132,64 @@ function New-WCMockProvider {
         GetSmbShares         = { @($this.Data.shares) }
         GetEventLog          = { param([string]$Name) Get-WCValue $this.Data.eventLogs $Name }
         GetHotFixes          = { @($this.Data.hotfixes) }
-        GetFileInfo          = { param([string]$Path) Get-WCValue $this.Data.files $Path }
+        GetFileInfo          = {
+            param([string]$Path)
+            $f = Get-WCValue $this.Data.files $Path
+            if ($f) { $o = [ordered]@{ Path = $Path; Exists = $true; Type = 'File' }; foreach ($k in $f.Keys) { $o[$k] = $f[$k] }; return $o }
+            if ($null -ne (Get-WCValue $this.Data.fileContent $Path)) { return [ordered]@{ Path = $Path; Exists = $true; Type = 'File'; Mode = '0644'; Owner = 'root'; Group = 'root' } }
+            if ($null -ne (Get-WCValue $this.Data.directories $Path)) { return [ordered]@{ Path = $Path; Exists = $true; Type = 'Directory'; Mode = '0755'; Owner = 'root'; Group = 'root' } }
+            return $null
+        }
+        GetFileContent       = {
+            param([string]$Path)
+            $c = Get-WCValue $this.Data.fileContent $Path
+            if ($null -eq $c) { return $null }
+            if ($c -is [string]) { return , @($c -split "`r?`n") }
+            return , @($c)
+        }
+        GetDirectoryEntries  = {
+            param([string]$Path)
+            $dir = $Path.TrimEnd('/')
+            $names = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+            foreach ($n in @(Get-WCValue $this.Data.directories $dir)) { if ($n) { $null = $names.Add([string]$n) } }
+            foreach ($section in $this.Data.files, $this.Data.fileContent) {
+                if (-not $section) { continue }
+                foreach ($k in $section.Keys) { if ($k.StartsWith("$dir/") -and $k.Substring($dir.Length + 1) -notmatch '/') { $null = $names.Add($k.Substring($dir.Length + 1)) } }
+            }
+            return @($names)
+        }
+        RunCommand           = {
+            param([string]$Command, [string[]]$Arguments)
+            $key = (@($Command) + @($Arguments) | Where-Object { $_ -ne $null }) -join ' '
+            $c = Get-WCValue $this.Data.commands $key
+            if ($null -eq $c) { return $null }
+            if ($c -is [System.Collections.IDictionary]) {
+                $out = Get-WCValue $c 'output'
+                $lines = if ($out -is [string]) { @($out -split "`r?`n") } else { @($out) }
+                return [pscustomobject]@{ ExitCode = [int](Get-WCValue $c 'exitCode'); Output = @($lines | Where-Object { $_ -ne '' }); Error = [string](Get-WCValue $c 'error') }
+            }
+            $lines = if ($c -is [string]) { @($c -split "`r?`n") } else { @($c) }
+            return [pscustomobject]@{ ExitCode = 0; Output = @($lines | Where-Object { $_ -ne '' }); Error = '' }
+        }
+        GetSysctl            = { param([string]$Name) $v = Get-WCValue $this.Data.sysctl $Name; if ($null -eq $v) { $null } else { [string]$v } }
+        GetSshdConfig        = { if ($this.Data.Contains('sshd') -and $this.Data.sshd) { $this.Data.sshd } else { $null } }
+        GetMounts            = { , @($this.Data.mounts | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Device = $_.Device; Target = $_.Target; FsType = $_.FsType; Options = @($_.Options) } }) }
+        GetKernelModule      = {
+            param([string]$Name)
+            $m = Get-WCValue $this.Data.kernelModules $Name
+            $o = [ordered]@{ Name = $Name; Loaded = $false; Available = $false; BuiltIn = $false; Blacklisted = $false; InstallCommand = $null; InstallDisabled = $false }
+            if ($m) { $o.Available = $true; foreach ($k in $m.Keys) { $o[$k] = $m[$k] } }
+            $o
+        }
+        GetPreference        = {
+            param([string]$Domain, [string]$Key)
+            $d = Get-WCValue $this.Data.preferences $Domain
+            if ($null -eq $d) { return $null }
+            $v = Get-WCValue $d $Key
+            if ($null -eq $v -and $Key.Contains('.')) { $v = $d; foreach ($seg in $Key.Split('.')) { $v = Get-WCValue $v $seg } }
+            return , $v
+        }
+        GetManagedPolicies   = { param([string]$Product) Get-WCValue $this.Data.policies $Product }
 
         SetRegistryValue     = {
             param([string]$Path, [string]$Name, $Value, [string]$Type)

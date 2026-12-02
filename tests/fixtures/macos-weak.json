@@ -1,0 +1,181 @@
+{
+  "$comment": "A weak, unmanaged macOS 13 laptop: many macOS and browser checks fail. No check should end in Error.",
+  "os": {
+    "Family": "macOS",
+    "ComputerName": "mac-weak",
+    "Caption": "macOS 13.6",
+    "Version": "13.6",
+    "Build": "22G120",
+    "Kernel": "22.6.0",
+    "Architecture": "x86_64",
+    "IsServer": false,
+    "PartOfDomain": false,
+    "InstallationType": "Client"
+  },
+  "isElevated": true,
+  "preferences": {
+    "com.apple.loginwindow": {
+      "GuestEnabled": true,
+      "autoLoginUser": "anna",
+      "RetriesUntilHint": 3,
+      "SHOWFULLNAME": false
+    },
+    "com.apple.screensaver": {
+      "idleTime": 0,
+      "askForPassword": false,
+      "askForPasswordDelay": 300
+    },
+    "com.apple.SoftwareUpdate": {
+      "AutomaticCheckEnabled": false,
+      "AutomaticDownload": false,
+      "CriticalUpdateInstall": false,
+      "RecommendedUpdates": [
+        {
+          "Identifier": "MSU_UPDATE_22G830_patch_13.7.1",
+          "Display Name": "macOS Ventura 13.7.1"
+        }
+      ],
+      "LastFullSuccessfulDate": "2026-03-01T08:00:00Z"
+    },
+    "com.apple.AssetCache": {
+      "Activated": true
+    },
+    "/Library/Preferences/SystemConfiguration/com.apple.nat.plist": {
+      "NAT": {
+        "Enabled": 1
+      }
+    },
+    "/Library/Preferences/SystemConfiguration/com.apple.smb.server.plist": {
+      "AllowGuestAccess": true
+    },
+    "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist": {
+      "AutoSubmit": true
+    },
+    "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist": {
+      "CFBundleShortVersionString": "2173"
+    }
+  },
+  "files": {
+    "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "wheel",
+      "LastWriteTime": "2026-01-10T10:00:00Z"
+    },
+    "/Users/anna": {
+      "Mode": "0755",
+      "Owner": "anna",
+      "Group": "staff",
+      "Type": "Directory"
+    },
+    "/Applications/Google Chrome.app": {
+      "Mode": "0777",
+      "Owner": "anna",
+      "Group": "admin",
+      "Type": "Directory"
+    },
+    "/Applications/Firefox.app": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "admin",
+      "Type": "Directory"
+    },
+    "/Applications/Microsoft Edge.app": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "admin",
+      "Type": "Directory"
+    }
+  },
+  "directories": {
+    "/Users": [
+      "anna"
+    ],
+    "/Applications": [
+      "Google Chrome.app",
+      "Firefox.app",
+      "Microsoft Edge.app"
+    ]
+  },
+  "fileContent": {
+    "/etc/sudoers": "Defaults timestamp_timeout=-1\nroot ALL = (ALL) ALL\n%admin ALL = (ALL) NOPASSWD: ALL",
+    "/etc/security/audit_control": "dir:/var/audit\nflags:lo,aa\nminfree:5",
+    "/etc/asl/com.apple.install": "* file /var/log/install.log mode=0640 format=bsd rotate=utc compress file_max=50M ttl=30"
+  },
+  "services": {
+    "com.apple.auditd": {
+      "Status": "Stopped",
+      "StartType": "Disabled"
+    },
+    "com.apple.screensharing": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "com.apple.smbd": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "com.openssh.sshd": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    }
+  },
+  "sshd": {
+    "permitrootlogin": "yes",
+    "permitemptypasswords": "yes",
+    "ciphers": "aes128-cbc,aes256-ctr",
+    "x11forwarding": "yes",
+    "maxauthtries": "10"
+  },
+  "software": [
+    {
+      "Name": "Google Chrome",
+      "Version": "120.0.6099.109",
+      "Publisher": "Google LLC"
+    },
+    {
+      "Name": "Firefox",
+      "Version": "115.0",
+      "Publisher": "Mozilla"
+    },
+    {
+      "Name": "Microsoft Edge",
+      "Version": "120.0.2210.91",
+      "Publisher": "Microsoft"
+    }
+  ],
+  "commands": {
+    "fdesetup status": "FileVault is Off.",
+    "spctl --status": "assessments disabled",
+    "csrutil status": "System Integrity Protection status: disabled.",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate": "Firewall is disabled. (State = 0)",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode": "Firewall stealth mode is off",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getloggingmode": "Log mode is off",
+    "systemsetup -getusingnetworktime": "Network Time: Off",
+    "profiles status -type enrollment": "Enrolled via DEP: No\nMDM enrollment: No",
+    "cupsctl": "_remote_admin=0\n_share_printers=1",
+    "pgrep -x ARDAgent": {
+      "exitCode": 0,
+      "output": [
+        "412"
+      ]
+    },
+    "pwpolicy -getaccountpolicies": {
+      "exitCode": 0,
+      "output": [
+        "Getting global account policies",
+        "No global policies are set."
+      ]
+    },
+    "dscl . -read /Users/root AuthenticationAuthority": "AuthenticationAuthority: ;ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>",
+    "dscl . -read /Groups/admin GroupMembership": "GroupMembership: root anna bob carol dave"
+  },
+  "policies": {
+    "chrome": {
+      "PasswordManagerEnabled": true
+    },
+    "firefox": {
+      "DisableTelemetry": false
+    }
+  }
+}

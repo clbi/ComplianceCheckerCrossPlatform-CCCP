@@ -28,6 +28,23 @@ $script:WCCheckDefaults = [ordered]@{
     rationale   = ''
 }
 
+# Operating system families a check or application can target ("os" field). Content without "os" is
+# Windows content, except checks under checks/macos/ and checks/linux/, which default to that family.
+$script:WCOSFamilies = @('Windows', 'macOS', 'Linux')
+
+function ConvertTo-WCOSFamily {
+    <# Normalises an "os" value (string or list, any case) to the canonical family names. #>
+    param($Value, [string[]]$Default = @('Windows'), [string]$Source)
+    $list = @($Value | ForEach-Object { $_ -split ',' } | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+    if ($list.Count -eq 0) { return , @($Default) }
+    $out = foreach ($v in $list) {
+        $f = $script:WCOSFamilies | Where-Object { $_ -eq $v -or ($v -eq 'mac' -and $_ -eq 'macOS') -or ($v -eq 'osx' -and $_ -eq 'macOS') } | Select-Object -First 1
+        if (-not $f) { throw "Invalid os '$v' in '$Source' (use $($script:WCOSFamilies -join ', '))." }
+        $f
+    }
+    return , @($out | Select-Object -Unique)
+}
+
 function Expand-WCMatrix {
     <# Expands {{var}} placeholders for every combination of matrix values. #>
     param([System.Collections.IDictionary]$Check, [System.Collections.IDictionary]$Matrix)
@@ -64,7 +81,7 @@ function ConvertTo-WCCheck {
     .SYNOPSIS
     Validates a raw check definition and fills in defaults.
     #>
-    param([System.Collections.IDictionary]$Definition, [string]$Source, [string]$App)
+    param([System.Collections.IDictionary]$Definition, [string]$Source, [string]$App, [string[]]$DefaultOS = @('Windows'))
     $c = [ordered]@{}
     foreach ($k in $script:WCCheckDefaults.Keys) { $c[$k] = $script:WCCheckDefaults[$k] }
     foreach ($k in $Definition.Keys) { $c[$k] = $Definition[$k] }
@@ -82,14 +99,17 @@ function ConvertTo-WCCheck {
     if (-not $c.remediation) { $c.remediation = [ordered]@{ text = '' } }
     if ($App) { $c.app = $App }
     elseif (-not $c.app) { $c.app = $null }
+    $c.os = ConvertTo-WCOSFamily -Value $c.os -Default $DefaultOS -Source $Source
     $c.source = $Source
     $c.requiresAdmin = if ($c.Contains('requiresAdmin')) { [bool]$c.requiresAdmin } else { Test-WCRequiresElevation $c.test }
     return $c
 }
 
 function Import-WCCheckFile {
-    param([Parameter(Mandatory)][string]$Path, [string]$App, [string]$Root)
+    param([Parameter(Mandatory)][string]$Path, [string]$App, [string]$Root, [string[]]$DefaultOS = @('Windows'))
     $rel = if ($Root) { [IO.Path]::GetRelativePath($Root, $Path) -replace '\\', '/' } else { $Path }
+    if ($rel -match '(^|/)checks/macos/') { $DefaultOS = @('macOS') }
+    elseif ($rel -match '(^|/)checks/linux/') { $DefaultOS = @('Linux') }
     $defs = @()
     if ($Path -like '*.ps1') {
         # Script checks: the file returns one or more hashtables with a 'Test' scriptblock.
@@ -127,7 +147,7 @@ function Import-WCCheckFile {
         elseif ($json -is [System.Collections.IDictionary]) { $defs += $json }
         else { $defs += @($json) }
     }
-    foreach ($d in $defs) { ConvertTo-WCCheck -Definition $d -Source $rel -App $App }
+    foreach ($d in $defs) { ConvertTo-WCCheck -Definition $d -Source $rel -App $App -DefaultOS $DefaultOS }
 }
 
 function Get-WCApp {
@@ -146,6 +166,7 @@ function Get-WCApp {
             $a = Read-WCJsonFile -Path $file
             if (-not $a.name) { $a.name = $dir.Name }
             if (-not $a.displayName) { $a.displayName = $a.name }
+            $a.os = ConvertTo-WCOSFamily -Value $a.os -Source $file
             $a.path = $dir.FullName
             $a.root = $root
             [pscustomobject]$a

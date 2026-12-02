@@ -1,0 +1,282 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Microsoft Edge",
+    "os": [
+      "macOS",
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-EDGE-101",
+      "title": "Edge: Defender SmartScreen is enabled",
+      "severity": "High",
+      "description": "Checks the managed policy the SmartScreenEnabled policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "SmartScreen blocks phishing and malware sites and downloads.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with SmartScreenEnabled = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"SmartScreenEnabled\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3",
+          "10.1"
+        ],
+        "nist": [
+          "SI-3",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "SmartScreenEnabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-102",
+      "title": "Edge: users cannot bypass SmartScreen warnings for sites",
+      "severity": "Medium",
+      "description": "Checks the managed policy the PreventSmartScreenPromptOverride policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Users routinely click through warnings.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with PreventSmartScreenPromptOverride = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"PreventSmartScreenPromptOverride\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "PreventSmartScreenPromptOverride",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-103",
+      "title": "Edge: users cannot bypass SmartScreen warnings for downloads",
+      "severity": "Medium",
+      "description": "Checks the managed policy the PreventSmartScreenPromptOverrideForFiles policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents users from running downloads flagged as malicious.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with PreventSmartScreenPromptOverrideForFiles = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"PreventSmartScreenPromptOverrideForFiles\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "PreventSmartScreenPromptOverrideForFiles",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-104",
+      "title": "Edge: SmartScreen blocks potentially unwanted apps",
+      "severity": "Low",
+      "description": "Checks the managed policy the SmartScreenPuaEnabled policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Blocks downloads of adware and bundleware.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with SmartScreenPuaEnabled = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"SmartScreenPuaEnabled\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "SmartScreenPuaEnabled",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EDGE-105",
+      "title": "Edge: users cannot proceed past TLS certificate errors",
+      "severity": "High",
+      "description": "Checks the managed policy the SSLErrorOverrideAllowed policy (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Clicking through certificate errors defeats TLS and enables man-in-the-middle attacks.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with SSLErrorOverrideAllowed = false. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"SSLErrorOverrideAllowed\": false}."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.23"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "SSLErrorOverrideAllowed",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-EDGE-106",
+      "title": "Edge: dangerous downloads are blocked",
+      "severity": "Medium",
+      "description": "Checks the managed policy the DownloadRestrictions policy (1 = block dangerous downloads) (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Prevents downloading files flagged as dangerous.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with DownloadRestrictions = 1. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"DownloadRestrictions\": 1}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "DownloadRestrictions",
+        "operator": "in",
+        "expected": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "WC-EDGE-108",
+      "title": "Edge: extension installation is controlled by an allow list",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy that ExtensionInstallBlocklist blocks all (\"*\") so only allow-listed extensions can be installed (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Malicious or compromised extensions can read everything in the browser.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with ExtensionInstallBlocklist = [\"*\"]. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"ExtensionInstallBlocklist\": [\"*\"]}."
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "9.4"
+        ],
+        "nist": [
+          "CM-11",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "ExtensionInstallBlocklist",
+        "operator": "contains",
+        "expected": "*"
+      }
+    },
+    {
+      "id": "WC-EDGE-109",
+      "title": "Edge: typosquatting checker is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the managed policy the TyposquattingCheckerEnabled policy is not disabled (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Warns users who mistype well-known site addresses.",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with TyposquattingCheckerEnabled = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"TyposquattingCheckerEnabled\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.23"
+        ],
+        "cisControls": [
+          "9.3"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "TyposquattingCheckerEnabled",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-EDGE-110",
+      "title": "Edge: site isolation is not disabled",
+      "severity": "Medium",
+      "description": "Checks the managed policy that SitePerProcess is not turned off (macOS configuration profile, Linux managed policy file).",
+      "rationale": "Site isolation limits the impact of renderer exploits (Spectre-class attacks).",
+      "remediation": {
+        "text": "macOS: a configuration profile for com.microsoft.Edge with SitePerProcess = true. Linux: /etc/opt/edge/policies/managed/wincompliance.json: {\"SitePerProcess\": true}."
+      },
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.5"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "browserPolicy",
+        "product": "edge",
+        "name": "SitePerProcess",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

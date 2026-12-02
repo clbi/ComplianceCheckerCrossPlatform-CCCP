@@ -1,0 +1,572 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Network security"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-NET-001",
+      "title": "IPv4 forwarding is disabled",
+      "severity": "Medium",
+      "description": "Checks net.ipv4.ip_forward = 0.",
+      "rationale": "A host that forwards packets can be used to bypass network segmentation.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\". Routers, VPN gateways and container hosts need forwarding: exclude the check in their profile.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "net.ipv4.ip_forward",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-LNX-NET-002",
+      "title": "IPv6 forwarding is disabled",
+      "severity": "Medium",
+      "description": "Checks net.ipv6.conf.all.forwarding = 0.",
+      "rationale": "A host that forwards packets can be used to bypass network segmentation.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "net.ipv6.conf.all.forwarding",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-003",
+      "title": "ICMP redirects are not sent",
+      "severity": "Low",
+      "description": "Checks net.ipv4.conf.all/default.send_redirects = 0.",
+      "rationale": "Only routers should send redirects; a compromised host can use them to redirect traffic.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.send_redirects",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.send_redirects",
+            "operator": "eq",
+            "expected": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-004",
+      "title": "ICMP redirects are not accepted",
+      "severity": "Medium",
+      "description": "Checks accept_redirects = 0 for IPv4 and IPv6.",
+      "rationale": "Forged redirects let an attacker on the local network reroute traffic through their host.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.accept_redirects",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.accept_redirects",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv6.conf.all.accept_redirects",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv6.conf.default.accept_redirects",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-005",
+      "title": "Secure ICMP redirects are not accepted",
+      "severity": "Low",
+      "description": "Checks secure_redirects = 0.",
+      "rationale": "Even redirects from listed gateways can be forged.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.secure_redirects",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.secure_redirects",
+            "operator": "eq",
+            "expected": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-006",
+      "title": "Source-routed packets are not accepted",
+      "severity": "Medium",
+      "description": "Checks accept_source_route = 0.",
+      "rationale": "Source routing lets a sender choose the path and bypass filtering.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.accept_source_route",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.accept_source_route",
+            "operator": "eq",
+            "expected": 0
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv6.conf.all.accept_source_route",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-007",
+      "title": "Suspicious packets are logged",
+      "severity": "Low",
+      "description": "Checks log_martians = 1.",
+      "rationale": "Packets with impossible addresses indicate spoofing and should be visible in the logs.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.16"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.log_martians",
+            "operator": "eq",
+            "expected": 1
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.log_martians",
+            "operator": "eq",
+            "expected": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-008",
+      "title": "Broadcast ICMP requests are ignored",
+      "severity": "Low",
+      "description": "Checks icmp_echo_ignore_broadcasts = 1.",
+      "rationale": "Prevents the host from taking part in smurf amplification attacks.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "net.ipv4.icmp_echo_ignore_broadcasts",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-NET-009",
+      "title": "Bogus ICMP responses are ignored",
+      "severity": "Low",
+      "description": "Checks icmp_ignore_bogus_error_responses = 1.",
+      "rationale": "Keeps the kernel log from being flooded with useless messages.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "net.ipv4.icmp_ignore_bogus_error_responses",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-NET-010",
+      "title": "Reverse path filtering is enabled",
+      "severity": "Medium",
+      "description": "Checks rp_filter = 1 (strict) or 2 (loose).",
+      "rationale": "Drops packets with spoofed source addresses.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.all.rp_filter",
+            "operator": "in",
+            "expected": [
+              1,
+              2
+            ]
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv4.conf.default.rp_filter",
+            "operator": "in",
+            "expected": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-011",
+      "title": "TCP SYN cookies are enabled",
+      "severity": "Medium",
+      "description": "Checks net.ipv4.tcp_syncookies = 1.",
+      "rationale": "SYN cookies keep the host reachable during SYN flood attacks.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "sysctl",
+        "name": "net.ipv4.tcp_syncookies",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-LNX-NET-012",
+      "title": "IPv6 router advertisements are not accepted",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks accept_ra = 0.",
+      "rationale": "Rogue router advertisements let an attacker become the default IPv6 gateway.",
+      "remediation": "Set the values in /etc/sysctl.d/60-net-hardening.conf and run \"sysctl --system\". Only for systems with static IPv6 configuration.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1",
+          "4.8"
+        ],
+        "nist": [
+          "SC-7",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "sysctl",
+            "name": "net.ipv6.conf.all.accept_ra",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          },
+          {
+            "type": "sysctl",
+            "name": "net.ipv6.conf.default.accept_ra",
+            "operator": "eq",
+            "expected": 0,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-NET-013",
+      "title": "The DCCP network protocol is disabled",
+      "severity": "Low",
+      "description": "Checks that the dccp kernel module is not loaded and cannot be loaded.",
+      "rationale": "Rarely used protocols have had remotely reachable kernel vulnerabilities.",
+      "remediation": "Create /etc/modprobe.d/dccp.conf with \"install dccp /bin/false\" and \"blacklist dccp\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "dccp"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-014",
+      "title": "The SCTP network protocol is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the sctp kernel module is not loaded and cannot be loaded.",
+      "rationale": "Rarely used protocols have had remotely reachable kernel vulnerabilities.",
+      "remediation": "Create /etc/modprobe.d/sctp.conf with \"install sctp /bin/false\" and \"blacklist sctp\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "sctp"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-015",
+      "title": "The RDS network protocol is disabled",
+      "severity": "Low",
+      "description": "Checks that the rds kernel module is not loaded and cannot be loaded.",
+      "rationale": "Rarely used protocols have had remotely reachable kernel vulnerabilities.",
+      "remediation": "Create /etc/modprobe.d/rds.conf with \"install rds /bin/false\" and \"blacklist rds\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "rds"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-016",
+      "title": "The TIPC network protocol is disabled",
+      "severity": "Low",
+      "description": "Checks that the tipc kernel module is not loaded and cannot be loaded.",
+      "rationale": "Rarely used protocols have had remotely reachable kernel vulnerabilities.",
+      "remediation": "Create /etc/modprobe.d/tipc.conf with \"install tipc /bin/false\" and \"blacklist tipc\".",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "tipc"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-017",
+      "title": "Wireless interfaces are disabled on servers",
+      "severity": "Low",
+      "level": "high",
+      "platforms": [
+        "Server"
+      ],
+      "description": "Checks that no wireless network interface exists on servers.",
+      "rationale": "Wireless interfaces on servers can bridge networks around the firewall.",
+      "remediation": "Disable the wireless interface (\"nmcli radio all off\") or remove the driver.",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-18"
+        ]
+      },
+      "test": {
+        "type": "command",
+        "command": "sh",
+        "arguments": [
+          "-c",
+          "ls -d /sys/class/net/*/wireless 2>/dev/null | wc -l"
+        ],
+        "operator": "eq",
+        "expected": 0
+      }
+    }
+  ]
+}

@@ -3,6 +3,34 @@
 
 $script:WCVersion = '1.0.0'
 
+function Get-WCOSFamilyName {
+    <# The OS family of an OS info record: Windows (default), macOS or Linux. #>
+    param($OS)
+    $f = [string](Get-WCValue $OS 'Family')
+    if ($f -and $f -in $script:WCOSFamilies) { return ($script:WCOSFamilies | Where-Object { $_ -eq $f } | Select-Object -First 1) }
+    return 'Windows'
+}
+
+function New-WCLocalProvider {
+    <#
+    .SYNOPSIS
+    Creates the provider for the computer the tool runs on (Windows, macOS or Linux).
+    #>
+    [CmdletBinding()]
+    param()
+    if ($IsMacOS) { return New-WCMacProvider }
+    if ($IsLinux) { return New-WCLinuxProvider }
+    return New-WCWindowsProvider
+}
+
+function Get-WCAppTest {
+    <# Returns an application's detection/version test for an OS family (detectionByOS / versionByOS win). #>
+    param($App, [ValidateSet('detection', 'version')][string]$Kind, [string]$Family)
+    $byOs = Get-WCValue $App "$($Kind)ByOS"
+    if ($byOs) { $t = Get-WCValue $byOs $Family; if ($t) { return $t } }
+    return (Get-WCValue $App $Kind)
+}
+
 function Get-WCPlatform {
     param($OS)
     if ($OS.IsDomainController) { return 'DomainController' }
@@ -123,14 +151,17 @@ function Get-WCAppDetection {
     $result = [ordered]@{}
     foreach ($a in $Apps) {
         $detected = $false; $version = $null; $msg = ''
+        $family = Get-WCOSFamilyName $Context.OS
+        $detection = Get-WCAppTest -App $a -Kind detection -Family $family
+        $versionTest = Get-WCAppTest -App $a -Kind version -Family $family
         try {
-            if ($a.detection) {
-                $t = Invoke-WCTest -Test $a.detection -Provider $Provider -Context $Context
+            if ($detection) {
+                $t = Invoke-WCTest -Test $detection -Provider $Provider -Context $Context
                 $detected = ($t.Status -eq 'Pass')
                 $msg = $t.Message
             }
-            if ($detected -and $a.version) {
-                $v = Invoke-WCTest -Test $a.version -Provider $Provider -Context $Context
+            if ($detected -and $versionTest) {
+                $v = Invoke-WCTest -Test $versionTest -Provider $Provider -Context $Context
                 $ev = @($v.Evidence | Where-Object { $_ }) | Select-Object -First 1
                 $version = if ($ev -and (Get-WCValue $ev 'Version')) { Get-WCValue $ev 'Version' } else { @($v.Actual) | Select-Object -First 1 }
             }
@@ -225,8 +256,10 @@ function Invoke-WCScan {
         [datetime]$Now = (Get-Date)
     )
     $started = Get-Date
-    if (-not $Provider) { $Provider = New-WCWindowsProvider }
+    if (-not $Provider) { $Provider = New-WCLocalProvider }
     $prof = Get-WCProfile -Name $ProfileName -ContentPath $ContentPath
+    $os = $Provider.GetOSInfo()
+    $family = Get-WCOSFamilyName $os
 
     $appFilter = @($App | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $noApps = $appFilter -contains 'none'
@@ -235,10 +268,12 @@ function Invoke-WCScan {
         foreach ($n in $appFilter) { if (-not ($allApps | Where-Object { $_.name -like $n })) { throw "Unknown application '$n'. Available: $($allApps.name -join ', ')" } }
     }
     $apps = if ($noApps) { @() } elseif ($appFilter.Count) { @($allApps | Where-Object { $a = $_; $appFilter | Where-Object { $a.name -like $_ } }) } else { $allApps }
+    # Applications that have no checks for this operating system are left out of the scan.
+    $apps = @($apps | Where-Object { $family -in @($_.os) })
 
-    $os = $Provider.GetOSInfo()
     $context = [pscustomobject]@{
         OS         = $os
+        OSFamily   = $family
         Platform   = Get-WCPlatform $os
         IsElevated = [bool]$Provider.IsElevated()
         Parameters = $(if ($prof.parameters) { $prof.parameters } else { [ordered]@{} })
@@ -249,7 +284,7 @@ function Invoke-WCScan {
     $context.Apps = Get-WCAppDetection -Apps $apps -Provider $Provider -Context $context
 
     $checks = @(Get-WCCheck -ContentPath $ContentPath -SkipOS:$SkipOS)
-    $checks = @($checks | Where-Object { -not $_.app -or $_.app -in @($apps.name) })
+    $checks = @($checks | Where-Object { $family -in @($_.os) -and (-not $_.app -or $_.app -in @($apps.name)) })
     $selected = @(Select-WCCheck -Checks $checks -ScanProfile $prof -CheckId $CheckId -Control $Control -Category $Category -MinSeverity $MinSeverity)
 
     $results = [System.Collections.Generic.List[object]]::new()
@@ -288,8 +323,10 @@ function Invoke-WCScan {
             Filters = [ordered]@{ App = $appFilter; CheckId = @($CheckId); Control = @($Control); Category = @($Category); MinSeverity = $MinSeverity; SkipOS = [bool]$SkipOS }
         }
         Host     = [ordered]@{
-            ComputerName = $os.ComputerName; OS = $os.Caption; Version = $os.Version; Build = "$($os.Build).$($os.UBR)"
+            ComputerName = $os.ComputerName; OS = $os.Caption; Version = $os.Version
+            Build = $(if ($family -eq 'Windows') { "$($os.Build).$($os.UBR)" } else { [string]$os.Build })
             DisplayVersion = $os.DisplayVersion; Edition = $os.EditionId; Platform = $context.Platform; Domain = $os.Domain; PartOfDomain = $os.PartOfDomain
+            Family = $family; Distribution = $os.Distribution; Kernel = $os.Kernel; Architecture = $os.Architecture
         }
         Apps     = @($context.Apps.Values)
         Summary  = [ordered]@{

@@ -1,0 +1,337 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "File permissions"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-FILE-001",
+      "title": "/etc/passwd has secure permissions",
+      "severity": "Medium",
+      "description": "Checks /etc/passwd (mode 0644 or stricter, owner root, group root).",
+      "rationale": "The account databases must not be changeable by users; the shadow files must not be readable by them (password hashes).",
+      "remediation": "Run \"chown root:root /etc/passwd\" and \"chmod 0644 /etc/passwd\".",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/passwd",
+        "maxMode": "0644",
+        "owner": "root",
+        "group": [
+          "root"
+        ],
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-002",
+      "title": "/etc/shadow has secure permissions",
+      "severity": "High",
+      "description": "Checks /etc/shadow (mode 0640 or stricter, owner root, group root/shadow).",
+      "rationale": "The account databases must not be changeable by users; the shadow files must not be readable by them (password hashes).",
+      "remediation": "Run \"chown root:shadow /etc/shadow\" and \"chmod 0640 /etc/shadow\".",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/shadow",
+        "maxMode": "0640",
+        "owner": "root",
+        "group": [
+          "root",
+          "shadow"
+        ],
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-003",
+      "title": "/etc/group has secure permissions",
+      "severity": "Medium",
+      "description": "Checks /etc/group (mode 0644 or stricter, owner root, group root).",
+      "rationale": "The account databases must not be changeable by users; the shadow files must not be readable by them (password hashes).",
+      "remediation": "Run \"chown root:root /etc/group\" and \"chmod 0644 /etc/group\".",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/group",
+        "maxMode": "0644",
+        "owner": "root",
+        "group": [
+          "root"
+        ],
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-004",
+      "title": "/etc/gshadow has secure permissions",
+      "severity": "High",
+      "description": "Checks /etc/gshadow (mode 0640 or stricter, owner root, group root/shadow).",
+      "rationale": "The account databases must not be changeable by users; the shadow files must not be readable by them (password hashes).",
+      "remediation": "Run \"chown root:shadow /etc/gshadow\" and \"chmod 0640 /etc/gshadow\".",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/gshadow",
+        "maxMode": "0640",
+        "owner": "root",
+        "group": [
+          "root",
+          "shadow"
+        ],
+        "onMissing": "fail"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-005",
+      "title": "Backup copies of the account files are protected",
+      "severity": "Medium",
+      "description": "Checks /etc/passwd-, /etc/group- (0644) and /etc/shadow-, /etc/gshadow- (0640).",
+      "rationale": "The backup files contain the same data as the originals.",
+      "remediation": "Run \"chmod 0640 /etc/shadow- /etc/gshadow-\" and \"chmod 0644 /etc/passwd- /etc/group-\" (owner root).",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/passwd-",
+              "/etc/group-"
+            ],
+            "maxMode": "0644",
+            "owner": "root"
+          },
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/shadow-",
+              "/etc/gshadow-"
+            ],
+            "maxMode": "0640",
+            "owner": "root",
+            "group": [
+              "root",
+              "shadow"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-006",
+      "title": "cron configuration is only accessible by root",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks /etc/crontab (0600) and the cron.hourly/daily/weekly/monthly/d directories (0700).",
+      "rationale": "Users who can change cron jobs that run as root get root access.",
+      "remediation": "Run \"chmod 0600 /etc/crontab\" and \"chmod 0700 /etc/cron.{hourly,daily,weekly,monthly,d}\" (owner root).",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "path": "/etc/crontab",
+            "maxMode": "0600",
+            "owner": "root"
+          },
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/cron.hourly",
+              "/etc/cron.daily",
+              "/etc/cron.weekly",
+              "/etc/cron.monthly",
+              "/etc/cron.d"
+            ],
+            "maxMode": "0700",
+            "owner": "root"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-007",
+      "title": "Temporary directories have the sticky bit",
+      "severity": "Medium",
+      "description": "Checks that /tmp and /var/tmp have mode 1777.",
+      "rationale": "Without the sticky bit users can delete or replace each other's files in shared directories.",
+      "remediation": "Run \"chmod 1777 /tmp /var/tmp\".",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "file",
+            "path": "/tmp",
+            "property": "Mode",
+            "expected": "1777"
+          },
+          {
+            "type": "file",
+            "path": "/var/tmp",
+            "property": "Mode",
+            "expected": "1777",
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-008",
+      "title": "root's home directory is private",
+      "severity": "Low",
+      "description": "Checks /root (0750 or stricter).",
+      "rationale": "The root home directory often holds keys, scripts and shell history.",
+      "remediation": "Run \"chmod 0700 /root\".",
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/root",
+        "maxMode": "0750",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-009",
+      "title": "Login banner files are protected",
+      "severity": "Low",
+      "description": "Checks /etc/issue, /etc/issue.net and /etc/motd (0644, owner root).",
+      "rationale": "Users must not be able to change the legal notice shown to others.",
+      "remediation": "Run \"chown root:root /etc/issue /etc/issue.net /etc/motd\" and \"chmod 0644\" on them.",
+      "references": {
+        "iso27002": [
+          "5.10",
+          "8.9"
+        ],
+        "nist": [
+          "AC-8"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/issue",
+          "/etc/issue.net",
+          "/etc/motd"
+        ],
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-LNX-FILE-010",
+      "title": "Login banners do not reveal the operating system",
+      "severity": "Low",
+      "description": "Checks /etc/issue and /etc/issue.net for OS names or getty escape codes (\\r \\s \\v \\m).",
+      "rationale": "Version information helps attackers choose exploits.",
+      "remediation": "Replace /etc/issue and /etc/issue.net with a legal notice such as \"Authorized use only. Activity is monitored.\"",
+      "references": {
+        "iso27002": [
+          "5.10",
+          "8.9"
+        ],
+        "nist": [
+          "AC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/issue",
+          "/etc/issue.net"
+        ],
+        "pattern": "(\\\\[mrsv]|Ubuntu|Debian|Red Hat|CentOS|Rocky|Alma|Fedora|SUSE|Kernel)",
+        "expected": false
+      }
+    }
+  ]
+}

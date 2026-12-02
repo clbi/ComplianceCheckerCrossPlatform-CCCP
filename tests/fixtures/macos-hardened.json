@@ -1,0 +1,200 @@
+{
+  "$comment": "A hardened, MDM-managed macOS 15 laptop with Chrome and Firefox: every automated check passes or is not applicable.",
+  "os": {
+    "Family": "macOS",
+    "ComputerName": "mac-hardened",
+    "Caption": "macOS 15.1",
+    "Version": "15.1",
+    "Build": "24B83",
+    "Kernel": "24.1.0",
+    "Architecture": "arm64",
+    "IsServer": false,
+    "PartOfDomain": false,
+    "InstallationType": "Client"
+  },
+  "isElevated": true,
+  "preferences": {
+    "com.apple.loginwindow": {
+      "GuestEnabled": false,
+      "RetriesUntilHint": 0,
+      "SHOWFULLNAME": true,
+      "LoginwindowText": "Authorised use only. Activity may be monitored."
+    },
+    "com.apple.SoftwareUpdate": {
+      "RecommendedUpdates": [],
+      "LastFullSuccessfulDate": "2026-11-30T08:00:00Z",
+      "AutomaticCheckEnabled": true,
+      "AutomaticDownload": true,
+      "CriticalUpdateInstall": true,
+      "ConfigDataInstall": true,
+      "AutomaticallyInstallMacOSUpdates": true
+    },
+    "com.apple.mobiledevice.passwordpolicy": {
+      "minLength": 14,
+      "maxFailedAttempts": 5,
+      "maxPINAgeInDays": 365,
+      "pinHistory": 24
+    },
+    "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist": {
+      "CFBundleShortVersionString": "5280"
+    },
+    "com.apple.screensaver": {
+      "idleTime": 600,
+      "askForPassword": true,
+      "askForPasswordDelay": 0
+    },
+    "com.apple.mDNSResponder": {
+      "NoMulticastAdvertisements": true
+    },
+    "com.apple.applicationaccess": {
+      "allowAirDrop": false
+    },
+    "com.apple.commerce": {
+      "AutoUpdate": true
+    }
+  },
+  "files": {
+    "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "wheel",
+      "LastWriteTime": "2026-11-20T10:00:00Z"
+    },
+    "/Users/anna": {
+      "Mode": "0700",
+      "Owner": "anna",
+      "Group": "staff",
+      "Type": "Directory"
+    },
+    "/Users/Shared": {
+      "Mode": "1777",
+      "Owner": "root",
+      "Group": "wheel",
+      "Type": "Directory"
+    },
+    "/Applications/Safari.app": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "wheel",
+      "Type": "Directory"
+    },
+    "/Applications/Google Chrome.app": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "admin",
+      "Type": "Directory"
+    },
+    "/Applications/Firefox.app": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "admin",
+      "Type": "Directory"
+    }
+  },
+  "directories": {
+    "/Users": [
+      "anna",
+      "Shared"
+    ],
+    "/Applications": [
+      "Safari.app",
+      "Google Chrome.app",
+      "Firefox.app"
+    ]
+  },
+  "fileContent": {
+    "/etc/sudoers": "Defaults env_reset\nDefaults timestamp_timeout=5\nroot ALL = (ALL) ALL\n%admin ALL = (ALL) ALL",
+    "/etc/security/audit_control": "dir:/var/audit\nflags:lo,aa,ad,fd,fm,-all\nminfree:5\nnaflags:lo,aa\npolicy:cnt,argv\nfilesz:2M\nexpire-after:60d",
+    "/etc/asl/com.apple.install": "* file /var/log/install.log mode=0640 format=bsd rotate=utc compress file_max=50M ttl=365 size_only"
+  },
+  "services": {
+    "com.apple.auditd": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    }
+  },
+  "software": [
+    {
+      "Name": "Google Chrome",
+      "Version": "131.0.6778.86",
+      "Publisher": "Google LLC"
+    },
+    {
+      "Name": "Firefox",
+      "Version": "133.0",
+      "Publisher": "Mozilla"
+    }
+  ],
+  "commands": {
+    "fdesetup status": "FileVault is On.",
+    "spctl --status": "assessments enabled",
+    "csrutil status": "System Integrity Protection status: enabled.",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate": "Firewall is enabled. (State = 1)",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode": "Firewall stealth mode is on",
+    "/usr/libexec/ApplicationFirewall/socketfilterfw --getloggingmode": "Log mode is on",
+    "systemsetup -getusingnetworktime": "Network Time: On",
+    "profiles status -type enrollment": "Enrolled via DEP: Yes\nMDM enrollment: Yes (User Approved)",
+    "cupsctl": "_debug_logging=0\n_remote_admin=0\n_remote_any=0\n_share_printers=0\n_user_cancel_any=0",
+    "pgrep -x ARDAgent": {
+      "exitCode": 1,
+      "output": []
+    },
+    "pwpolicy -getaccountpolicies": "Getting global account policies\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>policyCategoryAuthentication</key><array><dict>\n<key>policyContent</key><string>(policyAttributeFailedAuthentications &lt; policyAttributeMaximumFailedAuthentications)</string>\n<key>policyParameters</key><dict><key>policyAttributeMaximumFailedAuthentications</key>\n<integer>5</integer></dict></dict></array>\n<key>policyCategoryPasswordContent</key><array><dict><key>policyContent</key>\n<string>policyAttributePassword matches '.{14,}+'</string></dict></array>\n<key>policyCategoryPasswordChange</key><array><dict><key>policyParameters</key><dict>\n<key>policyAttributeExpiresEveryNDays</key>\n<integer>365</integer><key>policyAttributePasswordHistoryDepth</key>\n<integer>24</integer></dict></dict></array></dict></plist>",
+    "dscl . -read /Users/root AuthenticationAuthority": {
+      "exitCode": 181,
+      "output": [
+        "No such key: AuthenticationAuthority"
+      ]
+    },
+    "dscl . -read /Groups/admin GroupMembership": "GroupMembership: root anna"
+  },
+  "policies": {
+    "chrome": {
+      "SafeBrowsingProtectionLevel": 1,
+      "DisableSafeBrowsingProceedAnyway": 1,
+      "SSLErrorOverrideAllowed": 0,
+      "DownloadRestrictions": 1,
+      "ExtensionInstallBlocklist": [
+        "*"
+      ],
+      "SitePerProcess": 1,
+      "RemoteAccessHostFirewallTraversal": 0,
+      "PasswordManagerEnabled": 0
+    },
+    "edge": {
+      "SmartScreenEnabled": 1,
+      "PreventSmartScreenPromptOverride": 1,
+      "PreventSmartScreenPromptOverrideForFiles": 1,
+      "SmartScreenPuaEnabled": 1,
+      "SSLErrorOverrideAllowed": 0,
+      "DownloadRestrictions": 1,
+      "ExtensionInstallBlocklist": [
+        "*"
+      ],
+      "TyposquattingCheckerEnabled": 1,
+      "SitePerProcess": 1
+    },
+    "firefox": {
+      "DisableAppUpdate": 0,
+      "SSLVersionMin": "tls1.2",
+      "DisableTelemetry": 1,
+      "PasswordManagerEnabled": 0,
+      "EnableTrackingProtection": {
+        "Value": 1
+      },
+      "ExtensionSettings": {
+        "*": {
+          "installation_mode": "blocked"
+        }
+      }
+    }
+  },
+  "sysctl": {},
+  "sshd": {
+    "permitrootlogin": "no",
+    "permitemptypasswords": "no",
+    "x11forwarding": "no",
+    "maxauthtries": "4"
+  },
+  "mounts": []
+}

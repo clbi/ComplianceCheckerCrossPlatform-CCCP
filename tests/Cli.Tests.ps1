@@ -16,6 +16,23 @@ Describe 'wincompliance.ps1' {
         $r.Out | Should -Match 'WC-CHR-001'
         $r.Out | Should -Not -Match 'WC-ACC-001'
     }
+    It 'lists checks for one operating system' {
+        $r = Invoke-Cli @('list', '--os', 'linux')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'WC-LNX-SSH-001'
+        $r.Out | Should -Not -Match 'WC-MAC-CRY-001'
+        $r.Out | Should -Not -Match 'WC-ACC-001 '
+    }
+    It 'scans a captured Linux machine description' {
+        $r = Invoke-Cli @('scan', '--data', "$fx/linux-weak.json", '--profile', 'baseline', '--format', 'console', '--no-color')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'WC-LNX-'
+    }
+    It 'rejects an unknown remote transport' {
+        $r = Invoke-Cli @('remote', '--transport', 'telnet', '--computers', 'x')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'transport'
+    }
     It 'lists controls, profiles and apps' {
         (Invoke-Cli @('controls')).Out | Should -Match '8\.24'
         (Invoke-Cli @('profiles')).Out | Should -Match 'iso27002'

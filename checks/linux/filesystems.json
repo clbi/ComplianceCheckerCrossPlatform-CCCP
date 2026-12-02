@@ -1,0 +1,426 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "File systems"
+  },
+  "checks": [
+    {
+      "id": "WC-LNX-FS-001",
+      "title": "Mounting of cramfs file systems is disabled",
+      "severity": "Low",
+      "description": "Checks that the cramfs kernel module is not loaded and cannot be loaded (install cramfs /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/cramfs.conf with \"install cramfs /bin/false\" and \"blacklist cramfs\", then run \"modprobe -r cramfs\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "cramfs"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-002",
+      "title": "Mounting of freevxfs file systems is disabled",
+      "severity": "Low",
+      "description": "Checks that the freevxfs kernel module is not loaded and cannot be loaded (install freevxfs /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/freevxfs.conf with \"install freevxfs /bin/false\" and \"blacklist freevxfs\", then run \"modprobe -r freevxfs\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "freevxfs"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-003",
+      "title": "Mounting of hfs file systems is disabled",
+      "severity": "Low",
+      "description": "Checks that the hfs kernel module is not loaded and cannot be loaded (install hfs /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/hfs.conf with \"install hfs /bin/false\" and \"blacklist hfs\", then run \"modprobe -r hfs\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "hfs"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-004",
+      "title": "Mounting of hfsplus file systems is disabled",
+      "severity": "Low",
+      "description": "Checks that the hfsplus kernel module is not loaded and cannot be loaded (install hfsplus /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/hfsplus.conf with \"install hfsplus /bin/false\" and \"blacklist hfsplus\", then run \"modprobe -r hfsplus\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "hfsplus"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-005",
+      "title": "Mounting of jffs2 file systems is disabled",
+      "severity": "Low",
+      "description": "Checks that the jffs2 kernel module is not loaded and cannot be loaded (install jffs2 /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/jffs2.conf with \"install jffs2 /bin/false\" and \"blacklist jffs2\", then run \"modprobe -r jffs2\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "jffs2"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-006",
+      "title": "Mounting of udf file systems is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the udf kernel module is not loaded and cannot be loaded (install udf /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/udf.conf with \"install udf /bin/false\" and \"blacklist udf\", then run \"modprobe -r udf\".",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "udf"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-007",
+      "title": "Mounting of squashfs file systems is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the squashfs kernel module is not loaded and cannot be loaded (install squashfs /bin/false in /etc/modprobe.d).",
+      "rationale": "Rarely used file system drivers add kernel attack surface; malformed images can exploit parser bugs.",
+      "remediation": "Create /etc/modprobe.d/squashfs.conf with \"install squashfs /bin/false\" and \"blacklist squashfs\", then run \"modprobe -r squashfs\". Snap packages need squashfs: leave it enabled on systems that use snaps.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "squashfs"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-008",
+      "title": "USB mass storage is disabled",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that the usb-storage kernel module is not loaded and cannot be loaded.",
+      "rationale": "Removable media is a common way to bring in malware and to take data out.",
+      "remediation": "Create /etc/modprobe.d/usb-storage.conf with \"install usb-storage /bin/false\" and \"blacklist usb-storage\", or control USB devices with USBGuard.",
+      "references": {
+        "iso27002": [
+          "7.10",
+          "8.12",
+          "8.7"
+        ],
+        "cisControls": [
+          "10.3"
+        ],
+        "nist": [
+          "MP-7"
+        ]
+      },
+      "test": {
+        "type": "kernelModule",
+        "name": "usb-storage"
+      }
+    },
+    {
+      "id": "WC-LNX-FS-009",
+      "title": "/tmp is a separate file system",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that /tmp is its own mount (tmpfs or partition).",
+      "rationale": "A separate /tmp can be mounted with nodev/nosuid/noexec and cannot fill the root file system.",
+      "remediation": "Enable tmp.mount (\"systemctl enable --now tmp.mount\") or add a tmpfs line for /tmp to /etc/fstab.",
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/tmp",
+        "separate": true
+      }
+    },
+    {
+      "id": "WC-LNX-FS-010",
+      "title": "/tmp is mounted with nodev,nosuid,noexec",
+      "severity": "Medium",
+      "description": "Checks the mount options of /tmp (not applicable when /tmp is not a separate mount).",
+      "rationale": "World-writable locations are used to stage exploits; nosuid/nodev/noexec stop set-uid binaries, device files and direct execution there.",
+      "remediation": "Add nodev,nosuid,noexec to the /tmp entry in /etc/fstab (or the systemd mount unit) and remount.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/tmp",
+        "options": [
+          "nodev",
+          "nosuid",
+          "noexec"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FS-011",
+      "title": "/dev/shm is mounted with nodev,nosuid,noexec",
+      "severity": "Medium",
+      "description": "Checks the mount options of /dev/shm (not applicable when /dev/shm is not a separate mount).",
+      "rationale": "World-writable locations are used to stage exploits; nosuid/nodev/noexec stop set-uid binaries, device files and direct execution there.",
+      "remediation": "Add nodev,nosuid,noexec to the /dev/shm entry in /etc/fstab (or the systemd mount unit) and remount.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/dev/shm",
+        "options": [
+          "nodev",
+          "nosuid",
+          "noexec"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FS-012",
+      "title": "/var/tmp is mounted with nodev,nosuid,noexec",
+      "severity": "Low",
+      "description": "Checks the mount options of /var/tmp (not applicable when /var/tmp is not a separate mount).",
+      "rationale": "World-writable locations are used to stage exploits; nosuid/nodev/noexec stop set-uid binaries, device files and direct execution there.",
+      "remediation": "Add nodev,nosuid,noexec to the /var/tmp entry in /etc/fstab (or the systemd mount unit) and remount.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/var/tmp",
+        "options": [
+          "nodev",
+          "nosuid",
+          "noexec"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FS-013",
+      "title": "/home is mounted with nodev,nosuid",
+      "severity": "Low",
+      "description": "Checks the mount options of /home (not applicable when /home is not a separate mount).",
+      "rationale": "World-writable locations are used to stage exploits; nosuid/nodev/noexec stop set-uid binaries, device files and direct execution there.",
+      "remediation": "Add nodev,nosuid to the /home entry in /etc/fstab (or the systemd mount unit) and remount.",
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/home",
+        "options": [
+          "nodev",
+          "nosuid"
+        ]
+      }
+    },
+    {
+      "id": "WC-LNX-FS-014",
+      "title": "/var is a separate file system",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that /var is its own mount.",
+      "rationale": "Separate file systems keep logs and variable data from filling the root file system and stopping logging or the system.",
+      "remediation": "Put /var on its own partition or logical volume when the system is (re)installed.",
+      "references": {
+        "iso27002": [
+          "8.6",
+          "8.15"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/var",
+        "separate": true
+      }
+    },
+    {
+      "id": "WC-LNX-FS-015",
+      "title": "/var/log is a separate file system",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that /var/log is its own mount.",
+      "rationale": "Separate file systems keep logs and variable data from filling the root file system and stopping logging or the system.",
+      "remediation": "Put /var/log on its own partition or logical volume when the system is (re)installed.",
+      "references": {
+        "iso27002": [
+          "8.6",
+          "8.15"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/var/log",
+        "separate": true
+      }
+    },
+    {
+      "id": "WC-LNX-FS-016",
+      "title": "/var/log/audit is a separate file system",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that /var/log/audit is its own mount.",
+      "rationale": "Separate file systems keep logs and variable data from filling the root file system and stopping logging or the system.",
+      "remediation": "Put /var/log/audit on its own partition or logical volume when the system is (re)installed.",
+      "references": {
+        "iso27002": [
+          "8.6",
+          "8.15"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "mount",
+        "target": "/var/log/audit",
+        "separate": true
+      }
+    }
+  ]
+}

@@ -15,6 +15,8 @@ function Get-WCRemediationAction {
     }
     $t = $Check.test
     if (-not $t -or $Check.script) { return $null }
+    # Actions are only derived for Windows checks (registry, audit policy, Windows services).
+    if ($Check.os -and 'Windows' -notin @($Check.os)) { return $null }
     switch ([string]$t.type) {
         'registry' {
             $op = if ($t.operator) { ([string]$t.operator).ToLowerInvariant() } else { 'eq' }

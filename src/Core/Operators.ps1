@@ -39,6 +39,25 @@ function ConvertTo-WCVersion {
     try { return [version]($parts -join '.') } catch { return $null }
 }
 
+function ConvertTo-WCFileMode {
+    <# "0644" / "644" / "-rw-r--r--" / 420 -> integer permission bits, $null when not a mode. #>
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [int] -or $Value -is [long]) { return [int]$Value }
+    $s = ([string]$Value).Trim()
+    if ($s -match '^[0-7]{3,4}$') { return [Convert]::ToInt32($s, 8) }
+    if ($s -match '^[-dlcbps]?([-r][-w][-xsS][-r][-w][-xsS][-r][-w][-xtT])$') {
+        $m = $Matches[1]; $v = 0
+        $bits = 256, 128, 64, 32, 16, 8, 4, 2, 1
+        for ($i = 0; $i -lt 9; $i++) { if ([string]$m[$i] -cnotin '-', 'S', 'T') { $v = $v -bor $bits[$i] } }
+        if ($m[2] -in 's', 'S') { $v = $v -bor 2048 }
+        if ($m[5] -in 's', 'S') { $v = $v -bor 1024 }
+        if ($m[8] -in 't', 'T') { $v = $v -bor 512 }
+        return $v
+    }
+    return $null
+}
+
 function Compare-WCScalar {
     <#
     .SYNOPSIS
@@ -62,7 +81,7 @@ function Test-WCOperator {
     .DESCRIPTION
     Supported operators: eq, ne, gt, ge, lt, le, in, notIn, between, contains, notContains,
     subsetOf, match, notMatch, empty, notEmpty, exists, notExists, versionLt, versionLe,
-    versionGt, versionGe.
+    versionGt, versionGe, modeMax (file mode no looser than Expected).
     #>
     param($Actual, [Parameter(Mandatory)][string]$Operator, $Expected)
     switch ($Operator.ToLowerInvariant()) {
@@ -128,6 +147,12 @@ function Test-WCOperator {
                 'versioneq' { return $c -eq 0 }
             }
         }
+        'modemax' {
+            # Unix permissions: Actual (octal, e.g. "0644") grants nothing beyond Expected (e.g. "0640").
+            $a = ConvertTo-WCFileMode $Actual; $e = ConvertTo-WCFileMode $Expected
+            if ($null -eq $a -or $null -eq $e) { return $false }
+            return (($a -band (-bnot $e)) -band 0xFFF) -eq 0
+        }
         default { throw "Unknown operator '$Operator'." }
     }
 }
@@ -149,7 +174,7 @@ function Resolve-WCComparison {
         $onMissing = if ($Test.onMissing) { ([string]$Test.onMissing).ToLowerInvariant() } else { 'fail' }
         $status = switch ($onMissing) { 'pass' { 'Pass' } 'notapplicable' { 'NotApplicable' } 'error' { 'Error' } default { 'Fail' } }
         $msg = if ($Test.missingMessage) { [string]$Test.missingMessage } else { "$Subject is not configured" }
-        if ($status -eq 'Pass') { $msg += ' (the Windows default is compliant)' }
+        if ($status -eq 'Pass') { $msg += ' (the default is compliant)' }
         return New-WCTestResult -Status $status -Actual $null -Expected $expectedText -Message $msg
     }
     $ok = Test-WCOperator -Actual $Actual -Operator $operator -Expected $expected

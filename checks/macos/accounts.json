@@ -1,0 +1,284 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Accounts and password policy"
+  },
+  "checks": [
+    {
+      "id": "WC-MAC-ACC-001",
+      "title": "The guest account is disabled",
+      "severity": "Medium",
+      "description": "Checks com.apple.loginwindow GuestEnabled = false.",
+      "rationale": "The guest account gives anyone at the Mac a session without a password.",
+      "remediation": "System Settings > Users & Groups: Guest User off, or a configuration profile with DisableGuestAccount = true.",
+      "references": {
+        "iso27002": [
+          "5.16",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.3"
+        ],
+        "nist": [
+          "AC-2",
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.loginwindow",
+        "key": "GuestEnabled",
+        "operator": "eq",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-002",
+      "title": "Automatic login is disabled",
+      "severity": "High",
+      "description": "Checks that com.apple.loginwindow autoLoginUser is not set.",
+      "rationale": "Automatic login gives anyone with physical access the user's session and keychain.",
+      "remediation": "System Settings > Users & Groups: \"Automatically log in as\" Off, or a configuration profile with com.apple.login.mcx.DisableAutoLoginClient = true.",
+      "references": {
+        "iso27002": [
+          "8.5",
+          "7.7"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.loginwindow",
+        "key": "autoLoginUser",
+        "operator": "notExists",
+        "expected": null
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-003",
+      "title": "Password hints are not shown",
+      "severity": "Low",
+      "description": "Checks com.apple.loginwindow RetriesUntilHint = 0.",
+      "rationale": "Password hints often give the password away.",
+      "remediation": "Deploy a login window configuration profile with RetriesUntilHint = 0.",
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-6"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.loginwindow",
+        "key": "RetriesUntilHint",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-004",
+      "title": "The login window asks for name and password",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks com.apple.loginwindow SHOWFULLNAME = true.",
+      "rationale": "Listing the users gives an attacker half of the credentials.",
+      "remediation": "System Settings > Lock Screen: \"Show user name and photo\" off, or the login window profile key SHOWFULLNAME = true.",
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "IA-6"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.loginwindow",
+        "key": "SHOWFULLNAME",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-005",
+      "title": "A legal notice is shown at the login window",
+      "severity": "Low",
+      "description": "Checks that com.apple.loginwindow LoginwindowText is set.",
+      "rationale": "A banner states that access is restricted and monitored, which supports legal action.",
+      "remediation": "Deploy a login window configuration profile with LoginwindowText, or \"sudo defaults write /Library/Preferences/com.apple.loginwindow LoginwindowText 'Authorized use only'\".",
+      "references": {
+        "iso27002": [
+          "5.10"
+        ],
+        "nist": [
+          "AC-8"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.loginwindow",
+        "key": "LoginwindowText",
+        "operator": "notEmpty",
+        "expected": null
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-006",
+      "title": "The screen saver starts within the inactivity limit",
+      "severity": "Medium",
+      "description": "Checks com.apple.screensaver idleTime (1 .. profile InactivityTimeoutSeconds).",
+      "rationale": "An unattended unlocked Mac gives anyone nearby the user's access.",
+      "remediation": "Deploy a configuration profile with com.apple.screensaver idleTime = 600 (and loginWindowIdleTime).",
+      "references": {
+        "iso27002": [
+          "7.7",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-11"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.screensaver",
+        "key": "idleTime",
+        "operator": "between",
+        "expected": [
+          1,
+          "$param:InactivityTimeoutSeconds"
+        ]
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-007",
+      "title": "A password is required to wake from sleep or screen saver",
+      "severity": "High",
+      "description": "Checks com.apple.screensaver askForPassword = true.",
+      "rationale": "Without it the screen lock does not protect anything.",
+      "remediation": "Deploy a configuration profile with com.apple.screensaver askForPassword = true and askForPasswordDelay = 0.",
+      "references": {
+        "iso27002": [
+          "7.7",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-11"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.screensaver",
+        "key": "askForPassword",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-008",
+      "title": "The password is required within five seconds of the screen saver",
+      "severity": "Low",
+      "description": "Checks com.apple.screensaver askForPasswordDelay <= 5.",
+      "rationale": "A long grace period leaves the Mac open after the screen saver starts.",
+      "remediation": "Deploy a configuration profile with askForPasswordDelay = 0.",
+      "references": {
+        "iso27002": [
+          "7.7"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-11"
+        ]
+      },
+      "test": {
+        "type": "preference",
+        "domain": "com.apple.screensaver",
+        "key": "askForPasswordDelay",
+        "operator": "le",
+        "expected": 5
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-009",
+      "title": "sudo always asks for a password",
+      "severity": "Medium",
+      "description": "Checks that no sudoers rule uses NOPASSWD or !authenticate.",
+      "rationale": "Password-less sudo turns any compromise of the user account into full root access.",
+      "remediation": "Remove NOPASSWD and !authenticate from /etc/sudoers and /etc/sudoers.d/* (sudo visudo).",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-11"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "(NOPASSWD|!authenticate)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-010",
+      "title": "sudo authentication timeout is 15 minutes or less",
+      "severity": "Low",
+      "description": "Checks that timestamp_timeout is not above 15 minutes or disabled (-1).",
+      "rationale": "A long or infinite timeout lets anyone at an unlocked Mac run root commands.",
+      "remediation": "Add \"Defaults timestamp_timeout=0\" with \"sudo visudo -f /etc/sudoers.d/10_cissudoconfiguration\".",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "IA-11"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/sudoers",
+          "/etc/sudoers.d/*"
+        ],
+        "pattern": "timestamp_timeout\\s*=\\s*(-1|1[6-9]|[2-9][0-9]|[0-9]{3,})",
+        "expected": false
+      }
+    }
+  ]
+}
