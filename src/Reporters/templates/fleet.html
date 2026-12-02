@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinCompliance fleet report</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--text:#1d2433;--muted:#5d6678;--line:#e2e5ea;--accent:#2563eb;
+  --pass:#15803d;--pass-bg:#dcfce7;--fail:#b91c1c;--fail-bg:#fee2e2;--error:#a21caf;--error-bg:#fae8ff;
+  --skip:#b45309;--skip-bg:#fef3c7;--na:#64748b;--na-bg:#eef2f6;--manual:#0e7490;--manual-bg:#cffafe;
+  --crit:#7f1d1d;--high:#dc2626;--med:#ea580c;--low:#ca8a04;--info:#64748b;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f141b;--panel:#171d27;--text:#e6e9ef;--muted:#9aa4b5;--line:#283142;--accent:#60a5fa;
+  --pass:#4ade80;--pass-bg:#12321f;--fail:#f87171;--fail-bg:#3b1717;--error:#e879f9;--error-bg:#361a3a;
+  --skip:#fbbf24;--skip-bg:#3a2c0d;--na:#94a3b8;--na-bg:#1f2733;--manual:#22d3ee;--manual-bg:#0d3039;
+  --crit:#fca5a5;--high:#f87171;--med:#fb923c;--low:#facc15;--info:#94a3b8;}}
+:root[data-theme=dark]{
+  --bg:#0f141b;--panel:#171d27;--text:#e6e9ef;--muted:#9aa4b5;--line:#283142;--accent:#60a5fa;
+  --pass:#4ade80;--pass-bg:#12321f;--fail:#f87171;--fail-bg:#3b1717;--error:#e879f9;--error-bg:#361a3a;
+  --skip:#fbbf24;--skip-bg:#3a2c0d;--na:#94a3b8;--na-bg:#1f2733;--manual:#22d3ee;--manual-bg:#0d3039;
+  --crit:#fca5a5;--high:#f87171;--med:#fb923c;--low:#facc15;--info:#94a3b8;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0}
+header .meta{color:var(--muted);font-size:13px}
+main{max-width:1500px;margin:0 auto;padding:16px 24px 48px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card.click{cursor:pointer}.card.click:hover{border-color:var(--accent)}
+.card .n{font-size:26px;font-weight:650}
+.card .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--na-bg)}
+.bar span{display:block;height:100%}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row .k{width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .bar{flex:1}
+.row .v{width:90px;text-align:right;color:var(--muted);font-size:12px;flex:none}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 12px;flex-wrap:wrap}
+.tab{padding:8px 14px;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.filters input[type=search]{flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}
+.filters select{padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;max-width:260px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+.chip.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.count{color:var(--muted);font-size:13px;margin:6px 0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none;white-space:nowrap}
+td.num,th.num{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+tr.detail td{background:var(--bg);font-size:13px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.h-Completed{background:var(--pass-bg);color:var(--pass)}.h-Unreachable,.h-Failed{background:var(--fail-bg);color:var(--fail)}
+.h-NoPwsh,.h-Timeout,.h-Stale{background:var(--skip-bg);color:var(--skip)}.h-Missing{background:var(--na-bg);color:var(--na)}
+.ok{background:var(--pass-bg);color:var(--pass)}.nok{background:var(--fail-bg);color:var(--fail)}
+.sev{font-size:12px;font-weight:600}
+.v-Critical{color:var(--crit)}.v-High{color:var(--high)}.v-Medium{color:var(--med)}.v-Low{color:var(--low)}.v-Info{color:var(--info)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.muted{color:var(--muted)}
+.hostlist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.hostlist span{font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.score{font-weight:600}
+a{color:var(--accent)}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:32px}
+@media print{header .actions,.filters,.chips,.tabs,.btn{display:none!important}section.hidden{display:block!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>WinCompliance fleet report</h1>
+    <div class="meta" id="h-meta"></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="theme" title="Toggle light/dark">◐ Theme</button>
+    <button class="btn" onclick="window.print()">Print</button>
+  </div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Computers by severity-weighted score</h2><div id="scorebars"></div></div>
+    <div class="panel"><h2>Most common findings</h2><div id="topbars"></div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="hosts">Computers</button>
+    <button class="tab" data-tab="checks">Checks across computers</button>
+    <button class="tab" data-tab="controls">ISO 27002 controls</button>
+  </div>
+
+  <section id="tab-hosts">
+    <div class="chips" id="hostChips"></div>
+    <div class="filters">
+      <input type="search" id="hq" placeholder="Search computer, OS, domain, message, applications…">
+      <select id="hPlatform"><option value="">All platforms</option></select>
+      <select id="hCompliance"><option value="">Compliant and non-compliant</option><option value="nok">Non-compliant</option><option value="ok">Compliant</option></select>
+      <button class="btn" id="hcsv">Export CSV</button>
+    </div>
+    <div class="count" id="hcount"></div>
+    <div class="tablewrap"><table id="hostTable">
+      <thead><tr>
+        <th data-k="Name">Computer</th><th data-k="Status">Collection</th><th data-k="Compliant">Result</th>
+        <th data-k="WeightedScore" class="num">Score</th><th data-k="Critical" class="num">Crit</th><th data-k="High" class="num">High</th>
+        <th data-k="Medium" class="num">Med</th><th data-k="Low" class="num">Low</th><th data-k="Error" class="num">Err</th>
+        <th data-k="OS">OS</th><th data-k="Platform">Platform</th><th data-k="ScanTime">Scanned</th><th data-k="Message">Message</th>
+      </tr></thead><tbody></tbody>
+    </table></div>
+    <p class="count">Click a computer to open its full report. "Result" uses fail-on <b id="failon"></b>.</p>
+  </section>
+
+  <section id="tab-checks" class="hidden">
+    <div class="chips" id="sevChips"></div>
+    <div class="filters">
+      <input type="search" id="cq" placeholder="Search id, title, category, ISO control, computer…">
+      <select id="cScope"><option value="fail">Only checks that fail somewhere</option><option value="">All checks</option></select>
+      <button class="btn" id="ccsv">Export CSV</button>
+    </div>
+    <div class="count" id="ccount"></div>
+    <div class="tablewrap"><table id="checkTable">
+      <thead><tr><th data-k="Id">Check</th><th data-k="Severity">Severity</th><th data-k="Title">Title</th><th data-k="Category">Category</th><th data-k="Iso">ISO 27002</th><th data-k="Fail" class="num">Failing</th><th data-k="Pass" class="num">Passing</th><th data-k="Rate">Failure rate</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="count">Click a check to see which computers fail it and how to fix it.</p>
+  </section>
+
+  <section id="tab-controls" class="hidden">
+    <div class="tablewrap"><table id="ctlTable">
+      <thead><tr><th data-k="Id">Control</th><th data-k="Title">Title</th><th data-k="Theme">Theme</th><th data-k="Assessment">Assessment</th><th data-k="NonCompliant" class="num">Non-compliant</th><th data-k="PartiallyCompliant" class="num">Partially</th><th data-k="Compliant" class="num">Compliant</th><th data-k="Manual" class="num">Manual</th><th data-k="NotAssessed" class="num">Not assessed</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="count">Numbers are computers. Click a control to see the non-compliant computers.</p>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const DATA = /*__WC_DATA__*/null;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const arr = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+const SEVS = ["Critical","High","Medium","Low","Info"];
+const SEV_RANK = {Critical:4,High:3,Medium:2,Low:1,Info:0};
+const HSTATUS = ["Completed","Unreachable","NoPwsh","Timeout","Failed","Stale","Missing"];
+const HLABEL = {Completed:"Scanned",Unreachable:"Unreachable",NoPwsh:"No PowerShell 7",Timeout:"Timeout",Failed:"Failed",Stale:"Stale result",Missing:"Missing"};
+const hosts = arr(DATA.Hosts), checks = arr(DATA.Checks), controls = arr(DATA.Controls);
+const S = DATA.Summary;
+const state = { hstatus:new Set(), hq:"", platform:"", compliance:"", hsort:{k:"WeightedScore",dir:1}, sev:new Set(), cq:"", scope:"fail", csort:{k:"Fail",dir:-1}, ksort:{k:"Id",dir:1}, open:new Set() };
+const ctlKey = id => String(id).split(".").map(n => n.padStart(3,"0")).join(".");
+const fmtDate = v => v ? new Date(v).toLocaleString() : "";
+const scoreColor = v => v == null ? "var(--na)" : v >= 90 ? "var(--pass)" : v >= 70 ? "var(--skip)" : "var(--fail)";
+
+$("#h-meta").textContent = `${S.Hosts} computer(s) · ${S.WithResults} with results · source: ${DATA.Fleet.Source} · profile ${arr(DATA.Fleet.Profiles).join(", ") || "-"} · generated ${fmtDate(DATA.Fleet.GeneratedAt)}`;
+$("#failon").textContent = DATA.Fleet.FailOn;
+$("#foot").innerHTML = `Generated by <a href="${esc(DATA.Tool.Uri)}">${esc(DATA.Tool.Name)}</a> ${esc(DATA.Tool.Version)} · fleet ${esc(DATA.Fleet.Id)}`;
+
+// ---------- cards & charts ----------
+(function summary(){
+  const notScanned = S.Hosts - (S.ByStatus.Completed || 0);
+  const cards = [
+    ["Computers", S.Hosts, null, ()=>{state.hstatus.clear();state.compliance="";$("#hCompliance").value="";showTab("hosts");renderHosts();}],
+    ["Compliant", S.Compliant, "var(--pass)", ()=>{state.compliance="ok";$("#hCompliance").value="ok";showTab("hosts");renderHosts();}],
+    ["Non-compliant", S.NonCompliant, "var(--fail)", ()=>{state.compliance="nok";$("#hCompliance").value="nok";showTab("hosts");renderHosts();}],
+    ["Not scanned", notScanned, notScanned ? "var(--skip)" : null, ()=>{state.hstatus = new Set(HSTATUS.filter(s=>s!=="Completed"));showTab("hosts");renderHosts();}],
+    ["Average score", S.AverageWeightedScore == null ? "–" : S.AverageWeightedScore + "%", scoreColor(S.AverageWeightedScore), null],
+    ["With critical findings", S.HostsWithCritical, S.HostsWithCritical ? "var(--crit)" : null, null],
+    ["Checks failing somewhere", S.ChecksFailingSomewhere, null, ()=>showTab("checks")],
+  ];
+  $("#cards").innerHTML = cards.map((c,i)=>`<div class="card${c[3]?" click":""}" data-i="${i}"><div class="n" style="${c[2]?`color:${c[2]}`:""}">${esc(c[1])}</div><div class="l">${esc(c[0])}</div></div>`).join("");
+  $$("#cards .card").forEach(el => { const c = cards[+el.dataset.i]; if (c[3]) el.onclick = c[3]; });
+
+  const buckets = [["90–100%",90,101,"var(--pass)"],["70–89%",70,90,"var(--skip)"],["50–69%",50,70,"var(--med)"],["0–49%",0,50,"var(--fail)"]];
+  const scored = hosts.filter(h => h.WeightedScore != null);
+  const max = Math.max(1, ...buckets.map(b => scored.filter(h => h.WeightedScore >= b[1] && h.WeightedScore < b[2]).length));
+  $("#scorebars").innerHTML = buckets.map(b => { const n = scored.filter(h => h.WeightedScore >= b[1] && h.WeightedScore < b[2]).length;
+    return `<div class="row"><div class="k">${b[0]}</div><div class="bar"><span style="width:${100*n/max}%;background:${b[3]}"></span></div><div class="v">${n}</div></div>`; }).join("")
+    || `<p class="count">No results.</p>`;
+  const top = checks.filter(c => c.Fail > 0).slice(0, 8);
+  const tmax = Math.max(1, S.WithResults);
+  $("#topbars").innerHTML = top.map(c => `<div class="row" title="${esc(c.Title)}"><div class="k"><span class="sev v-${esc(c.Severity)}">●</span> <span class="mono">${esc(c.Id)}</span></div><div class="bar"><span style="width:${100*c.Fail/tmax}%;background:var(--${c.Severity==="Critical"?"crit":c.Severity==="High"?"high":c.Severity==="Medium"?"med":"low"})"></span></div><div class="v">${c.Fail} / ${S.WithResults}</div></div>`).join("")
+    || `<p class="count">No failed checks on any computer.</p>`;
+})();
+
+// ---------- tabs ----------
+function showTab(t){ $$(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); $$("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + t)); }
+$$(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ---------- hosts ----------
+const platforms = [...new Set(hosts.map(h => h.Platform).filter(Boolean))].sort();
+$("#hPlatform").insertAdjacentHTML("beforeend", platforms.map(p => `<option>${esc(p)}</option>`).join(""));
+function hostChips(){
+  $("#hostChips").innerHTML = HSTATUS.filter(s => S.ByStatus[s]).map(s => `<button class="chip${state.hstatus.has(s)?" on":""}" data-s="${s}"><span class="badge h-${s}">${esc(HLABEL[s])}</span> ${S.ByStatus[s]}</button>`).join("");
+  $$("#hostChips .chip").forEach(c => c.onclick = () => { const s = c.dataset.s; state.hstatus.has(s) ? state.hstatus.delete(s) : state.hstatus.add(s); renderHosts(); });
+}
+function filteredHosts(){
+  const q = state.hq.toLowerCase();
+  return hosts.filter(h => (!state.hstatus.size || state.hstatus.has(h.Status))
+    && (!state.platform || h.Platform === state.platform)
+    && (!state.compliance || (state.compliance === "ok" ? h.Compliant === true : h.Compliant === false))
+    && (!q || [h.Name,h.ComputerName,h.OS,h.Domain,h.Message,h.Apps,h.Status].join(" ").toLowerCase().includes(q)));
+}
+function cmp(a, b, k, dir){ let x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+  if (typeof x === "number" && typeof y === "number") return (x - y) * dir; return String(x).localeCompare(String(y), undefined, {numeric:true}) * dir; }
+function renderHosts(){
+  hostChips();
+  const list = filteredHosts().sort((a,b) => cmp(a,b,state.hsort.k,state.hsort.dir) || a.Name.localeCompare(b.Name));
+  $("#hcount").textContent = `${list.length} of ${hosts.length} computer(s)`;
+  $("#hostTable tbody").innerHTML = list.map(h => {
+    const res = h.Compliant === true ? `<span class="badge ok">Compliant</span>` : h.Compliant === false ? `<span class="badge nok">Non-compliant</span>` : "";
+    const n = v => v == null ? "" : v;
+    return `<tr class="${h.Report?"click":""}" data-r="${esc(h.Report||"")}"><td><b>${esc(h.Name)}</b>${h.ComputerName && h.ComputerName.toLowerCase() !== String(h.Name).split(".")[0].toLowerCase() ? `<div class="muted">${esc(h.ComputerName)}</div>`:""}</td>
+      <td><span class="badge h-${esc(h.Status)}">${esc(HLABEL[h.Status]||h.Status)}</span></td><td>${res}</td>
+      <td class="num score" style="color:${scoreColor(h.WeightedScore)}">${h.WeightedScore==null?"":h.WeightedScore+"%"}</td>
+      <td class="num v-Critical">${n(h.Critical)||""}</td><td class="num v-High">${n(h.High)||""}</td><td class="num v-Medium">${n(h.Medium)||""}</td><td class="num v-Low">${n(h.Low)||""}</td><td class="num">${n(h.Error)||""}</td>
+      <td>${esc(h.OS||"")}${h.Build?`<div class="muted">build ${esc(h.Build)}</div>`:""}</td><td>${esc(h.Platform||"")}</td><td>${esc(fmtDate(h.ScanTime))}${h.Elevated===false?`<div class="v-Medium">not elevated</div>`:""}</td>
+      <td class="muted" style="max-width:380px;word-break:break-word">${esc(h.Message||"")}</td></tr>`; }).join("") || `<tr><td colspan="13">No computers match the filters.</td></tr>`;
+  $$("#hostTable tbody tr.click").forEach(tr => tr.onclick = () => window.open(tr.dataset.r, "_blank"));
+}
+$("#hq").oninput = e => { state.hq = e.target.value; renderHosts(); };
+$("#hPlatform").onchange = e => { state.platform = e.target.value; renderHosts(); };
+$("#hCompliance").onchange = e => { state.compliance = e.target.value; renderHosts(); };
+$$("#hostTable th").forEach(th => th.onclick = () => { const k = th.dataset.k; state.hsort = {k, dir: state.hsort.k === k ? -state.hsort.dir : (["Name","OS","Platform","Status","Message","WeightedScore","ScanTime"].includes(k) ? 1 : -1)}; renderHosts(); });
+
+// ---------- checks ----------
+function sevChips(){
+  $("#sevChips").innerHTML = SEVS.map(s => `<button class="chip${state.sev.has(s)?" on":""}" data-s="${s}"><span class="sev v-${s}">${s}</span> ${checks.filter(c => c.Severity === s && c.Fail > 0).length}</button>`).join("");
+  $$("#sevChips .chip").forEach(c => c.onclick = () => { const s = c.dataset.s; state.sev.has(s) ? state.sev.delete(s) : state.sev.add(s); renderChecks(); });
+}
+function filteredChecks(){
+  const q = state.cq.toLowerCase();
+  return checks.filter(c => (!state.scope || c.Fail > 0) && (!state.sev.size || state.sev.has(c.Severity))
+    && (!q || [c.Id,c.Title,c.Category,c.App,arr(c.Iso27002).join(" "),arr(c.FailedHosts).join(" ")].join(" ").toLowerCase().includes(q)));
+}
+function renderChecks(){
+  sevChips();
+  const list = filteredChecks().map(c => Object.assign(c, {Iso: arr(c.Iso27002).join(" "), Rate: (c.Fail + c.Pass) ? c.Fail / (c.Fail + c.Pass) : 0, SevRank: SEV_RANK[c.Severity]||0}));
+  const k = state.csort.k === "Severity" ? "SevRank" : state.csort.k;
+  list.sort((a,b) => cmp(a,b,k,state.csort.dir) || (SEV_RANK[b.Severity]-SEV_RANK[a.Severity]) || a.Id.localeCompare(b.Id));
+  $("#ccount").textContent = `${list.length} check(s)`;
+  $("#checkTable tbody").innerHTML = list.map(c => {
+    const pct = Math.round(100 * c.Rate);
+    let html = `<tr class="click" data-id="${esc(c.Id)}"><td class="mono">${esc(c.Id)}</td><td><span class="sev v-${esc(c.Severity)}">${esc(c.Severity)}</span></td><td>${esc(c.Title)}${c.App?` <span class="muted">(${esc(c.App)})</span>`:""}</td><td>${esc(c.Category)}</td><td class="mono">${esc(c.Iso)}</td>
+      <td class="num"><b>${c.Fail}</b></td><td class="num">${c.Pass}</td><td style="min-width:140px"><div class="bar"><span style="width:${pct}%;background:var(--fail)"></span></div><div class="muted" style="font-size:11px">${pct}%</div></td></tr>`;
+    if (state.open.has(c.Id)) html += `<tr class="detail"><td colspan="8"><b>Failing on ${c.Fail} computer(s):</b><div class="hostlist">${arr(c.FailedHosts).map(h => `<span>${esc(h)}</span>`).join("") || "<span>none</span>"}</div>${c.Remediation?`<p><b>Remediation:</b> ${esc(c.Remediation)}</p>`:""}<p class="muted">Error ${c.Error} · Skipped ${c.Skipped} · N/A ${c.NotApplicable}</p></td></tr>`;
+    return html; }).join("") || `<tr><td colspan="8">No checks match the filters.</td></tr>`;
+  $$("#checkTable tbody tr.click").forEach(tr => tr.onclick = () => { const id = tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderChecks(); });
+}
+$("#cq").oninput = e => { state.cq = e.target.value; renderChecks(); };
+$("#cScope").onchange = e => { state.scope = e.target.value; renderChecks(); };
+$$("#checkTable th").forEach(th => th.onclick = () => { const k = th.dataset.k; state.csort = {k, dir: state.csort.k === k ? -state.csort.dir : (["Id","Title","Category","Iso"].includes(k) ? 1 : -1)}; renderChecks(); });
+
+// ---------- controls ----------
+function renderControls(){
+  const k = state.ksort.k;
+  const list = controls.slice().sort((a,b) => k === "Id" ? ctlKey(a.Id).localeCompare(ctlKey(b.Id)) * state.ksort.dir : (cmp(a,b,k,state.ksort.dir) || ctlKey(a.Id).localeCompare(ctlKey(b.Id))));
+  $("#ctlTable tbody").innerHTML = list.map(c => {
+    let html = `<tr class="click" data-id="${esc(c.Id)}"><td class="mono">${esc(c.Id)}</td><td>${esc(c.Title)}</td><td>${esc(c.Theme)}</td><td>${esc(c.Assessment)}</td>
+      <td class="num">${c.NonCompliant?`<span class="badge nok">${c.NonCompliant}</span>`:"0"}</td><td class="num">${c.PartiallyCompliant}</td><td class="num">${c.Compliant}</td><td class="num">${c.Manual}</td><td class="num">${c.NotAssessed}</td></tr>`;
+    if (state.open.has("ctl:" + c.Id)) html += `<tr class="detail"><td colspan="9"><b>Non-compliant computers:</b><div class="hostlist">${arr(c.NonCompliantHosts).map(h => `<span>${esc(h)}</span>`).join("") || "<span>none</span>"}</div></td></tr>`;
+    return html; }).join("");
+  $$("#ctlTable tbody tr.click").forEach(tr => tr.onclick = () => { const id = "ctl:" + tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderControls(); });
+}
+$$("#ctlTable th").forEach(th => th.onclick = () => { const k = th.dataset.k; state.ksort = {k, dir: state.ksort.k === k ? -state.ksort.dir : (["Id","Title","Theme","Assessment"].includes(k) ? 1 : -1)}; renderControls(); });
+
+// ---------- CSV ----------
+function csv(rows, cols, name){
+  const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const text = [cols.map(q).join(",")].concat(rows.map(r => cols.map(c => q(Array.isArray(r[c]) ? r[c].join(" ") : r[c])).join(","))).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], {type:"text/csv"})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("#hcsv").onclick = () => csv(filteredHosts(), ["Name","Status","Compliant","WeightedScore","Score","Critical","High","Medium","Low","Error","Skipped","OS","Build","Platform","Domain","Profile","Elevated","ScanTime","Apps","Message"], "wincompliance-fleet-hosts.csv");
+$("#ccsv").onclick = () => csv(filteredChecks(), ["Id","Severity","Title","Category","App","Iso27002","Fail","Pass","Error","Skipped","NotApplicable","FailedHosts","Remediation"], "wincompliance-fleet-checks.csv");
+
+// ---------- theme ----------
+$("#theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; };
+
+renderHosts(); renderChecks(); renderControls();
+</script>
+</body>
+</html>

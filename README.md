@@ -9,6 +9,8 @@ be verified from an endpoint are listed as **manual** items so the report covers
 > är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
 > listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil.
 > Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
+> Många servrar och klienter kan skannas på en gång över WinRM, eller skanna sig själva via GPO/Intune och
+> leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
 
 ## Features
 
@@ -26,6 +28,10 @@ be verified from an endpoint are listed as **manual** items so the report covers
 - **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,
   severity, ISO theme/control, category and application; free-text search; expandable details; ISO control view;
   CSV export of the filtered view; light/dark mode; print-friendly).
+- **Fleet scanning**: scan hundreds of servers and clients over PowerShell remoting (`remote`), or let computers
+  scan themselves with a scheduled task (GPO/Intune/SCCM) and deliver to a file share or Azure Blob (`merge`).
+  One fleet report shows every computer, the most common findings and ISO 27002 status across the estate.
+  See [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md) (Swedish).
 - **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
   for confirmation and saves previous values to a rollback file.
 - **Testable**: all Windows access goes through a provider object. A mock provider (and JSON machine descriptions
@@ -69,6 +75,10 @@ pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format con
 | `apps` | List application modules (`--detect` shows which are installed) |
 | `profiles` | List profiles |
 | `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
+| `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
+| `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
+| `package` | Create a .zip of the tool for file shares, GPO and Intune |
+| `deploy-pwsh` | Install PowerShell 7 (.msi or portable .zip) on remote computers that lack it |
 | `help`, `version` | |
 
 ### Scan options
@@ -109,6 +119,21 @@ $result | Export-WCReport -Format html,sarif -OutputDirectory .\reports
 Get-WCCheck | Where-Object { $_.references.iso27002 -contains '8.24' }
 ```
 
+### Scanning many computers
+
+```powershell
+# Push over WinRM: 32 computers at a time, one report per computer plus fleet-report.html
+pwsh -File .\wincompliance.ps1 remote --computers servers.txt --profile baseline
+
+# Computers that scan themselves (scheduled task as SYSTEM) and deliver to a share
+.\deploy\Register-WCScheduledScan.ps1 -ToolPath \\srv\WinCompliance$\tool\wincompliance-tool.zip -ResultPath \\srv\WinCompliance$\results
+pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
+```
+
+Targets need WinRM (for `remote`) and PowerShell 7; the connection itself uses Windows PowerShell 5.1, so
+computers without PowerShell 7 are reported as *NoPwsh* instead of failing silently. Full guide, including
+permissions, Intune, Azure Blob upload, security and troubleshooting: [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
+
 ## Result statuses
 
 | Status | Meaning |
@@ -141,7 +166,10 @@ src/Core/                    Engine, catalogue loader, operators, remediation
 src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
                              service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not
 src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
-src/Reporters/               console, json, csv, sarif, html (+ templates/report.html)
+src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html)
+src/Fleet/                   Remote scans (WinRM), target lists, tool package, fleet summary and merge
+deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible) and
+                             Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune)
 checks/os/*.json             Data-driven OS checks, grouped by area
 checks/os/scripts/*.ps1      Script checks for logic that does not fit a data test
 apps/<name>/app.json         Application module: detection + version rule

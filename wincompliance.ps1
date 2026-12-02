@@ -32,6 +32,10 @@ COMMANDS
   apps        List application modules (and whether they are installed, with --detect)
   profiles    List scan profiles
   controls    List ISO/IEC 27002:2022 controls and how they are assessed
+  remote      Scan many computers over PowerShell remoting (WinRM) and build a fleet report
+  merge       Build a fleet report from collected results (file share, Intune, earlier runs)
+  package     Create a .zip of the tool for file shares, GPO and Intune
+  deploy-pwsh Install PowerShell 7 on remote computers that lack it (changes the targets)
   version     Show version
   help        Show this help
 
@@ -60,6 +64,22 @@ REMEDIATION (never runs unless asked)
       --remediate --apply     Apply the changes (elevated session; asks for confirmation)
       --yes                   Do not ask for confirmation with --apply
 
+REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
+      --computers <list|file> Computer names, or a .txt (one per line) / .csv (ComputerName column) file
+      --ad-searchbase <dn>    Add enabled computer accounts from this AD OU (needs the ActiveDirectory module)
+      --ad-filter <ldap>      Extra LDAP filter for the AD lookup, e.g. "(operatingSystem=*Server*)"
+      --credential            Ask for credentials (default: the current user, Kerberos)
+      --throttle <n>          Computers scanned at the same time (default 32)
+      --timeout <seconds>     Max scan time per computer (default 1800)
+      --use-ssl, --port <n>, --authentication <type>, --configuration-name <name>   WinRM connection options
+      --pwsh-path <path>      Path to pwsh.exe on the targets (default: PATH, Program Files, ProgramData)
+      --keep-remote-files     Do not delete the temporary folder on the targets (troubleshooting)
+      --input <dirs>          merge: folders or files with collected results
+      --max-age <days>        merge: mark results older than this as stale
+      --package <file>        deploy-pwsh: PowerShell 7 .msi or .zip from github.com/PowerShell/PowerShell
+  -f, --format                Per-computer report formats (default json,html); the fleet report is always
+                              written as fleet-report.html, fleet-summary.json and CSV files
+
 EXAMPLES
   wincompliance.ps1 scan
   wincompliance.ps1 scan --profile baseline --format console,html,sarif --output C:\Reports
@@ -67,12 +87,17 @@ EXAMPLES
   wincompliance.ps1 scan --control 8.5,8.7 --severity High
   wincompliance.ps1 list --app office
   wincompliance.ps1 scan --data tests/fixtures/weak.json --format html
+  wincompliance.ps1 remote --computers servers.txt --profile baseline --throttle 50
+  wincompliance.ps1 remote --ad-searchbase "OU=Servers,DC=corp,DC=example" --credential
+  wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
+  wincompliance.ps1 package --output \\srv\WinCompliance$\wincompliance.zip
 '@
 
 function Get-Options {
     param([string[]]$ArgList)
     $aliases = @{ p = 'profile'; a = 'app'; c = 'check'; s = 'severity'; f = 'format'; o = 'output'; q = 'quiet'; h = 'help' }
-    $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json'
+    $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json',
+    'credential', 'use-ssl', 'keep-remote-files'
     $opts = @{ _ = [System.Collections.Generic.List[string]]::new() }
     for ($i = 0; $i -lt $ArgList.Count; $i++) {
         $a = $ArgList[$i]
@@ -208,6 +233,69 @@ try {
                 }
             }
             exit (Get-WCExitCode -ScanResult $result -FailOn $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' }))
+        }
+
+        'remote' {
+            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
+            if (-not $targets.Count) { throw 'Give the computers to scan with --computers <names|file> or --ad-searchbase <OU>.' }
+            if (-not $IsWindows) { throw 'Remote scans use WinRM and need a Windows computer with PowerShell 7 as controller.' }
+            $remoteArgs = @{
+                ComputerName = $targets; ProfileName = $profileName; App = Split-List $o.app; CheckId = Split-List $o.check
+                Control = Split-List $o.control; Category = Split-List $o.category; SkipOS = [bool]$o.'skip-os'; NoManual = [bool]$o.'no-manual'
+                ContentPath = $contentPath; Format = $(if ($o.format) { Split-List $o.format } else { @('json', 'html') })
+                OutputDirectory = $(if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' })
+                FailOn = $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' })
+                ThrottleLimit = $(if ($o.throttle) { [int]$o.throttle } else { 32 })
+                HostTimeoutSeconds = $(if ($o.timeout) { [int]$o.timeout } else { 1800 })
+                UseSSL = [bool]$o.'use-ssl'; KeepRemoteFiles = [bool]$o.'keep-remote-files'; Quiet = [bool]$o.quiet
+            }
+            if ($o.severity) { $remoteArgs.MinSeverity = $o.severity }
+            if ($o.port) { $remoteArgs.Port = [int]$o.port }
+            if ($o.authentication) { $remoteArgs.Authentication = $o.authentication }
+            if ($o.'configuration-name') { $remoteArgs.ConfigurationName = $o.'configuration-name' }
+            if ($o.'pwsh-path') { $remoteArgs.PwshPath = $o.'pwsh-path' }
+            if ($o.credential) { $remoteArgs.Credential = Get-Credential -Message 'Account with administrator rights on the target computers' }
+            $fleet = Invoke-WCRemoteScan @remoteArgs
+            exit (Get-WCFleetExitCode -FleetSummary $fleet)
+        }
+
+        'merge' {
+            $inputs = Split-List $o.input
+            if (-not $inputs.Count) { $inputs = @($o._ | Select-Object -Skip 1) }
+            if (-not $inputs.Count) { throw 'Give the folders with collected results with --input <dirs>.' }
+            $mergeArgs = @{
+                Path = $inputs; ComputerName = Split-List $o.computers; Quiet = [bool]$o.quiet
+                OutputDirectory = $(if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' })
+                FailOn = $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' })
+                MaxAgeDays = $(if ($o.'max-age') { [int]$o.'max-age' } else { 0 })
+                Format = $(if ($o.format) { Split-List $o.format } else { @('html') })
+            }
+            $fleet = Invoke-WCFleetMerge @mergeArgs
+            exit (Get-WCFleetExitCode -FleetSummary $fleet)
+        }
+
+        'package' {
+            $target = if ($o.output) { $o.output } else { Join-Path (Get-Location) 'wincompliance-tool.zip' }
+            if ((Test-Path -LiteralPath $target -PathType Container) -or $target -notmatch '\.zip$') { $target = Join-Path $target 'wincompliance-tool.zip' }
+            $profileFile = if ($o.profile -and $o.profile -match '\.json$' -and (Test-Path -LiteralPath $o.profile)) { $o.profile } else { $null }
+            $pkg = New-WCToolPackage -ContentPath $contentPath -ProfileFile $profileFile -Path $target
+            Write-Host "Package written: $((Resolve-Path -LiteralPath $target).Path) ($($pkg.Files) files, $([math]::Round($pkg.Bytes.Length / 1KB)) KB)"
+            if ($pkg.ScanArguments.Count) { Write-Host "Pass these scan options to Invoke-WCHostScan.ps1 -ScanArguments: $($pkg.ScanArguments -join ' ')" }
+            exit 0
+        }
+
+        'deploy-pwsh' {
+            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
+            if (-not $targets.Count) { throw 'Give the computers with --computers <names|file> or --ad-searchbase <OU>.' }
+            if (-not $o.package) { throw 'Give the PowerShell 7 package with --package <PowerShell-7.x-win-x64.msi|.zip>.' }
+            $installArgs = @{ ComputerName = $targets; PackagePath = $o.package; UseSSL = [bool]$o.'use-ssl'; Confirm = -not [bool]$o.yes }
+            if ($o.throttle) { $installArgs.ThrottleLimit = [int]$o.throttle }
+            if ($o.port) { $installArgs.Port = [int]$o.port }
+            if ($o.authentication) { $installArgs.Authentication = $o.authentication }
+            if ($o.credential) { $installArgs.Credential = Get-Credential -Message 'Account with administrator rights on the target computers' }
+            $res = @(Install-WCRemotePwsh @installArgs)
+            $res | Sort-Object Status, ComputerName | Format-Table ComputerName, Status, Message -AutoSize -Wrap | Out-String -Width 250 | Write-Host
+            exit $(if (@($res | Where-Object Status -In 'Failed', 'Unreachable').Count) { 2 } else { 0 })
         }
 
         default { Write-Host "Unknown command '$command'.`n"; Write-Host $usage; exit 2 }
