@@ -1,13 +1,13 @@
 # Server application modules (Windows server roles and server software) and the test types they use.
 BeforeDiscovery {
-    $script:serverApps = @('ad-ds', 'dns-server', 'dhcp-server', 'iis', 'file-server', 'rds', 'wsus', 'ad-cs', 'sql-server', 'exchange', 'veeam', 'rubrik')
+    $script:serverApps = @('ad-ds', 'dns-server', 'dhcp-server', 'iis', 'file-server', 'rds', 'wsus', 'ad-cs', 'sql-server', 'exchange', 'veeam', 'rubrik', 'openssh-server')
 }
 
 BeforeAll {
     Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:fixtures = Join-Path $PSScriptRoot 'fixtures'
     $script:now = [datetime]'2026-12-01T12:00:00'
-    $script:serverApps = @('ad-ds', 'dns-server', 'dhcp-server', 'iis', 'file-server', 'rds', 'wsus', 'ad-cs', 'sql-server', 'exchange', 'veeam', 'rubrik')
+    $script:serverApps = @('ad-ds', 'dns-server', 'dhcp-server', 'iis', 'file-server', 'rds', 'wsus', 'ad-cs', 'sql-server', 'exchange', 'veeam', 'rubrik', 'openssh-server')
     function Invoke-ServerScan([string]$Fixture, [string[]]$App) {
         Invoke-WCScan -App $App -SkipOS -Provider (New-WCMockProvider -Path (Join-Path $fixtures "$Fixture.json")) -Now $now
     }

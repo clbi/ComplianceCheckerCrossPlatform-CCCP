@@ -1,0 +1,166 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "KVM / libvirt",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-KVM-001",
+      "title": "libvirt confines virtual machines with SELinux or AppArmor",
+      "severity": "High",
+      "description": "Checks that security_driver is not \"none\" in qemu.conf.",
+      "rationale": "Without sVirt confinement a compromised QEMU process can reach other VMs and the host.",
+      "remediation": {
+        "text": "Remove security_driver = \"none\" (the default picks SELinux or AppArmor).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.22",
+          "8.2"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/libvirt/qemu.conf",
+        "pattern": "^\\s*security_driver\\s*=\\s*\"none\"",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-KVM-002",
+      "title": "VM consoles (VNC/SPICE) are not open on every interface",
+      "severity": "High",
+      "description": "Checks vnc_listen and spice_listen in qemu.conf are not 0.0.0.0 or ::.",
+      "rationale": "Open VM consoles give keyboard access to virtual machines.",
+      "remediation": {
+        "text": "vnc_listen = \"127.0.0.1\" and spice_listen = \"127.0.0.1\"; reach consoles through SSH or the management tool.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/libvirt/qemu.conf",
+        "pattern": "^\\s*(vnc|spice)_listen\\s*=\\s*\"(0\\.0\\.0\\.0|::)\"",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-KVM-003",
+      "title": "libvirt does not listen on TCP without authentication or TLS",
+      "severity": "High",
+      "description": "Checks libvirtd.conf for listen_tcp = 1 and auth_tcp = \"none\".",
+      "rationale": "An unauthenticated libvirt TCP socket gives full control over every VM.",
+      "remediation": {
+        "text": "listen_tcp = 0 (use listen_tls with certificates or qemu+ssh://) and never auth_tcp = \"none\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/libvirt/libvirtd.conf",
+            "pattern": "^\\s*listen_tcp\\s*=\\s*1",
+            "expected": false
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/libvirt/libvirtd.conf",
+            "pattern": "^\\s*auth_tcp\\s*=\\s*\"none\"",
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-KVM-004",
+      "title": "The libvirt management socket is not world-writable",
+      "severity": "High",
+      "description": "Checks unix_sock_rw_perms in libvirtd.conf is not 0777/0666.",
+      "rationale": "Write access to the socket gives root-equivalent control of the host.",
+      "remediation": {
+        "text": "unix_sock_rw_perms = \"0770\" with unix_sock_group = \"libvirt\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/libvirt/libvirtd.conf",
+        "pattern": "^\\s*unix_sock_rw_perms\\s*=\\s*\"0?(777|666|776|766)\"",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-KVM-005",
+      "title": "VM consoles use TLS",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks vnc_tls = 1 in qemu.conf.",
+      "rationale": "Console traffic includes keystrokes such as passwords.",
+      "remediation": {
+        "text": "vnc_tls = 1 with certificates in /etc/pki/libvirt-vnc.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/libvirt/qemu.conf",
+        "pattern": "^\\s*vnc_tls\\s*=\\s*1",
+        "expected": true
+      }
+    }
+  ]
+}

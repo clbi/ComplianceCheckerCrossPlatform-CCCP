@@ -1,0 +1,28 @@
+{
+  "name": "proxmox",
+  "displayName": "Proxmox VE",
+  "vendor": "Proxmox Server Solutions",
+  "os": [
+    "Linux"
+  ],
+  "description": "Proxmox Virtual Environment hosts: updates, datacenter firewall, two-factor authentication and the pveproxy web interface.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^pve-manager$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/pve",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^pve-manager$"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "postfix",
+  "displayName": "Postfix",
+  "vendor": "Postfix",
+  "os": [
+    "Linux"
+  ],
+  "description": "Postfix as a mail server (main.cf): TLS, relay restrictions and information disclosure. Postfix that only listens on loopback (inet_interfaces = loopback-only) is a local mailer covered by the OS checks, so the module is not applicable there.",
+  "detection": {
+    "type": "all",
+    "tests": [
+      {
+        "type": "any",
+        "tests": [
+          {
+            "type": "package",
+            "name": "^postfix$",
+            "installed": true
+          },
+          {
+            "type": "file",
+            "path": "/etc/postfix/main.cf",
+            "exists": true
+          }
+        ]
+      },
+      {
+        "type": "not",
+        "test": {
+          "type": "configValue",
+          "path": "/etc/postfix/main.cf",
+          "key": "inet_interfaces",
+          "operator": "match",
+          "expected": "^(loopback-only|localhost|127\\.0\\.0\\.1|\\[?::1\\]?)$"
+        }
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^postfix$"
+  }
+}

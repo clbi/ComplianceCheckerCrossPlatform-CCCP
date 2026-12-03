@@ -1,0 +1,18 @@
+{
+  "name": "podman",
+  "displayName": "Podman",
+  "vendor": "Red Hat / containers",
+  "os": [
+    "Linux"
+  ],
+  "description": "Podman container engine: registry and image trust configuration (/etc/containers).",
+  "detection": {
+    "type": "package",
+    "name": "^podman$",
+    "installed": true
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^podman$"
+  }
+}

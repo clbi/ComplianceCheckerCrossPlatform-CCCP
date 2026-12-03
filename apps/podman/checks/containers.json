@@ -1,0 +1,137 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Podman",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PODMAN-001",
+      "title": "Podman does not use insecure registries",
+      "severity": "Medium",
+      "description": "Checks registries.conf (and registries.conf.d) for insecure = true.",
+      "rationale": "Images pulled over plain HTTP or unverified TLS can be replaced in transit.",
+      "remediation": {
+        "text": "Remove \"insecure = true\" and give registries valid certificates.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.19"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/containers/registries.conf",
+          "/etc/containers/registries.conf.d/*.conf"
+        ],
+        "pattern": "^\\s*insecure\\s*=\\s*true",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-PODMAN-002",
+      "title": "Podman image trust policy does not accept everything by default",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that the \"default\" policy in /etc/containers/policy.json is not insecureAcceptAnything.",
+      "rationale": "A reject default with signedBy rules for trusted registries stops unsigned or tampered images.",
+      "remediation": {
+        "text": "Set \"default\": [{\"type\": \"reject\"}] and add signedBy / sigstoreSigned entries per trusted registry.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.7"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-14",
+          "SI-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/containers/policy.json",
+        "pattern": "\"default\"\\s*:\\s*\\[\\s*\\{\\s*\"type\"\\s*:\\s*\"insecureAcceptAnything\"",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-PODMAN-003",
+      "title": "Podman uses short-name enforcing",
+      "severity": "Low",
+      "description": "Checks short-name-mode = \"enforcing\" in registries.conf.",
+      "rationale": "Short names resolved against several registries can pull a look-alike image from the wrong one.",
+      "remediation": {
+        "text": "short-name-mode = \"enforcing\" in /etc/containers/registries.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.19"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-14"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/containers/registries.conf",
+          "/etc/containers/registries.conf.d/*.conf"
+        ],
+        "key": "short-name-mode",
+        "operator": "match",
+        "expected": "^\"?enforcing\"?$"
+      }
+    },
+    {
+      "id": "WC-PODMAN-004",
+      "title": "The Podman registry and policy configuration is protected",
+      "severity": "Medium",
+      "description": "Checks registries.conf and policy.json: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change these files decides which images are trusted.",
+      "remediation": {
+        "text": "chown root:root /etc/containers/registries.conf /etc/containers/policy.json; chmod 644 both.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "CM-5"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/containers/registries.conf",
+          "/etc/containers/policy.json"
+        ],
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    }
+  ]
+}

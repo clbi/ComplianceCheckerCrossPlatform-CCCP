@@ -1,0 +1,15 @@
+{
+  "name": "openssh-server",
+  "displayName": "OpenSSH Server (Windows)",
+  "vendor": "Microsoft / OpenBSD",
+  "os": [
+    "Windows"
+  ],
+  "description": "The OpenSSH Server optional feature on Windows (%ProgramData%\\ssh\\sshd_config). OpenSSH on Linux and macOS is covered by the OS checks.",
+  "detection": {
+    "type": "service",
+    "name": "sshd",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

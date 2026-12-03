@@ -1,0 +1,303 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "OpenSSH Server",
+    "os": [
+      "Windows"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-WSSH-001",
+      "title": "OpenSSH Server on Windows does not allow password logons",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks PasswordAuthentication no in %ProgramData%\\ssh\\sshd_config.",
+      "rationale": "Key-based logons cannot be guessed or sprayed; password logons over SSH are a common brute-force target.",
+      "remediation": {
+        "text": "Set \"PasswordAuthentication no\" in %ProgramData%\\ssh\\sshd_config after keys are deployed, then Restart-Service sshd.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2",
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "key": "PasswordAuthentication",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-WSSH-002",
+      "title": "OpenSSH Server on Windows does not allow empty passwords",
+      "severity": "High",
+      "description": "Checks that PermitEmptyPasswords is not yes.",
+      "rationale": "Accounts with an empty password could log on remotely.",
+      "remediation": {
+        "text": "Set \"PermitEmptyPasswords no\" (the default) in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "key": "PermitEmptyPasswords",
+        "operator": "eq",
+        "expected": "no",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WSSH-003",
+      "title": "OpenSSH Server on Windows limits authentication attempts",
+      "severity": "Medium",
+      "description": "Checks MaxAuthTries 4 or less.",
+      "rationale": "Fewer attempts per connection slow down password guessing.",
+      "remediation": {
+        "text": "Set \"MaxAuthTries 4\" in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "4.10"
+        ],
+        "nist": [
+          "AC-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "key": "MaxAuthTries",
+        "operator": "le",
+        "expected": 4
+      }
+    },
+    {
+      "id": "WC-WSSH-004",
+      "title": "OpenSSH Server on Windows logs at INFO or VERBOSE level",
+      "severity": "Low",
+      "description": "Checks that LogLevel is INFO (the default) or VERBOSE.",
+      "rationale": "Logons and failures must be recorded to investigate misuse.",
+      "remediation": {
+        "text": "Set \"LogLevel VERBOSE\" (or remove a QUIET/ERROR setting) in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "key": "LogLevel",
+        "operator": "match",
+        "expected": "^(INFO|VERBOSE)$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WSSH-005",
+      "title": "OpenSSH Server on Windows does not offer weak ciphers",
+      "severity": "Medium",
+      "description": "Checks the Ciphers line for 3DES, arcfour, Blowfish, CAST and CBC-mode ciphers.",
+      "rationale": "Weak or CBC-mode ciphers allow attacks on captured traffic.",
+      "remediation": {
+        "text": "Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "pattern": "^\\s*Ciphers\\s+.*(3des|arcfour|blowfish|cast128|-cbc)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-WSSH-006",
+      "title": "OpenSSH Server on Windows does not offer weak MAC algorithms",
+      "severity": "Medium",
+      "description": "Checks the MACs line for MD5, SHA-1 and 64/96-bit MACs.",
+      "rationale": "Weak MACs make it easier to tamper with traffic.",
+      "remediation": {
+        "text": "MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "pattern": "^\\s*MACs\\s+.*(hmac-md5|hmac-sha1|umac-64|-96)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-WSSH-007",
+      "title": "OpenSSH Server on Windows is limited to specific users or groups",
+      "severity": "Medium",
+      "description": "Checks for an AllowGroups or AllowUsers line.",
+      "rationale": "Without a list every local and domain account with a password can log on over SSH.",
+      "remediation": {
+        "text": "AllowGroups administrators \"example\\ssh-users\" in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "pattern": "^\\s*(AllowGroups|AllowUsers)\\s+\\S",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-WSSH-008",
+      "title": "OpenSSH Server on Windows does not allow TCP forwarding",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks AllowTcpForwarding no.",
+      "rationale": "Forwarding turns the server into a tunnel past firewalls.",
+      "remediation": {
+        "text": "Set \"AllowTcpForwarding no\" in sshd_config (allow it per user with a Match block where needed).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "key": "AllowTcpForwarding",
+        "operator": "eq",
+        "expected": "no"
+      }
+    },
+    {
+      "id": "WC-WSSH-009",
+      "title": "OpenSSH Server on Windows has a login grace time of one minute or less",
+      "severity": "Low",
+      "description": "Checks LoginGraceTime 60 seconds (or 1m) or less; the default is 120.",
+      "rationale": "Unauthenticated connections tie up the server and are used in denial-of-service attacks.",
+      "remediation": {
+        "text": "Set \"LoginGraceTime 60\" in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "4.10"
+        ],
+        "nist": [
+          "AC-11"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "pattern": "^\\s*LoginGraceTime\\s+([1-5]?[0-9]|60|1m)\\s*$",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-WSSH-010",
+      "title": "OpenSSH Server on Windows shows a warning banner",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for a Banner line that is not \"none\".",
+      "rationale": "A logon banner states that use is monitored and restricted to authorised users.",
+      "remediation": {
+        "text": "Banner __PROGRAMDATA__/ssh/banner.txt in sshd_config.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.10"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "%ProgramData%\\ssh\\sshd_config",
+        "pattern": "^\\s*Banner\\s+(?!none\\b)\\S",
+        "expected": true
+      }
+    }
+  ]
+}

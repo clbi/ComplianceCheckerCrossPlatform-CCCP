@@ -141,6 +141,10 @@
       "Status": "Stopped",
       "StartType": "Manual"
     },
+    "sshd": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
     "MSExchangeMitigation": {
       "Status": "Stopped",
       "StartType": "Disabled"
@@ -324,6 +328,7 @@
     ]
   },
   "fileContent": {
+    "%ProgramData%\\ssh\\sshd_config": "#PasswordAuthentication yes\nPermitEmptyPasswords yes\nMaxAuthTries 10\nLogLevel QUIET\nCiphers aes128-cbc,3des-cbc,aes256-ctr\nMACs hmac-sha1,hmac-md5\nBanner none\nSubsystem sftp sftp-server.exe",
     "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.applicationHost>\n    <applicationPools>\n      <add name=\"DefaultAppPool\" />\n      <add name=\"Legacy\"><processModel identityType=\"LocalSystem\" /></add>\n    </applicationPools>\n    <sites>\n      <site name=\"Default Web Site\" id=\"1\">\n        <bindings><binding protocol=\"https\" bindingInformation=\"*:443:\" /></bindings>\n        <logFile enabled=\"false\" />\n      </site>\n      <site name=\"FTP\" id=\"2\">\n        <bindings><binding protocol=\"ftp\" bindingInformation=\"*:21:\" /></bindings>\n        <ftpServer><security><ssl controlChannelPolicy=\"SslAllow\" dataChannelPolicy=\"SslAllow\" /></security></ftpServer>\n      </site>\n      <siteDefaults><logFile logFormat=\"W3C\" directory=\"%SystemDrive%\\inetpub\\logs\\LogFiles\" /></siteDefaults>\n    </sites>\n  </system.applicationHost>\n  <system.webServer>\n    <directoryBrowse enabled=\"true\" />\n    <httpErrors errorMode=\"Detailed\" />\n    <handlers accessPolicy=\"Read, Write, Script\" />\n    <httpProtocol><customHeaders><clear /><add name=\"X-Powered-By\" value=\"ASP.NET\" /></customHeaders></httpProtocol>\n    <security>\n      <authentication><anonymousAuthentication enabled=\"true\" userName=\"IUSR\" /></authentication>\n      <isapiCgiRestriction notListedIsapisAllowed=\"true\" notListedCgisAllowed=\"false\" />\n      <requestFiltering allowDoubleEscaping=\"true\">\n        <requestLimits maxAllowedContentLength=\"2147483647\" />\n      </requestFiltering>\n    </security>\n  </system.webServer>\n  <location path=\"Default Web Site/EWS\">\n    <system.webServer><security><authentication><windowsAuthentication enabled=\"true\"><extendedProtection tokenChecking=\"None\" /></windowsAuthentication></authentication></security></system.webServer>\n  </location>\n  <location path=\"Default Web Site/App\"><system.web><compilation debug=\"true\" /></system.web></location>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.web><deployment retail=\"false\" /></system.web>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>"

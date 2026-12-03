@@ -1,0 +1,32 @@
+{
+  "name": "nfs-server",
+  "displayName": "NFS server",
+  "vendor": "Linux kernel NFS server",
+  "os": [
+    "Linux"
+  ],
+  "description": "Linux kernel NFS server exports (/etc/exports, /etc/exports.d).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^nfs-kernel-server$",
+        "installed": true
+      },
+      {
+        "type": "fileLine",
+        "paths": [
+          "/etc/exports",
+          "/etc/exports.d/*.exports"
+        ],
+        "pattern": "^\\s*/",
+        "expected": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(nfs-kernel-server|nfs-utils)$"
+  }
+}

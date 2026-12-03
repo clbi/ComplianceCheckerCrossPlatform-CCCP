@@ -1,0 +1,28 @@
+{
+  "name": "kvm",
+  "displayName": "KVM / libvirt",
+  "vendor": "libvirt / QEMU",
+  "os": [
+    "Linux"
+  ],
+  "description": "KVM hosts managed with libvirt (qemu.conf and libvirtd.conf): VM confinement, console exposure and management socket.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^(libvirt-daemon-system|libvirt-daemon|libvirt-daemon-driver-qemu)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/libvirt/qemu.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(libvirt-daemon-system|libvirt-daemon)$"
+  }
+}

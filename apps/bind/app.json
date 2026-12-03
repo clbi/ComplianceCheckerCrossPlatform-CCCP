@@ -1,0 +1,33 @@
+{
+  "name": "bind",
+  "displayName": "BIND",
+  "vendor": "ISC",
+  "os": [
+    "Linux"
+  ],
+  "description": "ISC BIND 9 name server (named.conf and its includes on Debian/Ubuntu and RHEL layouts).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^(bind9|bind)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/bind/named.conf",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/named.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(bind9|bind)$"
+  }
+}

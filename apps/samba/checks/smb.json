@@ -1,0 +1,240 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Samba",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-SMB-001",
+      "title": "Samba does not accept SMB1",
+      "severity": "High",
+      "description": "Checks server min protocol in [global] is SMB2 or later (the default since Samba 4.11).",
+      "rationale": "SMB1 has no protection against downgrade and man-in-the-middle attacks and was used by WannaCry.",
+      "remediation": {
+        "text": "server min protocol = SMB2_10 (or SMB3) in [global].",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Samba guidance"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/samba/smb.conf",
+        "key": "server min protocol",
+        "section": "global",
+        "operator": "match",
+        "expected": "^SMB(2|3)",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SMB-002",
+      "title": "Samba requires SMB signing",
+      "severity": "Medium",
+      "description": "Checks server signing = mandatory in [global].",
+      "rationale": "Signing stops relay and tampering attacks on SMB sessions.",
+      "remediation": {
+        "text": "server signing = mandatory in [global].",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/samba/smb.conf",
+        "key": "server signing",
+        "section": "global",
+        "operator": "match",
+        "expected": "^(mandatory|required)$"
+      }
+    },
+    {
+      "id": "WC-SMB-003",
+      "title": "Samba encrypts SMB traffic",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks server smb encrypt (or smb encrypt) = required in [global].",
+      "rationale": "SMB3 encryption protects file contents on the network.",
+      "remediation": {
+        "text": "server smb encrypt = required in [global] (clients must support SMB3).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "configValue",
+            "path": "/etc/samba/smb.conf",
+            "key": "server smb encrypt",
+            "section": "global",
+            "operator": "match",
+            "expected": "^(required|mandatory)$"
+          },
+          {
+            "type": "configValue",
+            "path": "/etc/samba/smb.conf",
+            "key": "smb encrypt",
+            "section": "global",
+            "operator": "match",
+            "expected": "^(required|mandatory)$"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-SMB-004",
+      "title": "Samba does not allow NTLMv1",
+      "severity": "High",
+      "description": "Checks ntlm auth in [global] is ntlmv2-only, no or disabled (the default since Samba 4.5).",
+      "rationale": "NTLMv1 responses can be cracked quickly.",
+      "remediation": {
+        "text": "ntlm auth = ntlmv2-only (or disabled) in [global].",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/samba/smb.conf",
+        "key": "ntlm auth",
+        "section": "global",
+        "operator": "match",
+        "expected": "^(ntlmv2-only|no|disabled|mschapv2-and-ntlmv2-only)$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SMB-005",
+      "title": "Samba shares do not allow guest access",
+      "severity": "High",
+      "description": "Checks smb.conf for \"guest ok = yes\" or \"public = yes\".",
+      "rationale": "Guest shares can be read (and often written) without any account.",
+      "remediation": {
+        "text": "Remove guest ok / public from every share and set map to guest = never in [global].",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/samba/smb.conf",
+        "pattern": "^\\s*(guest\\s+ok|public)\\s*=\\s*(yes|true|1)\\s*$",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-SMB-006",
+      "title": "Samba restricts anonymous access",
+      "severity": "Medium",
+      "description": "Checks restrict anonymous = 2 in [global].",
+      "rationale": "Anonymous sessions can enumerate users and shares.",
+      "remediation": {
+        "text": "restrict anonymous = 2 in [global].",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/samba/smb.conf",
+        "key": "restrict anonymous",
+        "section": "global",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-SMB-007",
+      "title": "The Samba configuration is protected",
+      "severity": "Medium",
+      "description": "Checks /etc/samba/smb.conf: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change smb.conf can share any directory.",
+      "remediation": {
+        "text": "chown root:root /etc/samba/smb.conf; chmod 644 /etc/samba/smb.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "CM-5"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/samba/smb.conf",
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    }
+  ]
+}

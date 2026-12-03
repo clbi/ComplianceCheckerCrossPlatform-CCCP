@@ -1,0 +1,153 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "NFS server",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-NFS-001",
+      "title": "NFS exports do not use no_root_squash",
+      "severity": "High",
+      "description": "Checks /etc/exports and /etc/exports.d for no_root_squash.",
+      "rationale": "With no_root_squash, root on any client is root on the exported files.",
+      "remediation": {
+        "text": "Remove no_root_squash from every export (root_squash is the default) and run exportfs -ra.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.2"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/exports",
+          "/etc/exports.d/*.exports"
+        ],
+        "pattern": "no_root_squash",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NFS-002",
+      "title": "NFS exports are not open to every host",
+      "severity": "High",
+      "description": "Checks for exports to \"*\" or to an option list without a host (which means every host).",
+      "rationale": "An export without a host restriction can be mounted by anyone who can reach the server.",
+      "remediation": {
+        "text": "List the clients or networks in each export, e.g. /srv/data 10.0.0.0/24(rw,sync).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/exports",
+          "/etc/exports.d/*.exports"
+        ],
+        "pattern": "^\\s*\\S+\\s+(.*\\s)?(\\*\\(|\\*\\s*$|\\()",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NFS-003",
+      "title": "NFS exports do not use the insecure option",
+      "severity": "Medium",
+      "description": "Checks for the insecure export option.",
+      "rationale": "insecure accepts requests from unprivileged ports, so any user on a client can forge requests.",
+      "remediation": {
+        "text": "Remove \"insecure\" from the export options.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/exports",
+          "/etc/exports.d/*.exports"
+        ],
+        "pattern": "[(,]insecure[,)]",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NFS-004",
+      "title": "NFS exports use Kerberos security",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that exports use sec=krb5, krb5i or krb5p and that no export uses sec=sys.",
+      "rationale": "With sec=sys the server trusts the user and group ids the client sends.",
+      "remediation": {
+        "text": "Configure Kerberos for NFS and add sec=krb5p (or krb5i) to every export.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "IA-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/exports",
+              "/etc/exports.d/*.exports"
+            ],
+            "pattern": "sec=krb5",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/exports",
+              "/etc/exports.d/*.exports"
+            ],
+            "pattern": "sec=(sys|[a-z0-9:]*:sys)",
+            "expected": false
+          }
+        ]
+      }
+    }
+  ]
+}
