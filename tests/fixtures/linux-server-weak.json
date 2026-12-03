@@ -50,7 +50,21 @@
     "/etc/apt/sources.list.d/debian.list": "deb http://deb.debian.org/debian bookworm main",
     "/etc/pve/firewall/cluster.fw": "[OPTIONS]\nenable: 0",
     "/etc/pve/priv/tfa.cfg": "{\"users\":{}}",
-    "/etc/default/pveproxy": "CIPHERS=\"HIGH:RC4-SHA:DES-CBC3-SHA\""
+    "/etc/default/pveproxy": "CIPHERS=\"HIGH:RC4-SHA:DES-CBC3-SHA\"",
+    "/etc/prometheus/prometheus.yml": "global:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: [localhost:9100]",
+    "/etc/default/prometheus": "ARGS=\"--web.enable-admin-api --web.enable-lifecycle\"",
+    "/etc/grafana/grafana.ini": "[server]\nprotocol = http\n[security]\nadmin_password = admin\nsecret_key = SW2YcwTIb9zpOOhoPsMm\ncookie_secure = false\n[users]\nallow_sign_up = true\n[auth.anonymous]\nenabled = true\n[snapshots]\nenabled = true",
+    "/etc/zabbix/zabbix_agent2.conf": "Server=0.0.0.0/0\nAllowKey=system.run[*]\nTLSAccept=unencrypted",
+    "/etc/zabbix/zabbix_server.conf": "DBName=zabbix\nDBUser=zabbix\nDBPassword=secret",
+    "/etc/ansible/ansible.cfg": "[defaults]\ninventory = /etc/ansible/hosts\nhost_key_checking = False",
+    "/etc/ansible/hosts": "[web]\nweb01 ansible_host=10.0.0.11 ansible_user=root ansible_password=Summer2024",
+    "/etc/gitlab/gitlab.rb": "external_url 'http://gitlab.example.com'\nnginx['ssl_protocols'] = \"TLSv1 TLSv1.1 TLSv1.2\"\nnode_exporter['listen_address'] = '0.0.0.0:9100'",
+    "/var/lib/jenkins/config.xml": "<?xml version='1.1' encoding='UTF-8'?>\n<hudson>\n  <numExecutors>2</numExecutors>\n  <useSecurity>false</useSecurity>\n  <authorizationStrategy class=\"hudson.security.AuthorizationStrategy$Unsecured\"/>\n  <authorizationStrategy class=\"hudson.security.FullControlOnceLoggedInAuthorizationStrategy\">\n    <denyAnonymousReadAccess>false</denyAnonymousReadAccess>\n  </authorizationStrategy>\n</hudson>",
+    "/etc/gitea/app.ini": "[server]\nPROTOCOL = http\n[service]\nDISABLE_REGISTRATION = false\n[security]\nINSTALL_LOCK = false\nMIN_PASSWORD_LENGTH = 6\n[database]\nINSTALL_LOCK = true",
+    "/etc/systemd/system/webapp.service": "[Service]\nExecStart=/usr/bin/node --inspect=0.0.0.0:9229 /srv/app/server.js\nEnvironment=NODE_TLS_REJECT_UNAUTHORIZED=0",
+    "/etc/npmrc": "strict-ssl=false",
+    "/etc/java-21-openjdk/security/java.security": "jdk.certpath.disabledAlgorithms=MD2, RSA keySize < 1024\njdk.tls.disabledAlgorithms=RC4, DES, MD5withRSA",
+    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = On\ndisplay_errors = On\nlog_errors = Off\nallow_url_include = On\ndisable_functions = pcntl_alarm\n[Session]\nsession.cookie_httponly = 0\nsession.use_strict_mode = 0"
   },
   "files": {
     "/etc/rubrik": {
@@ -202,6 +216,62 @@
       "Owner": "root",
       "Group": "www-data",
       "Type": "Directory"
+    },
+    "/etc/prometheus/prometheus.yml": {
+      "Mode": "0666",
+      "Owner": "nobody",
+      "Group": "root"
+    },
+    "/etc/grafana/grafana.ini": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "grafana"
+    },
+    "/etc/zabbix/zabbix_agent2.conf": {
+      "Mode": "0666",
+      "Owner": "zabbix",
+      "Group": "root"
+    },
+    "/etc/zabbix/zabbix_server.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/zabbix/web/zabbix.conf.php": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "www-data"
+    },
+    "/etc/ansible/ansible.cfg": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab.rb": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab-secrets.json": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/jenkins/secrets": {
+      "Mode": "0755",
+      "Owner": "jenkins",
+      "Group": "jenkins",
+      "Type": "Directory"
+    },
+    "/var/lib/jenkins/secrets/master.key": {
+      "Mode": "0644",
+      "Owner": "jenkins",
+      "Group": "jenkins"
+    },
+    "/etc/gitea/app.ini": {
+      "Mode": "0666",
+      "Owner": "git",
+      "Group": "git"
     }
   },
   "directories": {},
@@ -283,6 +353,34 @@
       "StartType": "Enabled"
     },
     "pveproxy.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "prometheus.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "grafana-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-agent2.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "jenkins.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "gitea.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "php8.3-fpm.service": {
       "Status": "Running",
       "StartType": "Enabled"
     }
@@ -396,6 +494,66 @@
     {
       "Name": "pve-manager",
       "Version": "8.2.7",
+      "Publisher": ""
+    },
+    {
+      "Name": "prometheus",
+      "Version": "2.45.3+ds-2ubuntu0.2",
+      "Publisher": ""
+    },
+    {
+      "Name": "grafana",
+      "Version": "11.3.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-agent2",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-server-pgsql",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "ansible-core",
+      "Version": "2.16.3-0ubuntu2",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitlab-ce",
+      "Version": "17.5.2-ce.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "jenkins",
+      "Version": "2.479.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitea",
+      "Version": "1.22.3",
+      "Publisher": ""
+    },
+    {
+      "Name": "nodejs",
+      "Version": "18.19.1+dfsg-6ubuntu5",
+      "Publisher": ""
+    },
+    {
+      "Name": "openjdk-21-jre-headless",
+      "Version": "21.0.5+11-1ubuntu1~24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "openjdk-19-jre-headless",
+      "Version": "19.0.2+7-4",
+      "Publisher": ""
+    },
+    {
+      "Name": "php8.3-fpm",
+      "Version": "8.3.6-0ubuntu0.24.04.3",
       "Publisher": ""
     }
   ],

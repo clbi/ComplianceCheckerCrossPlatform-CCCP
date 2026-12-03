@@ -1,0 +1,33 @@
+{
+  "name": "php",
+  "displayName": "PHP",
+  "vendor": "The PHP Group",
+  "os": [
+    "Linux"
+  ],
+  "description": "PHP runtime for web servers (php.ini for FPM, Apache and CGI): information disclosure, remote includes, logging, sessions and dangerous functions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^php[0-9.]*-(fpm|cgi)$",
+        "installed": true
+      },
+      {
+        "type": "package",
+        "name": "^(libapache2-mod-php[0-9.]*|php-fpm|php)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/php.ini",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^php[0-9.]*-(fpm|cgi|common)$"
+  }
+}

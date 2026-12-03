@@ -1,0 +1,262 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Grafana",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-GRAF-001",
+      "title": "Grafana does not use the default admin password",
+      "severity": "High",
+      "description": "Checks admin_password in [security] is not \"admin\".",
+      "rationale": "The default password is the first one attackers try.",
+      "remediation": {
+        "text": "Change the admin password in the UI (or grafana-cli admin reset-admin-password) and remove admin_password from grafana.ini.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.7"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "admin_password",
+        "section": "security",
+        "operator": "notMatch",
+        "expected": "^admin$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-GRAF-002",
+      "title": "Grafana does not use the default secret key",
+      "severity": "High",
+      "description": "Checks that secret_key in [security] is set and is not the shipped default.",
+      "rationale": "The secret key encrypts data source passwords; the default is public.",
+      "remediation": {
+        "text": "Set a long random secret_key in [security] (before adding data sources, or re-encrypt them with grafana-cli admin secrets-migration).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "SC-12",
+          "SC-28"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "secret_key",
+        "section": "security",
+        "operator": "notMatch",
+        "expected": "^(SW2YcwTIb9zpOOhoPsMm)?$"
+      }
+    },
+    {
+      "id": "WC-GRAF-003",
+      "title": "Grafana does not allow anonymous access",
+      "severity": "High",
+      "description": "Checks that enabled in [auth.anonymous] is not true.",
+      "rationale": "Anonymous users can view dashboards and the data behind them.",
+      "remediation": {
+        "text": "[auth.anonymous] enabled = false",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "enabled",
+        "section": "auth.anonymous",
+        "operator": "notMatch",
+        "expected": "^true$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-GRAF-004",
+      "title": "Grafana does not allow self sign-up",
+      "severity": "Medium",
+      "description": "Checks that allow_sign_up in [users] is not true.",
+      "rationale": "Anyone who can reach Grafana could create an account.",
+      "remediation": {
+        "text": "[users] allow_sign_up = false",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.16",
+          "5.18"
+        ],
+        "cisControls": [
+          "5.1"
+        ],
+        "nist": [
+          "AC-2"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "allow_sign_up",
+        "section": "users",
+        "operator": "notMatch",
+        "expected": "^true$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-GRAF-005",
+      "title": "Grafana session cookies are secure",
+      "severity": "Medium",
+      "description": "Checks cookie_secure = true in [security].",
+      "rationale": "Without the Secure flag the session cookie can be sent over plain HTTP.",
+      "remediation": {
+        "text": "[security] cookie_secure = true (and serve Grafana over HTTPS).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "cookie_secure",
+        "section": "security",
+        "operator": "match",
+        "expected": "^true$"
+      }
+    },
+    {
+      "id": "WC-GRAF-006",
+      "title": "Grafana does not publish snapshots externally",
+      "severity": "Medium",
+      "description": "Checks external_enabled = false in [snapshots] (the default is true).",
+      "rationale": "External snapshots upload dashboard data to snapshots.raintank.io.",
+      "remediation": {
+        "text": "[snapshots] external_enabled = false",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.14",
+          "8.12"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-21"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "external_enabled",
+        "section": "snapshots",
+        "operator": "match",
+        "expected": "^false$"
+      }
+    },
+    {
+      "id": "WC-GRAF-007",
+      "title": "Grafana serves HTTPS",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks protocol in [server] is https, h2 or socket (behind a local proxy).",
+      "rationale": "Passwords and dashboards otherwise cross the network in clear text.",
+      "remediation": {
+        "text": "[server] protocol = https with cert_file and cert_key, or bind to a socket behind a TLS proxy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/grafana/grafana.ini",
+        "key": "protocol",
+        "section": "server",
+        "operator": "match",
+        "expected": "^(https|h2|socket)$"
+      }
+    },
+    {
+      "id": "WC-GRAF-008",
+      "title": "The Grafana configuration is protected",
+      "severity": "Medium",
+      "description": "Checks /etc/grafana/grafana.ini: mode 0640 or stricter, owner root or grafana.",
+      "rationale": "grafana.ini holds the secret key and database password.",
+      "remediation": {
+        "text": "chown root:grafana /etc/grafana/grafana.ini; chmod 640 /etc/grafana/grafana.ini",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/grafana/grafana.ini",
+        "maxMode": "0640",
+        "owner": [
+          "root",
+          "grafana"
+        ]
+      }
+    }
+  ]
+}

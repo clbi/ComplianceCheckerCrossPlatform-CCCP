@@ -1,0 +1,18 @@
+{
+  "name": "nodejs",
+  "displayName": "Node.js",
+  "vendor": "OpenJS Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "Node.js runtime: supported release line, global TLS settings, inspector exposure and npm.",
+  "detection": {
+    "type": "package",
+    "name": "^nodejs$",
+    "installed": true
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^nodejs$"
+  }
+}

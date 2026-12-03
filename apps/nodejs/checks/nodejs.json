@@ -1,0 +1,144 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Node.js",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-NODE-001",
+      "title": "Node.js is a supported release line",
+      "severity": "High",
+      "description": "Checks the nodejs package is version 22 or later (Node.js 20 reached end of life on 2026-04-30).",
+      "rationale": "End-of-life release lines get no security fixes.",
+      "remediation": {
+        "text": "Upgrade to an active or maintenance LTS release (22 or 24) and rebuild native modules.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "2.2"
+        ],
+        "nist": [
+          "SI-2",
+          "SA-22"
+        ]
+      },
+      "test": {
+        "type": "software",
+        "namePattern": "^nodejs$",
+        "versionOperator": "ge",
+        "version": "22.0"
+      }
+    },
+    {
+      "id": "WC-NODE-002",
+      "title": "Node.js TLS certificate verification is not turned off globally",
+      "severity": "High",
+      "description": "Checks /etc/environment, profile scripts and systemd units for NODE_TLS_REJECT_UNAUTHORIZED=0.",
+      "rationale": "With verification off every HTTPS connection the application makes can be intercepted.",
+      "remediation": {
+        "text": "Remove NODE_TLS_REJECT_UNAUTHORIZED=0 and add internal CAs with NODE_EXTRA_CA_CERTS instead.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/environment",
+          "/etc/profile.d/*.sh",
+          "/etc/systemd/system/*.service",
+          "/etc/systemd/system/*.service.d/*.conf"
+        ],
+        "pattern": "NODE_TLS_REJECT_UNAUTHORIZED\\s*=\\s*[\"']?0",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-NODE-003",
+      "title": "The Node.js inspector is not exposed on the network",
+      "severity": "Critical",
+      "description": "Checks systemd units and environment files for --inspect bound to 0.0.0.0.",
+      "rationale": "The inspector gives remote code execution to anyone who reaches the port.",
+      "remediation": {
+        "text": "Remove --inspect from production services, or bind it to 127.0.0.1 and use an SSH tunnel.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.31"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/environment",
+          "/etc/profile.d/*.sh",
+          "/etc/systemd/system/*.service",
+          "/etc/systemd/system/*.service.d/*.conf"
+        ],
+        "pattern": "--inspect(-brk)?=(0\\.0\\.0\\.0|\\[::\\]|\\*)",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-NODE-004",
+      "title": "npm verifies registry certificates",
+      "severity": "Medium",
+      "description": "Checks the global npmrc for strict-ssl=false.",
+      "rationale": "Packages could be replaced in transit.",
+      "remediation": {
+        "text": "Remove strict-ssl=false from /etc/npmrc (use cafile= for an internal CA).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.19"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/npmrc",
+          "/usr/etc/npmrc",
+          "/usr/local/etc/npmrc"
+        ],
+        "pattern": "^\\s*strict-ssl\\s*=\\s*false",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

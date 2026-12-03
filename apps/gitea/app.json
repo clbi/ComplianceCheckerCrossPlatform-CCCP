@@ -1,0 +1,33 @@
+{
+  "name": "gitea",
+  "displayName": "Gitea",
+  "vendor": "Gitea",
+  "os": [
+    "Linux"
+  ],
+  "description": "Gitea (app.ini): installer lock, registration, sign-in requirement, password length, HTTPS and permissions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^gitea$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/gitea/app.ini",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/var/lib/gitea/custom/conf/app.ini",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^gitea$"
+  }
+}

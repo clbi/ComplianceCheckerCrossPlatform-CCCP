@@ -1,0 +1,214 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Gitea",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-GITEA-001",
+      "title": "The Gitea installer is locked",
+      "severity": "Critical",
+      "description": "Checks INSTALL_LOCK = true in [security] of app.ini.",
+      "rationale": "An unlocked installer lets anyone reconfigure the instance and create the first administrator.",
+      "remediation": {
+        "text": "[security] INSTALL_LOCK = true",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "key": "INSTALL_LOCK",
+        "section": "security",
+        "operator": "match",
+        "expected": "^true$"
+      }
+    },
+    {
+      "id": "WC-GITEA-002",
+      "title": "Gitea does not allow open registration",
+      "severity": "Medium",
+      "description": "Checks DISABLE_REGISTRATION = true in [service].",
+      "rationale": "Anyone who can reach Gitea could create an account.",
+      "remediation": {
+        "text": "[service] DISABLE_REGISTRATION = true (or ALLOW_ONLY_EXTERNAL_REGISTRATION with your identity provider).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.16",
+          "5.18"
+        ],
+        "cisControls": [
+          "5.1"
+        ],
+        "nist": [
+          "AC-2"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "key": "DISABLE_REGISTRATION",
+        "section": "service",
+        "operator": "match",
+        "expected": "^true$"
+      }
+    },
+    {
+      "id": "WC-GITEA-003",
+      "title": "Gitea requires sign-in to view content",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks REQUIRE_SIGNIN_VIEW = true in [service].",
+      "rationale": "Public repositories and user lists are otherwise visible without an account.",
+      "remediation": {
+        "text": "[service] REQUIRE_SIGNIN_VIEW = true",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "key": "REQUIRE_SIGNIN_VIEW",
+        "section": "service",
+        "operator": "match",
+        "expected": "^true$"
+      }
+    },
+    {
+      "id": "WC-GITEA-004",
+      "title": "Gitea requires passwords of at least 12 characters",
+      "severity": "Medium",
+      "description": "Checks MIN_PASSWORD_LENGTH in [security] is 12 or more (the default is 8).",
+      "rationale": "Short passwords are guessed quickly.",
+      "remediation": {
+        "text": "[security] MIN_PASSWORD_LENGTH = 12",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "key": "MIN_PASSWORD_LENGTH",
+        "section": "security",
+        "operator": "ge",
+        "expected": 12
+      }
+    },
+    {
+      "id": "WC-GITEA-005",
+      "title": "Gitea serves HTTPS",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks PROTOCOL in [server] is https (or http+unix behind a local proxy).",
+      "rationale": "Source code and passwords otherwise cross the network in clear text.",
+      "remediation": {
+        "text": "[server] PROTOCOL = https with CERT_FILE and KEY_FILE, or http+unix behind a TLS proxy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "key": "PROTOCOL",
+        "section": "server",
+        "operator": "match",
+        "expected": "^(https|http\\+unix)$"
+      }
+    },
+    {
+      "id": "WC-GITEA-006",
+      "title": "The Gitea configuration is protected",
+      "severity": "Medium",
+      "description": "Checks app.ini: mode 0640 or stricter, owner root or git.",
+      "rationale": "app.ini holds the secret key, internal token and database password.",
+      "remediation": {
+        "text": "chown root:git /etc/gitea/app.ini; chmod 640 /etc/gitea/app.ini (after the installer is locked)",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/gitea/app.ini",
+          "/var/lib/gitea/custom/conf/app.ini"
+        ],
+        "maxMode": "0640",
+        "owner": [
+          "root",
+          "git",
+          "gitea"
+        ]
+      }
+    }
+  ]
+}

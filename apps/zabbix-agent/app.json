@@ -1,0 +1,33 @@
+{
+  "name": "zabbix-agent",
+  "displayName": "Zabbix agent",
+  "vendor": "Zabbix",
+  "os": [
+    "Linux"
+  ],
+  "description": "Zabbix agent and agent 2 (zabbix_agentd.conf / zabbix_agent2.conf): remote commands, encryption and allowed servers.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^zabbix-agent2?$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/zabbix/zabbix_agentd.conf",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/zabbix/zabbix_agent2.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^zabbix-agent2?$"
+  }
+}

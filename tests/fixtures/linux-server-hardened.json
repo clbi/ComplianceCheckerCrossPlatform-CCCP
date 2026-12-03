@@ -51,7 +51,23 @@
     "/etc/apt/sources.list.d/pve-enterprise.list": "deb https://enterprise.proxmox.com/debian/pve bookworm pve-enterprise",
     "/etc/pve/firewall/cluster.fw": "[OPTIONS]\nenable: 1\n[RULES]\nIN SSH(ACCEPT) -source 10.0.10.0/24",
     "/etc/pve/priv/tfa.cfg": "{\"users\":{\"root@pam\":{\"totp\":[{\"id\":\"totp-1\",\"enable\":true}]}}}",
-    "/etc/default/pveproxy": "ALLOW_FROM=\"10.0.10.0/24\"\nDENY_FROM=\"all\"\nPOLICY=\"allow\""
+    "/etc/default/pveproxy": "ALLOW_FROM=\"10.0.10.0/24\"\nDENY_FROM=\"all\"\nPOLICY=\"allow\"",
+    "/etc/prometheus/prometheus.yml": "global:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: [localhost:9100]",
+    "/etc/default/prometheus": "ARGS=\"--web.config.file=/etc/prometheus/web.yml\"",
+    "/etc/prometheus/web.yml": "tls_server_config:\n  cert_file: /etc/prometheus/tls.crt\n  key_file: /etc/prometheus/tls.key\nbasic_auth_users:\n  admin: $2y$10$abcdefghijklmnopqrstuv",
+    "/etc/grafana/grafana.ini": "[server]\nprotocol = https\ncert_file = /etc/grafana/tls.crt\ncert_key = /etc/grafana/tls.key\n[security]\n;admin_password = admin\nsecret_key = 3f9c1e0b7a4d4c0e9b2a\ncookie_secure = true\n[users]\nallow_sign_up = false\n[auth.anonymous]\nenabled = false\n[snapshots]\nexternal_enabled = false",
+    "/etc/zabbix/zabbix_agent2.conf": "Server=10.0.0.20\nServerActive=10.0.0.20\nTLSAccept=psk\nTLSConnect=psk\nTLSPSKIdentity=srv01\nTLSPSKFile=/etc/zabbix/agent.psk",
+    "/etc/zabbix/zabbix_server.conf": "DBName=zabbix\nDBUser=zabbix\nDBPassword=secret\nDBTLSConnect=verify_full",
+    "/etc/ansible/ansible.cfg": "[defaults]\ninventory = /etc/ansible/hosts\nlog_path = /var/log/ansible.log",
+    "/etc/ansible/hosts": "[web]\nweb01 ansible_host=10.0.0.11",
+    "/etc/ansible/group_vars/web.yml": "ansible_become_pass: \"{{ vault_become_pass }}\"\nansible_password: !vault |\n  $ANSIBLE_VAULT;1.1;AES256",
+    "/etc/gitlab/gitlab.rb": "external_url 'https://gitlab.example.com'\nletsencrypt['enable'] = true\nnginx['ssl_protocols'] = \"TLSv1.2 TLSv1.3\"\nprometheus['listen_address'] = 'localhost:9090'",
+    "/var/lib/jenkins/config.xml": "<?xml version='1.1' encoding='UTF-8'?>\n<hudson>\n  <numExecutors>0</numExecutors>\n  <useSecurity>true</useSecurity>\n  <authorizationStrategy class=\"hudson.security.GlobalMatrixAuthorizationStrategy\"/>\n  <securityRealm class=\"hudson.security.HudsonPrivateSecurityRealm\"/>\n  <crumbIssuer class=\"hudson.security.csrf.DefaultCrumbIssuer\"/>\n</hudson>",
+    "/etc/gitea/app.ini": "[server]\nPROTOCOL = https\n[service]\nDISABLE_REGISTRATION = true\nREQUIRE_SIGNIN_VIEW = true\n[security]\nINSTALL_LOCK = true\nMIN_PASSWORD_LENGTH = 14",
+    "/etc/systemd/system/webapp.service": "[Service]\nExecStart=/usr/bin/node /srv/app/server.js\nEnvironment=NODE_EXTRA_CA_CERTS=/etc/ssl/certs/internal-ca.pem",
+    "/etc/npmrc": "cafile=/etc/ssl/certs/internal-ca.pem",
+    "/etc/java-21-openjdk/security/java.security": "jdk.certpath.disabledAlgorithms=MD2, MD5, SHA1 jdkCA & usage TLSServer, RSA keySize < 1024\njdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, DTLSv1.0, RC4, DES, MD5withRSA, DH keySize < 1024",
+    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = Off\ndisplay_errors = Off\nlog_errors = On\nallow_url_include = Off\ndisable_functions = exec,passthru,shell_exec,system,proc_open,popen\nopen_basedir = /var/www/:/tmp/\n[Session]\nsession.cookie_httponly = 1\nsession.use_strict_mode = 1\nsession.cookie_secure = 1"
   },
   "files": {
     "/etc/rubrik": {
@@ -218,6 +234,67 @@
       "Owner": "root",
       "Group": "www-data",
       "Type": "Directory"
+    },
+    "/etc/prometheus/prometheus.yml": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "prometheus"
+    },
+    "/etc/prometheus/web.yml": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "prometheus"
+    },
+    "/etc/grafana/grafana.ini": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "grafana"
+    },
+    "/etc/zabbix/zabbix_agent2.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/zabbix/zabbix_server.conf": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "zabbix"
+    },
+    "/etc/zabbix/web/zabbix.conf.php": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "www-data"
+    },
+    "/etc/ansible/ansible.cfg": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab.rb": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab-secrets.json": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/jenkins/secrets": {
+      "Mode": "0700",
+      "Owner": "jenkins",
+      "Group": "jenkins",
+      "Type": "Directory"
+    },
+    "/var/lib/jenkins/secrets/master.key": {
+      "Mode": "0600",
+      "Owner": "jenkins",
+      "Group": "jenkins"
+    },
+    "/etc/gitea/app.ini": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "git"
     }
   },
   "directories": {},
@@ -299,6 +376,34 @@
       "StartType": "Enabled"
     },
     "pveproxy.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "prometheus.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "grafana-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-agent2.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "jenkins.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "gitea.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "php8.3-fpm.service": {
       "Status": "Running",
       "StartType": "Enabled"
     }
@@ -402,6 +507,61 @@
     {
       "Name": "pve-manager",
       "Version": "8.2.7",
+      "Publisher": ""
+    },
+    {
+      "Name": "prometheus",
+      "Version": "2.45.3+ds-2ubuntu0.2",
+      "Publisher": ""
+    },
+    {
+      "Name": "grafana",
+      "Version": "11.3.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-agent2",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-server-pgsql",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "ansible-core",
+      "Version": "2.16.3-0ubuntu2",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitlab-ce",
+      "Version": "17.5.2-ce.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "jenkins",
+      "Version": "2.479.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitea",
+      "Version": "1.22.3",
+      "Publisher": ""
+    },
+    {
+      "Name": "nodejs",
+      "Version": "22.11.0-1nodesource1",
+      "Publisher": ""
+    },
+    {
+      "Name": "openjdk-21-jre-headless",
+      "Version": "21.0.5+11-1ubuntu1~24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "php8.3-fpm",
+      "Version": "8.3.6-0ubuntu0.24.04.3",
       "Publisher": ""
     }
   ],

@@ -1,0 +1,137 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Ansible",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ANSIBLE-001",
+      "title": "Ansible verifies SSH host keys",
+      "severity": "Medium",
+      "description": "Checks that host_key_checking in [defaults] of /etc/ansible/ansible.cfg is not False.",
+      "rationale": "Without host key checking a man-in-the-middle receives the credentials and commands meant for managed hosts.",
+      "remediation": {
+        "text": "Remove host_key_checking = False and distribute known_hosts entries.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.6"
+        ],
+        "nist": [
+          "IA-3"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/ansible/ansible.cfg",
+        "key": "host_key_checking",
+        "section": "defaults",
+        "operator": "notMatch",
+        "expected": "^(false|no|0)$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ANSIBLE-002",
+      "title": "Ansible inventories do not contain clear-text passwords",
+      "severity": "High",
+      "description": "Checks /etc/ansible hosts, group_vars and host_vars for ansible_password, ansible_ssh_pass or ansible_become_pass values that are not variables or vault-encrypted.",
+      "rationale": "Clear-text passwords in an inventory give away every managed host.",
+      "remediation": {
+        "text": "Encrypt secrets with ansible-vault (!vault) or reference a secrets manager lookup.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/ansible/hosts",
+          "/etc/ansible/hosts.yml",
+          "/etc/ansible/group_vars/*",
+          "/etc/ansible/host_vars/*",
+          "/etc/ansible/inventory/*"
+        ],
+        "pattern": "ansible_(ssh_|become_)?pass(word)?\\s*[=:]\\s*[\"']?[A-Za-z0-9]",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ANSIBLE-003",
+      "title": "Ansible logs its runs",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks log_path in [defaults].",
+      "rationale": "A log of playbook runs shows what was changed on which hosts and when.",
+      "remediation": {
+        "text": "[defaults] log_path = /var/log/ansible.log (writable by the Ansible users).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/ansible/ansible.cfg",
+        "key": "log_path",
+        "section": "defaults",
+        "operator": "notEmpty"
+      }
+    },
+    {
+      "id": "WC-ANSIBLE-004",
+      "title": "The Ansible configuration is protected",
+      "severity": "Medium",
+      "description": "Checks /etc/ansible/ansible.cfg: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change ansible.cfg can redirect connections or load their own plugins.",
+      "remediation": {
+        "text": "chown root:root /etc/ansible/ansible.cfg; chmod 644 /etc/ansible/ansible.cfg",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "CM-5"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/ansible/ansible.cfg",
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    }
+  ]
+}

@@ -17,8 +17,8 @@ be verified from an endpoint are listed as **manual** items so the report covers
 
 ## Features
 
-- **768 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
-  policies on all three platforms) and 269 for server software – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
+- **822 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
+  policies on all three platforms) and 323 for server software – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
   ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
@@ -42,8 +42,9 @@ be verified from an endpoint are listed as **manual** items so the report covers
   Server, Veeam Backup & Replication, Rubrik and OpenSSH Server on Windows; on Linux nginx (CIS NGINX benchmark), HAProxy, Apache HTTP
   Server (CIS Apache benchmark), Tomcat, JBoss/WildFly, PostgreSQL, MySQL, MariaDB, Redis/Valkey, MongoDB,
   Elasticsearch, OpenSearch, NFS server, Samba, BIND, Postfix, Docker (CIS Docker benchmark), Podman, Kubernetes nodes
-  (CIS Kubernetes benchmark, kubeadm layout), KVM/libvirt and Proxmox VE (configuration files: TLS, authentication,
-  exposure, logging and file permissions).
+  (CIS Kubernetes benchmark, kubeadm layout), KVM/libvirt, Proxmox VE, Prometheus, Grafana, Zabbix agent and server,
+  Ansible, GitLab, Jenkins, Gitea, Node.js, Java and PHP (configuration files: TLS, authentication, exposure,
+  logging and file permissions).
 - **Profiles**: `baseline`, `high` and `iso27002` (default: everything plus manual controls). Profiles carry
   parameters such as minimum password length, so thresholds are changed without touching checks.
 - **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,

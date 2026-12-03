@@ -1,0 +1,130 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "GitLab",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-GITLAB-001",
+      "title": "GitLab uses an HTTPS URL",
+      "severity": "High",
+      "description": "Checks that external_url in /etc/gitlab/gitlab.rb starts with https://.",
+      "rationale": "Source code, tokens and passwords otherwise cross the network in clear text.",
+      "remediation": {
+        "text": "external_url 'https://gitlab.example.com' (with letsencrypt['enable'] = true or your own certificate), then gitlab-ctl reconfigure.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/gitlab/gitlab.rb",
+        "pattern": "^\\s*external_url\\s+[\"']https://",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-GITLAB-002",
+      "title": "GitLab does not enable old TLS versions",
+      "severity": "Medium",
+      "description": "Checks nginx['ssl_protocols'] for TLSv1 and TLSv1.1.",
+      "rationale": "Old protocol versions have known weaknesses.",
+      "remediation": {
+        "text": "nginx['ssl_protocols'] = \"TLSv1.2 TLSv1.3\" (the default), then gitlab-ctl reconfigure.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/gitlab/gitlab.rb",
+        "pattern": "^\\s*nginx\\['ssl_protocols'\\]\\s*=.*TLSv1(\\.1)?[\\s'\"]",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-GITLAB-003",
+      "title": "GitLab monitoring endpoints are not exposed on every interface",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks prometheus['listen_address'] and the exporters are not bound to 0.0.0.0.",
+      "rationale": "The bundled Prometheus and exporters have no authentication.",
+      "remediation": {
+        "text": "Keep listen_address at localhost or restrict it with a firewall.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/gitlab/gitlab.rb",
+        "pattern": "^\\s*\\w+\\['listen_address'\\]\\s*=\\s*[\"'](0\\.0\\.0\\.0)?:",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-GITLAB-004",
+      "title": "GitLab configuration and secrets are protected",
+      "severity": "High",
+      "description": "Checks /etc/gitlab/gitlab.rb and gitlab-secrets.json: owner root, mode 0600.",
+      "rationale": "They hold the database password, encryption keys and integration tokens.",
+      "remediation": {
+        "text": "chown root:root /etc/gitlab/gitlab.rb /etc/gitlab/gitlab-secrets.json; chmod 600 both.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "AC-3",
+          "SC-12"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/gitlab/gitlab.rb",
+          "/etc/gitlab/gitlab-secrets.json"
+        ],
+        "maxMode": "0600",
+        "owner": "root"
+      }
+    }
+  ]
+}

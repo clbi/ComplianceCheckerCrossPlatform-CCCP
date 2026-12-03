@@ -1,0 +1,195 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Prometheus",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PROM-001",
+      "title": "Prometheus serves its web interface over TLS",
+      "severity": "Medium",
+      "description": "Checks for tls_server_config in the Prometheus web configuration file (/etc/prometheus/web.yml).",
+      "rationale": "Metrics, queries and credentials otherwise cross the network in clear text.",
+      "remediation": {
+        "text": "Create /etc/prometheus/web.yml with tls_server_config (cert_file, key_file) and start Prometheus with --web.config.file=/etc/prometheus/web.yml.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/prometheus/web.yml",
+          "/etc/prometheus/web-config.yml"
+        ],
+        "pattern": "^\\s*tls_server_config:",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-PROM-002",
+      "title": "Prometheus requires authentication",
+      "severity": "High",
+      "description": "Checks for basic_auth_users in the Prometheus web configuration file.",
+      "rationale": "Without authentication anyone who reaches the port can read every metric and query the server.",
+      "remediation": {
+        "text": "Add basic_auth_users with bcrypt password hashes to /etc/prometheus/web.yml (or put an authenticating proxy in front).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.3"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/prometheus/web.yml",
+          "/etc/prometheus/web-config.yml"
+        ],
+        "pattern": "^\\s*basic_auth_users:",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-PROM-003",
+      "title": "The Prometheus admin API is disabled",
+      "severity": "High",
+      "description": "Checks the service arguments for --web.enable-admin-api.",
+      "rationale": "The admin API deletes series and takes snapshots without further authorisation.",
+      "remediation": {
+        "text": "Remove --web.enable-admin-api from ARGS in /etc/default/prometheus (or the systemd unit).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/default/prometheus",
+          "/etc/sysconfig/prometheus",
+          "/etc/systemd/system/prometheus.service",
+          "/lib/systemd/system/prometheus.service",
+          "/usr/lib/systemd/system/prometheus.service"
+        ],
+        "pattern": "--web\\.enable-admin-api",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PROM-004",
+      "title": "Prometheus cannot be shut down or reloaded over HTTP",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks the service arguments for --web.enable-lifecycle.",
+      "rationale": "The lifecycle endpoints let anyone who reaches the API stop or reload Prometheus.",
+      "remediation": {
+        "text": "Remove --web.enable-lifecycle and reload with systemctl reload prometheus (SIGHUP).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/default/prometheus",
+          "/etc/sysconfig/prometheus",
+          "/etc/systemd/system/prometheus.service",
+          "/lib/systemd/system/prometheus.service",
+          "/usr/lib/systemd/system/prometheus.service"
+        ],
+        "pattern": "--web\\.enable-lifecycle",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PROM-005",
+      "title": "The Prometheus configuration is protected",
+      "severity": "Medium",
+      "description": "Checks prometheus.yml (0644 or stricter) and web.yml (0640 or stricter), owner root or prometheus.",
+      "rationale": "The configuration holds scrape credentials and the password hashes for the web interface.",
+      "remediation": {
+        "text": "chown root:prometheus /etc/prometheus/*.yml; chmod 644 prometheus.yml; chmod 640 web.yml",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "path": "/etc/prometheus/prometheus.yml",
+            "maxMode": "0644",
+            "owner": [
+              "root",
+              "prometheus"
+            ]
+          },
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/prometheus/web.yml",
+              "/etc/prometheus/web-config.yml"
+            ],
+            "maxMode": "0640",
+            "owner": [
+              "root",
+              "prometheus"
+            ],
+            "onMissing": "pass"
+          }
+        ]
+      }
+    }
+  ]
+}

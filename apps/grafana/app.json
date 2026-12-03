@@ -1,0 +1,28 @@
+{
+  "name": "grafana",
+  "displayName": "Grafana",
+  "vendor": "Grafana Labs",
+  "os": [
+    "Linux"
+  ],
+  "description": "Grafana server (grafana.ini): default credentials and secret key, anonymous access, sign-up, cookies, snapshots and HTTPS.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^grafana(-enterprise)?$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/grafana/grafana.ini",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^grafana(-enterprise)?$"
+  }
+}

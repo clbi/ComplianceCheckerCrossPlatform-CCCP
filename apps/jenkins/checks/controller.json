@@ -1,0 +1,188 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Jenkins",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-JENKINS-001",
+      "title": "Jenkins security is enabled",
+      "severity": "Critical",
+      "description": "Checks <useSecurity>true</useSecurity> in $JENKINS_HOME/config.xml.",
+      "rationale": "Without security anyone who reaches Jenkins can run code on the controller and every agent.",
+      "remediation": {
+        "text": "Manage Jenkins > Security: choose a security realm and an authorization strategy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/jenkins/config.xml",
+        "pattern": "<useSecurity>true</useSecurity>",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-JENKINS-002",
+      "title": "Jenkins does not let anyone do anything",
+      "severity": "Critical",
+      "description": "Checks that the authorization strategy is not \"Unsecured\" (AuthorizationStrategy$Unsecured).",
+      "rationale": "Unsecured gives every visitor administrator rights.",
+      "remediation": {
+        "text": "Use Matrix-based security or Role-based Authorization Strategy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/jenkins/config.xml",
+        "pattern": "AuthorizationStrategy\\$Unsecured",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-JENKINS-003",
+      "title": "Jenkins does not give anonymous users read access",
+      "severity": "Medium",
+      "description": "Checks that denyAnonymousReadAccess is not false.",
+      "rationale": "Build logs and configuration often contain internal names and secrets.",
+      "remediation": {
+        "text": "Untick \"Allow anonymous read access\" (or remove the Overall/Read permission from Anonymous).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-14"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/jenkins/config.xml",
+        "pattern": "<denyAnonymousReadAccess>false",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-JENKINS-004",
+      "title": "Jenkins CSRF protection is configured",
+      "severity": "Medium",
+      "description": "Checks for a crumbIssuer element in config.xml.",
+      "rationale": "Without CSRF protection a malicious page can make a logged-in administrator run jobs or scripts.",
+      "remediation": {
+        "text": "Manage Jenkins > Security > CSRF Protection: Default Crumb Issuer.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/jenkins/config.xml",
+        "pattern": "<crumbIssuer",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-JENKINS-005",
+      "title": "Jenkins does not run builds on the controller",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks <numExecutors>0</numExecutors> for the built-in node.",
+      "rationale": "Builds on the controller can read $JENKINS_HOME, including every stored credential.",
+      "remediation": {
+        "text": "Set the number of executors on the built-in node to 0 and run builds on agents.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.22",
+          "8.31"
+        ],
+        "cisControls": [
+          "16.8"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/jenkins/config.xml",
+        "pattern": "<numExecutors>0</numExecutors>",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-JENKINS-006",
+      "title": "Jenkins secrets are protected",
+      "severity": "High",
+      "description": "Checks $JENKINS_HOME/secrets: owner jenkins, mode 0700 or stricter.",
+      "rationale": "The secrets directory holds the keys that decrypt every stored credential.",
+      "remediation": {
+        "text": "chown -R jenkins:jenkins /var/lib/jenkins/secrets; chmod 700 /var/lib/jenkins/secrets",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "AC-3",
+          "SC-28"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/var/lib/jenkins/secrets",
+          "/var/lib/jenkins/secrets/master.key"
+        ],
+        "maxMode": "0700",
+        "owner": "jenkins"
+      }
+    }
+  ]
+}
