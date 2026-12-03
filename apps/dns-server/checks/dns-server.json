@@ -1,0 +1,238 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "DNS Server (Windows)",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-WDNS-001",
+      "title": "DNS zones only allow zone transfers to authorised servers",
+      "severity": "High",
+      "description": "Checks SecureSecondaries of every primary zone (MicrosoftDNS_Zone): 1 = name servers only, 2 = listed servers, 3 = no transfers. 0 (to any server) fails.",
+      "rationale": "Open zone transfers give anyone a complete map of hosts and services in the zone.",
+      "remediation": {
+        "text": "DNS Manager > zone > Properties > Zone Transfers: allow only to listed servers or turn transfers off (Set-DnsServerPrimaryZone -SecureSecondaries TransferToSecureServers / NoTransfer).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21",
+          "8.12"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "cim",
+        "class": "MicrosoftDNS_Zone",
+        "property": "SecureSecondaries",
+        "operator": "in",
+        "expected": [
+          1,
+          2,
+          3
+        ],
+        "namespace": "root\\MicrosoftDNS",
+        "filter": "ZoneType = 1 AND IsAutoCreated = FALSE",
+        "select": "all",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-002",
+      "title": "DNS zones do not accept non-secure dynamic updates",
+      "severity": "High",
+      "description": "Checks AllowUpdate of every primary zone: 0 = none, 2 = secure only. 1 (non-secure and secure) fails.",
+      "rationale": "Non-secure dynamic updates let any host register or overwrite records, e.g. to redirect traffic (WPAD, spoofed servers).",
+      "remediation": {
+        "text": "Use Active Directory-integrated zones with \"Secure only\" dynamic updates (Set-DnsServerPrimaryZone -DynamicUpdate Secure).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20",
+          "SI-10"
+        ]
+      },
+      "test": {
+        "type": "cim",
+        "class": "MicrosoftDNS_Zone",
+        "property": "AllowUpdate",
+        "operator": "ne",
+        "expected": 1,
+        "namespace": "root\\MicrosoftDNS",
+        "filter": "ZoneType = 1 AND IsAutoCreated = FALSE",
+        "select": "all",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-003",
+      "title": "The DNS global query block list is enabled",
+      "severity": "Medium",
+      "description": "Checks EnableGlobalQueryBlockList = 1 (default) so the server does not answer queries for names such as wpad and isatap.",
+      "rationale": "Without the block list anyone who can register \"wpad\" can become the web proxy for the whole network.",
+      "remediation": {
+        "text": "Set-DnsServerGlobalQueryBlockList -Enable $true (keep wpad and isatap on the list).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.23"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+        "name": "EnableGlobalQueryBlockList",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-004",
+      "title": "DNS cache locking is at 100 %",
+      "severity": "Low",
+      "description": "Checks CacheLockingPercent is 100 (default) so cached records cannot be overwritten before their TTL expires.",
+      "rationale": "Cache locking protects against cache poisoning attacks.",
+      "remediation": {
+        "text": "Set-DnsServerCache -LockingPercent 100.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+        "name": "CacheLockingPercent",
+        "operator": "ge",
+        "expected": 100,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-005",
+      "title": "The DNS socket pool is at least 2500 ports",
+      "severity": "Low",
+      "description": "Checks SocketPoolSize is at least 2500 (default) so queries use randomised source ports.",
+      "rationale": "Source port randomisation makes spoofed answers (Kaminsky-style cache poisoning) much harder.",
+      "remediation": {
+        "text": "dnscmd /Config /SocketPoolSize 2500 (or higher) and restart the DNS service.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+        "name": "SocketPoolSize",
+        "operator": "ge",
+        "expected": 2500,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-006",
+      "title": "DNS cache pollution protection is enabled",
+      "severity": "Low",
+      "description": "Checks SecureResponses = 1 (default): the server ignores records outside the queried domain.",
+      "rationale": "Accepting unrelated records from answers allows cache pollution.",
+      "remediation": {
+        "text": "dnscmd /Config /SecureResponses 1 (Set-DnsServerCache -PollutionProtection $true).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-20"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters",
+        "name": "SecureResponses",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-WDNS-007",
+      "title": "DNS Server audit logging is enabled",
+      "severity": "Medium",
+      "description": "Checks that the Microsoft-Windows-DNSServer/Audit event log is enabled (zone, record and setting changes).",
+      "rationale": "DNS changes are a common step in attacks (adding records, ADIDNS abuse); without the audit log they leave no trace.",
+      "remediation": {
+        "text": "wevtutil sl Microsoft-Windows-DNSServer/Audit /e:true and collect the log centrally.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.16"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "eventlog",
+        "log": "Microsoft-Windows-DNSServer/Audit",
+        "property": "IsEnabled",
+        "operator": "eq",
+        "expected": true
+      }
+    }
+  ]
+}

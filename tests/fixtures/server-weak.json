@@ -1,0 +1,336 @@
+{
+  "$comment": "Hand-maintained description of a poorly configured Windows Server 2022 domain controller that also runs every server role and application. Every server application check fails. Used by tests/ServerApps.Tests.ps1 and for offline demo scans.",
+  "os": {
+    "ComputerName": "DC01",
+    "Caption": "Microsoft Windows Server 2022 Datacenter",
+    "Version": "10.0.20348",
+    "Build": 20348,
+    "UBR": 4405,
+    "EditionId": "ServerDatacenter",
+    "InstallationType": "Server",
+    "ProductType": 2,
+    "PartOfDomain": true,
+    "Domain": "example.local"
+  },
+  "isElevated": true,
+  "registry": {
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters": {
+      "LDAPServerIntegrity": 1,
+      "LdapEnforceChannelBinding": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters": {
+      "FullSecureChannelProtection": 0,
+      "VulnerableChannelAllowList": "O:BAG:BAD:(A;;RC;;;BA)",
+      "RefusePasswordChange": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Kdc": {
+      "StrongCertificateBindingEnforcement": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa": {
+      "DsrmAdminLogonBehavior": 2,
+      "SubmitControl": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DNS\\Parameters": {
+      "EnableGlobalQueryBlockList": 0,
+      "CacheLockingPercent": 50,
+      "SocketPoolSize": 0,
+      "SecureResponses": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DHCPServer\\Parameters": {
+      "ActivityLogFlag": 0,
+      "BackupInterval": 1440
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\InetStp": {
+      "VersionString": "Version 10.0",
+      "MajorVersion": 10
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters": {
+      "EncryptData": 0,
+      "RejectUnencryptedAccess": 0,
+      "SmbServerNameHardeningLevel": 0,
+      "AutoDisconnect": 60
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services": {
+      "MaxDisconnectionTime": 0,
+      "fSingleSessionPerUser": 0,
+      "fDisableCcm": 0,
+      "fDisablePNPRedir": 0,
+      "fDisableClip": 0,
+      "fEncryptRPCTraffic": 0,
+      "DeleteTempDirsOnExit": 0,
+      "DisablePasswordSaving": 0,
+      "LicensingMode": 5
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Update Services\\Server\\Setup": {
+      "UsingSSL": 0,
+      "PortNumber": 8530,
+      "ContentDir": "C:\\WSUS"
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\ExchangeServer\\v15\\Setup": {
+      "MsiProductMajor": 15,
+      "MsiProductMinor": 2,
+      "MsiBuildMajor": 1544,
+      "MsiBuildMinor": 4
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server": {
+      "fDenyTSConnections": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL": {
+      "MSSQLSERVER": "MSSQL13.MSSQLSERVER",
+      "REPORTING": "MSSQL16.REPORTING"
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CertSvc\\Configuration": {
+      "Active": "Example-Issuing-CA"
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CertSvc\\Configuration\\Example-Issuing-CA": {
+      "InterfaceFlags": 1089
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CertSvc\\Configuration\\Example-Issuing-CA\\PolicyModules\\CertificateAuthority_MicrosoftDefault.Policy": {
+      "EditFlags": 1376590
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL13.MSSQLSERVER\\MSSQLServer": {
+      "LoginMode": 2,
+      "AuditLevel": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL13.MSSQLSERVER\\MSSQLServer\\SuperSocketNetLib": {
+      "ForceEncryption": 0,
+      "HideInstance": 0
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL13.MSSQLSERVER\\Setup": {
+      "Version": "13.0.6300.2"
+    }
+  },
+  "services": {
+    "NTDS": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "DNS": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "DHCPServer": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "W3SVC": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "Tssdis": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "WsusService": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "CertSvc": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "MSExchangeServiceHost": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "VeeamBackupSvc": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "Rubrik Backup Service": {
+      "Status": "Stopped",
+      "StartType": "Manual"
+    },
+    "MSExchangeMitigation": {
+      "Status": "Stopped",
+      "StartType": "Disabled"
+    },
+    "WinRM": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "SQLBrowser": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    }
+  },
+  "features": {
+    "IIS-WebDAV": "Enabled",
+    "IIS-FTPServer": "Enabled"
+  },
+  "cim": {
+    "root\\MicrosoftDNS:MicrosoftDNS_Zone": [
+      {
+        "Name": "example.local",
+        "ZoneType": 1,
+        "SecureSecondaries": 0,
+        "AllowUpdate": 1
+      }
+    ],
+    "Win32_Share": [
+      {
+        "Name": "Data",
+        "Type": 0
+      },
+      {
+        "Name": "ADMIN$",
+        "Type": 2147483648
+      }
+    ],
+    "Win32_Service": [
+      {
+        "Name": "MSSQLSERVER",
+        "StartName": "LocalSystem"
+      },
+      {
+        "Name": "SQLSERVERAGENT",
+        "StartName": "NT Service\\SQLSERVERAGENT"
+      }
+    ],
+    "root\\cimv2\\TerminalServices:Win32_TerminalServiceSetting": [
+      {
+        "TerminalServerMode": 1
+      }
+    ]
+  },
+  "shares": [
+    {
+      "Name": "Data",
+      "Path": "D:\\Data",
+      "Special": false,
+      "FolderEnumerationMode": "Unrestricted",
+      "Access": []
+    },
+    {
+      "Name": "ADMIN$",
+      "Path": "C:\\Windows",
+      "Special": true,
+      "Access": []
+    }
+  ],
+  "eventLogs": {
+    "Microsoft-Windows-DNSServer/Audit": {
+      "IsEnabled": false,
+      "MaximumSizeInBytes": 104857600
+    }
+  },
+  "software": [
+    {
+      "Name": "Veeam Backup & Replication",
+      "Version": "11.0.1.1261",
+      "Publisher": "Veeam Software Group GmbH"
+    },
+    {
+      "Name": "Rubrik Backup Service",
+      "Version": "9.2.1",
+      "Publisher": "Rubrik Inc."
+    }
+  ],
+  "sqlServer": {
+    "MSSQLSERVER": {
+      "Version": "13.0.6300.2",
+      "Configurations": {
+        "xp_cmdshell": 1,
+        "clr enabled": 1,
+        "Ole Automation Procedures": 1,
+        "Ad Hoc Distributed Queries": 1,
+        "cross db ownership chaining": 1,
+        "remote access": 1,
+        "remote admin connections": 1,
+        "scan for startup procs": 1,
+        "Database Mail XPs": 1,
+        "default trace enabled": 0,
+        "contained database authentication": 1
+      },
+      "SaLogin": {
+        "Name": "sa",
+        "IsDisabled": false
+      },
+      "SqlLoginsWithoutPolicy": [
+        "app_user",
+        "report"
+      ],
+      "TrustworthyDatabases": [
+        "AppDb"
+      ],
+      "BuiltinLogins": [
+        "BUILTIN\\Administrators"
+      ]
+    }
+  },
+  "ldap": {
+    "configuration|(&(objectClass=pKICertificateTemplate)(msPKI-Certificate-Name-Flag:1.2.840.113556.1.4.804:=1)(!(msPKI-Enrollment-Flag:1.2.840.113556.1.4.804:=2))(|(!(msPKI-RA-Signature=*))(msPKI-RA-Signature=0))(|(pKIExtendedKeyUsage=1.3.6.1.5.5.7.3.2)(pKIExtendedKeyUsage=1.3.6.1.5.2.3.4)(pKIExtendedKeyUsage=1.3.6.1.4.1.311.20.2.2)(pKIExtendedKeyUsage=2.5.29.37.0)(!(pKIExtendedKeyUsage=*))))": [
+      {
+        "cn": "weak-cn"
+      }
+    ],
+    "domain|(objectClass=*)": [
+      {
+        "ms-DS-MachineAccountQuota": 10,
+        "msDS-Behavior-Version": 6
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=4194304))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=128))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=32))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=2097152))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(userAccountControl:1.2.840.113556.1.4.803:=524288)(!(userAccountControl:1.2.840.113556.1.4.803:=8192))(!(userAccountControl:1.2.840.113556.1.4.803:=67108864))(!(userAccountControl:1.2.840.113556.1.4.803:=2)))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(servicePrincipalName=*)(!(sAMAccountName=krbtgt)))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(!(userAccountControl:1.2.840.113556.1.4.803:=1048576))(!(sAMAccountName=krbtgt)))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(userAccountControl:1.2.840.113556.1.4.803:=65536)(!(sAMAccountName=krbtgt)))": [
+      {
+        "sAMAccountName": "weak-samaccountname"
+      }
+    ],
+    "configuration|(&(objectClass=msDS-OptionalFeature)(cn=Recycle Bin Feature))": [
+      {
+        "cn": "Recycle Bin Feature"
+      }
+    ],
+    "schema|(|(lDAPDisplayName=msLAPS-Password)(lDAPDisplayName=ms-Mcs-AdmPwd))": [],
+    "domain|(&(objectClass=user)(sAMAccountName=krbtgt))": [
+      {
+        "sAMAccountName": "krbtgt",
+        "pwdLastSet": "2019-03-01T08:00:00"
+      }
+    ]
+  },
+  "fileContent": {
+    "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.applicationHost>\n    <applicationPools>\n      <add name=\"DefaultAppPool\" />\n      <add name=\"Legacy\"><processModel identityType=\"LocalSystem\" /></add>\n    </applicationPools>\n    <sites>\n      <site name=\"Default Web Site\" id=\"1\">\n        <bindings><binding protocol=\"https\" bindingInformation=\"*:443:\" /></bindings>\n        <logFile enabled=\"false\" />\n      </site>\n      <site name=\"FTP\" id=\"2\">\n        <bindings><binding protocol=\"ftp\" bindingInformation=\"*:21:\" /></bindings>\n        <ftpServer><security><ssl controlChannelPolicy=\"SslAllow\" dataChannelPolicy=\"SslAllow\" /></security></ftpServer>\n      </site>\n      <siteDefaults><logFile logFormat=\"W3C\" directory=\"%SystemDrive%\\inetpub\\logs\\LogFiles\" /></siteDefaults>\n    </sites>\n  </system.applicationHost>\n  <system.webServer>\n    <directoryBrowse enabled=\"true\" />\n    <httpErrors errorMode=\"Detailed\" />\n    <handlers accessPolicy=\"Read, Write, Script\" />\n    <httpProtocol><customHeaders><clear /><add name=\"X-Powered-By\" value=\"ASP.NET\" /></customHeaders></httpProtocol>\n    <security>\n      <authentication><anonymousAuthentication enabled=\"true\" userName=\"IUSR\" /></authentication>\n      <isapiCgiRestriction notListedIsapisAllowed=\"true\" notListedCgisAllowed=\"false\" />\n      <requestFiltering allowDoubleEscaping=\"true\">\n        <requestLimits maxAllowedContentLength=\"2147483647\" />\n      </requestFiltering>\n    </security>\n  </system.webServer>\n  <location path=\"Default Web Site/EWS\">\n    <system.webServer><security><authentication><windowsAuthentication enabled=\"true\"><extendedProtection tokenChecking=\"None\" /></windowsAuthentication></authentication></security></system.webServer>\n  </location>\n  <location path=\"Default Web Site/App\"><system.web><compilation debug=\"true\" /></system.web></location>\n</configuration>",
+    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.web><deployment retail=\"false\" /></system.web>\n</configuration>",
+    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>"
+  },
+  "files": {
+    "%windir%\\System32\\CertSrv\\en-US\\certfnsh.asp": {
+      "Version": "10.0.20348.1"
+    }
+  }
+}

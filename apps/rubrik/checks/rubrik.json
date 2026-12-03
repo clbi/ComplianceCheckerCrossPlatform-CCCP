@@ -1,0 +1,131 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Rubrik Backup Service"
+  },
+  "checks": [
+    {
+      "id": "WC-RBK-001",
+      "title": "The Rubrik Backup Service is running and starts automatically",
+      "severity": "Medium",
+      "os": [
+        "Windows"
+      ],
+      "description": "Checks that the Rubrik Backup Service starts automatically and is running.",
+      "rationale": "Backups and restores of this host fail silently when the agent is stopped.",
+      "remediation": {
+        "text": "Set-Service \"Rubrik Backup Service\" -StartupType Automatic; Start-Service \"Rubrik Backup Service\". Monitor agent connectivity in Rubrik Security Cloud.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13"
+        ],
+        "cisControls": [
+          "11.2"
+        ],
+        "nist": [
+          "CP-9"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "Rubrik Backup Service",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Automatic"
+          },
+          {
+            "type": "service",
+            "name": "Rubrik Backup Service",
+            "property": "Status",
+            "operator": "eq",
+            "expected": "Running"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-RBK-001",
+      "title": "The Rubrik Backup Service is running and starts automatically",
+      "severity": "Medium",
+      "os": [
+        "Linux"
+      ],
+      "description": "Checks that the rubrikagents systemd service is enabled and active.",
+      "rationale": "Backups and restores of this host fail silently when the agent is stopped.",
+      "remediation": {
+        "text": "systemctl enable --now rubrikagents. Monitor agent connectivity in Rubrik Security Cloud.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13"
+        ],
+        "cisControls": [
+          "11.2"
+        ],
+        "nist": [
+          "CP-9"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "rubrikagents.service",
+            "property": "Enabled",
+            "operator": "eq",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "rubrikagents.service",
+            "property": "Active",
+            "operator": "eq",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-RBK-002",
+      "title": "Rubrik agent configuration is only readable by root",
+      "severity": "Medium",
+      "os": [
+        "Linux"
+      ],
+      "description": "Checks permissions of /etc/rubrik (keys and agent configuration): owned by root, no access for other users.",
+      "rationale": "The agent configuration holds the keys that authenticate the host to the Rubrik cluster.",
+      "remediation": {
+        "text": "chown -R root:root /etc/rubrik; chmod -R go-rwx /etc/rubrik",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/rubrik",
+          "/etc/rubrik/*"
+        ],
+        "maxMode": "0750",
+        "owner": "root"
+      }
+    }
+  ]
+}

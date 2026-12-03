@@ -1,0 +1,28 @@
+{
+  "name": "veeam",
+  "displayName": "Veeam Backup & Replication",
+  "vendor": "Veeam",
+  "description": "Veeam backup server hardening based on Veeam's Security & Compliance analyzer: supported version, isolation from the production domain and remote access. Backup encryption, immutability and MFA are configured in Veeam and should be verified there.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "service",
+        "name": "VeeamBackupSvc",
+        "property": "Name",
+        "operator": "exists"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Veeam Backup & Replication"
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^Veeam Backup & Replication"
+  }
+}

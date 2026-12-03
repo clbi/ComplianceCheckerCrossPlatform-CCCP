@@ -194,7 +194,8 @@ function p_dir_into(path, arr,    n, i, p, k, seen, a, sect, s, pre, rest, m, li
                 k = JK[sect, i]
                 if (substr(k, 1, length(pre)) == pre) {
                     rest = substr(k, length(pre) + 1)
-                    if (rest != "" && index(rest, "/") == 0 && !(rest in seen)) { seen[rest] = 1; arr[++n] = rest }
+                    if (index(rest, "/") > 0) rest = substr(rest, 1, index(rest, "/") - 1)
+                    if (rest != "" && !(rest in seen)) { seen[rest] = 1; arr[++n] = rest }
                 }
             }
         }

@@ -1,0 +1,697 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Active Directory Domain Services",
+    "platforms": [
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ADDS-001",
+      "title": "Domain controllers require LDAP signing",
+      "severity": "High",
+      "description": "Checks \"Domain controller: LDAP server signing requirements\" (NTDS LDAPServerIntegrity = 2, Require signing).",
+      "rationale": "Unsigned LDAP binds can be relayed or tampered with (NTLM relay to LDAP), letting an attacker change directory objects as the victim.",
+      "remediation": {
+        "text": "GPO (Default Domain Controllers Policy): Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Domain controller: LDAP server signing requirements = Require signing. Audit event 2889 first to find clients that bind unsigned.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "IA-2"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.5.4"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters",
+        "name": "LDAPServerIntegrity",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-ADDS-002",
+      "title": "Domain controllers enforce LDAP channel binding",
+      "severity": "High",
+      "description": "Checks \"Domain controller: LDAP server channel binding token requirements\" (NTDS LdapEnforceChannelBinding = 2, Always).",
+      "rationale": "Channel binding ties LDAPS authentication to the TLS session and stops NTLM relay to LDAPS.",
+      "remediation": {
+        "text": "GPO: Security Options > Domain controller: LDAP server channel binding token requirements = Always (registry LdapEnforceChannelBinding = 2). Use \"When supported\" (1) during the transition and watch event 3039.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.5.3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NTDS\\Parameters",
+        "name": "LdapEnforceChannelBinding",
+        "operator": "eq",
+        "expected": 2
+      }
+    },
+    {
+      "id": "WC-ADDS-003",
+      "title": "Netlogon secure channel enforcement is on (Zerologon)",
+      "severity": "Critical",
+      "description": "Checks that FullSecureChannelProtection is not set to 0 in the Netlogon parameters (enforcement mode for CVE-2020-1472; on by default since February 2021).",
+      "rationale": "Without enforcement an unauthenticated attacker can take over the domain controller machine account (Zerologon).",
+      "remediation": {
+        "text": "Install current updates and remove FullSecureChannelProtection = 0 from HKLM\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters (or set it to 1).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.5"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2",
+          "IA-3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "FullSecureChannelProtection",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-004",
+      "title": "No accounts are allowed vulnerable Netlogon secure channel connections",
+      "severity": "High",
+      "description": "Checks that the \"Domain controller: Allow vulnerable Netlogon secure channel connections\" policy (VulnerableChannelAllowList) is not configured.",
+      "rationale": "Accounts on this allow list are exempt from Zerologon protection.",
+      "remediation": {
+        "text": "Remove the policy \"Domain controller: Allow vulnerable Netlogon secure channel connections\" after replacing or updating the devices that needed it.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.5"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "VulnerableChannelAllowList",
+        "operator": "notExists"
+      }
+    },
+    {
+      "id": "WC-ADDS-005",
+      "title": "Domain controllers accept machine account password changes",
+      "severity": "Medium",
+      "description": "Checks \"Domain controller: Refuse machine account password changes\" is Disabled (RefusePasswordChange = 0 or not set).",
+      "rationale": "Machine account passwords that never change give an attacker who steals one long-lived access.",
+      "remediation": {
+        "text": "GPO: Security Options > Domain controller: Refuse machine account password changes = Disabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.5.5"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "RefusePasswordChange",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-006",
+      "title": "The KDC enforces strong certificate mapping",
+      "severity": "High",
+      "description": "Checks that StrongCertificateBindingEnforcement in HKLM\\SYSTEM\\CurrentControlSet\\Services\\Kdc is 2 (Full Enforcement) or not set (the default after the 2025 updates).",
+      "rationale": "Weak certificate mapping lets a certificate issued for one account authenticate as another (CVE-2022-26923, \"Certifried\").",
+      "remediation": {
+        "text": "Install current updates and set StrongCertificateBindingEnforcement = 2 (or remove values 0/1). See KB5014754.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24",
+          "8.8"
+        ],
+        "cisControls": [
+          "6.1"
+        ],
+        "nist": [
+          "IA-5(2)"
+        ],
+        "other": [
+          "Microsoft KB5014754"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Kdc",
+        "name": "StrongCertificateBindingEnforcement",
+        "operator": "eq",
+        "expected": 2,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-007",
+      "title": "The DSRM administrator cannot log on over the network",
+      "severity": "Medium",
+      "description": "Checks DsrmAdminLogonBehavior (Lsa) is not 2. With 2 the Directory Services Restore Mode administrator can log on while AD DS is running, also over the network.",
+      "rationale": "The DSRM password is a local administrator password of every domain controller that is rarely rotated; allowing network logon makes it a backdoor.",
+      "remediation": {
+        "text": "Remove DsrmAdminLogonBehavior from HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa (or set it to 0) and rotate the DSRM password regularly (ntdsutil \"set dsrm password\").",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "DsrmAdminLogonBehavior",
+        "operator": "ne",
+        "expected": 2,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-008",
+      "title": "Server Operators cannot schedule tasks on domain controllers",
+      "severity": "Low",
+      "description": "Checks \"Domain controller: Allow server operators to schedule tasks\" is Disabled (SubmitControl = 0 or not set).",
+      "rationale": "Scheduled tasks run as SYSTEM; letting Server Operators create them gives them full control of the domain controller.",
+      "remediation": {
+        "text": "GPO: Security Options > Domain controller: Allow server operators to schedule tasks = Disabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.5.1"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "SubmitControl",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-009",
+      "title": "NTLM authentication in the domain is audited",
+      "severity": "Low",
+      "description": "Checks \"Network security: Restrict NTLM: Audit NTLM authentication in this domain\" = Enable all (Netlogon AuditNTLMInDomain = 7).",
+      "rationale": "An inventory of NTLM use is the precondition for restricting NTLM, which is a common relay and pass-the-hash vector.",
+      "remediation": {
+        "text": "GPO: Security Options > Network security: Restrict NTLM: Audit NTLM authentication in this domain = Enable all.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.5"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.11.11"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "AuditNTLMInDomain",
+        "operator": "eq",
+        "expected": 7
+      }
+    },
+    {
+      "id": "WC-ADDS-010",
+      "title": "Ordinary users cannot join computers to the domain",
+      "severity": "Medium",
+      "description": "Checks the domain attribute ms-DS-MachineAccountQuota is 0 (default 10).",
+      "rationale": "Any user can otherwise create up to 10 computer accounts, which are a building block of resource-based constrained delegation and relay attacks.",
+      "remediation": {
+        "text": "Set ms-DS-MachineAccountQuota on the domain object to 0 (ADSI Edit or Set-ADDomain -Replace @{\"ms-DS-MachineAccountQuota\"=0}) and delegate \"Create computer objects\" to the groups that join computers.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.15"
+        ],
+        "cisControls": [
+          "5.4",
+          "6.8"
+        ],
+        "nist": [
+          "AC-6",
+          "CM-5"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(objectClass=*)",
+        "scope": "base",
+        "property": "ms-DS-MachineAccountQuota",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-011",
+      "title": "No enabled account has Kerberos pre-authentication disabled",
+      "severity": "High",
+      "description": "Searches for enabled user accounts with \"Do not require Kerberos preauthentication\" (userAccountControl DONT_REQ_PREAUTH).",
+      "rationale": "For these accounts anyone can request encrypted material and crack the password offline (AS-REP roasting).",
+      "remediation": {
+        "text": "Clear \"Do not require Kerberos preauthentication\" on the listed accounts (Set-ADAccountControl -DoesNotRequirePreAuth $false).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-2",
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=4194304))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-012",
+      "title": "No enabled account stores its password with reversible encryption",
+      "severity": "High",
+      "description": "Searches for enabled user accounts with \"Store password using reversible encryption\" (userAccountControl ENCRYPTED_TEXT_PWD_ALLOWED).",
+      "rationale": "Reversibly encrypted passwords can be recovered in clear text by anyone who can read the directory database or replicate it (DCSync).",
+      "remediation": {
+        "text": "Clear the option on the listed accounts and have the users change their passwords.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.17",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=128))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-013",
+      "title": "No enabled account is allowed an empty password",
+      "severity": "Medium",
+      "description": "Searches for enabled user accounts with the PASSWD_NOTREQD flag (password not required).",
+      "rationale": "Such accounts can be given an empty password regardless of the password policy.",
+      "remediation": {
+        "text": "Clear the flag on the listed accounts: Set-ADUser <name> -PasswordNotRequired $false, then set a strong password.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=32))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-014",
+      "title": "No enabled account is limited to DES Kerberos encryption",
+      "severity": "Medium",
+      "description": "Searches for enabled user accounts with \"Use only Kerberos DES encryption types\" (USE_DES_KEY_ONLY).",
+      "rationale": "DES is broken; tickets for these accounts can be cracked quickly.",
+      "remediation": {
+        "text": "Clear \"Use Kerberos DES encryption types for this account\" and make sure the accounts support AES.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(userAccountControl:1.2.840.113556.1.4.803:=2097152))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-015",
+      "title": "Only domain controllers are trusted for unconstrained delegation",
+      "severity": "High",
+      "description": "Searches for computer and user accounts other than domain controllers with TRUSTED_FOR_DELEGATION (unconstrained Kerberos delegation).",
+      "rationale": "A server with unconstrained delegation receives forwardable tickets of everyone who connects to it; compromising it (or coercing a DC to authenticate to it) gives domain admin.",
+      "remediation": {
+        "text": "Change the listed accounts to constrained or resource-based constrained delegation, or remove delegation.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.4",
+          "6.8"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(userAccountControl:1.2.840.113556.1.4.803:=524288)(!(userAccountControl:1.2.840.113556.1.4.803:=8192))(!(userAccountControl:1.2.840.113556.1.4.803:=67108864))(!(userAccountControl:1.2.840.113556.1.4.803:=2)))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-016",
+      "title": "Privileged accounts have no service principal names (not Kerberoastable)",
+      "severity": "High",
+      "description": "Searches for enabled user accounts protected by AdminSDHolder (adminCount = 1) that have a servicePrincipalName (krbtgt excluded).",
+      "rationale": "Anyone in the domain can request a service ticket for an SPN and crack the account password offline (Kerberoasting); for privileged accounts that means domain compromise.",
+      "remediation": {
+        "text": "Remove SPNs from privileged accounts. Run services as group managed service accounts (gMSA) or non-privileged accounts with long random passwords.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5",
+          "5.17"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(servicePrincipalName=*)(!(sAMAccountName=krbtgt)))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-017",
+      "title": "Privileged accounts are marked sensitive and cannot be delegated",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Searches for enabled user accounts with adminCount = 1 that do not have \"Account is sensitive and cannot be delegated\" (NOT_DELEGATED) set.",
+      "rationale": "Tickets of privileged accounts can otherwise be forwarded to and abused on delegating servers.",
+      "remediation": {
+        "text": "Set \"Account is sensitive and cannot be delegated\" on administrative accounts, or add them to the Protected Users group.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6(5)"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(!(userAccountControl:1.2.840.113556.1.4.803:=1048576))(!(sAMAccountName=krbtgt)))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-018",
+      "title": "Privileged accounts have expiring passwords",
+      "severity": "Low",
+      "level": "high",
+      "description": "Searches for enabled user accounts with adminCount = 1 and \"Password never expires\".",
+      "rationale": "Administrative passwords that never change stay valid after they leak.",
+      "remediation": {
+        "text": "Clear \"Password never expires\" on administrative accounts, or protect them with smart card logon / Windows Hello for Business and rotate regularly.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.2"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(adminCount=1)(userAccountControl:1.2.840.113556.1.4.803:=65536)(!(sAMAccountName=krbtgt)))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-019",
+      "title": "The Active Directory Recycle Bin is enabled",
+      "severity": "Medium",
+      "description": "Checks that the Recycle Bin optional feature is enabled in the forest (msDS-EnabledFeatureBL is set).",
+      "rationale": "Without the Recycle Bin deleted objects lose their attributes and group memberships and must be restored from backup.",
+      "remediation": {
+        "text": "Enable-ADOptionalFeature \"Recycle Bin Feature\" -Scope ForestOrConfigurationSet -Target <forest>.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13"
+        ],
+        "cisControls": [
+          "11.1"
+        ],
+        "nist": [
+          "CP-9"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "configuration",
+        "filter": "(&(objectClass=msDS-OptionalFeature)(cn=Recycle Bin Feature))",
+        "property": "msDS-EnabledFeatureBL",
+        "operator": "notEmpty"
+      }
+    },
+    {
+      "id": "WC-ADDS-020",
+      "title": "The domain functional level is Windows Server 2016 or higher",
+      "severity": "Low",
+      "description": "Checks the domain attribute msDS-Behavior-Version is at least 7 (Windows Server 2016).",
+      "rationale": "Older functional levels keep legacy protocols and miss protections such as automatic NTLM secret rolling for smart-card accounts and Protected Users improvements.",
+      "remediation": {
+        "text": "Retire older domain controllers and raise the domain and forest functional levels.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.8"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(objectClass=*)",
+        "scope": "base",
+        "property": "msDS-Behavior-Version",
+        "operator": "ge",
+        "expected": 7
+      }
+    },
+    {
+      "id": "WC-ADDS-021",
+      "title": "Local administrator passwords are managed by LAPS",
+      "severity": "Medium",
+      "description": "Checks that the schema contains the Windows LAPS (msLAPS-Password) or legacy LAPS (ms-Mcs-AdmPwd) attribute.",
+      "rationale": "Without LAPS local administrator passwords are often identical on many computers, which makes lateral movement trivial.",
+      "remediation": {
+        "text": "Deploy Windows LAPS: Update-LapsADSchema, grant computers permission (Set-LapsADComputerSelfPermission) and enable the LAPS policy for servers and clients.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.2"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "schema",
+        "filter": "(|(lDAPDisplayName=msLAPS-Password)(lDAPDisplayName=ms-Mcs-AdmPwd))",
+        "property": "Count",
+        "list": "lDAPDisplayName",
+        "operator": "ge",
+        "expected": 1
+      }
+    }
+  ]
+}

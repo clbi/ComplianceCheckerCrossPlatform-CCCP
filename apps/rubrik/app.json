@@ -1,0 +1,48 @@
+{
+  "name": "rubrik",
+  "displayName": "Rubrik Backup Service",
+  "vendor": "Rubrik",
+  "description": "Rubrik Backup Service (agent) on protected hosts. Cluster settings (immutability, MFA, retention lock) are managed in Rubrik Security Cloud and should be verified there.",
+  "os": [
+    "Windows",
+    "Linux"
+  ],
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "service",
+        "name": "Rubrik Backup Service",
+        "property": "Name",
+        "operator": "exists"
+      },
+      {
+        "type": "software",
+        "namePattern": "^Rubrik Backup Service"
+      }
+    ]
+  },
+  "detectionByOS": {
+    "Linux": {
+      "type": "any",
+      "tests": [
+        {
+          "type": "service",
+          "name": "rubrikagents.service",
+          "property": "Name",
+          "operator": "exists"
+        },
+        {
+          "type": "file",
+          "path": "/etc/rubrik",
+          "exists": true
+        },
+        {
+          "type": "package",
+          "name": "^rubrik-agent",
+          "installed": true
+        }
+      ]
+    }
+  }
+}

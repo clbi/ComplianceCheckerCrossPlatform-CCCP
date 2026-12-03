@@ -1,0 +1,75 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "WSUS",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-WSUS-001",
+      "title": "WSUS serves clients over SSL",
+      "severity": "High",
+      "description": "Checks UsingSSL = 1 in the WSUS setup key (wsusutil configuressl).",
+      "rationale": "Over HTTP an attacker on the network can inject malicious \"updates\" that clients install as SYSTEM.",
+      "remediation": {
+        "text": "Bind a certificate to the WSUS site on 8531, require SSL on the ApiRemoting30, ClientWebService, DSSAuthWebService, ServerSyncWebService and SimpleAuthWebService virtual directories, run \"wsusutil configuressl <fqdn>\" and point clients to https://<fqdn>:8531.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.8",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10",
+          "7.3"
+        ],
+        "nist": [
+          "SC-8",
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Update Services\\Server\\Setup",
+        "name": "UsingSSL",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-WSUS-002",
+      "title": "WSUS content is not stored on the system drive",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the WSUS content directory (ContentDir) is not on drive C:.",
+      "rationale": "Update content grows large; on the system drive it can fill the disk and stop the server.",
+      "remediation": {
+        "text": "Move the content with \"wsusutil movecontent D:\\WSUS D:\\move.log\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.6"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "CP-2(2)"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\Update Services\\Server\\Setup",
+        "name": "ContentDir",
+        "operator": "notMatch",
+        "expected": "^C:"
+      }
+    }
+  ]
+}

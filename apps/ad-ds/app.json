@@ -1,0 +1,15 @@
+{
+  "name": "ad-ds",
+  "displayName": "Active Directory Domain Services",
+  "vendor": "Microsoft",
+  "description": "Domain controller hardening: LDAP signing and channel binding, Netlogon and KDC protections, and directory checks (delegation, Kerberoasting, AS-REP roasting, machine account quota, Recycle Bin, LAPS, krbtgt). Runs on domain controllers.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "NTDS",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

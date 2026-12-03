@@ -1,0 +1,15 @@
+{
+  "name": "wsus",
+  "displayName": "WSUS (Windows Server Update Services)",
+  "vendor": "Microsoft",
+  "description": "Windows Server Update Services: SSL for client communication and content placement.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "WsusService",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

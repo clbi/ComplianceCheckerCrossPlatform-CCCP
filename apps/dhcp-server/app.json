@@ -1,0 +1,15 @@
+{
+  "name": "dhcp-server",
+  "displayName": "DHCP Server (Windows)",
+  "vendor": "Microsoft",
+  "description": "Windows DHCP Server role: audit logging, database backup and placement.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "DHCPServer",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

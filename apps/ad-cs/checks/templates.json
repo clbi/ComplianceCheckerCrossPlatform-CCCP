@@ -1,0 +1,82 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "AD Certificate Services",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ADCS-005",
+      "title": "No certificate template lets the requester choose the subject for authentication (ESC1)",
+      "severity": "High",
+      "description": "Searches the certificate templates for \"Supply in the request\" (ENROLLEE_SUPPLIES_SUBJECT) combined with an authentication-capable EKU (client authentication, smart card logon, PKINIT, any purpose or none) and no manager approval or authorised signature.",
+      "rationale": "If low-privileged users can enroll in such a template they can obtain a certificate as any user, including domain admins (ESC1/ESC2). Review the enrollment permissions of every listed template.",
+      "remediation": {
+        "text": "For each listed template: build the subject from Active Directory, or require CA certificate manager approval, or limit Enroll permissions to a small admin group; unpublish templates that are not needed.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5",
+          "8.2"
+        ],
+        "cisControls": [
+          "4.1",
+          "5.4"
+        ],
+        "nist": [
+          "SC-17",
+          "AC-6"
+        ],
+        "other": [
+          "SpecterOps \"Certified Pre-Owned\" ESC1"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "configuration",
+        "filter": "(&(objectClass=pKICertificateTemplate)(msPKI-Certificate-Name-Flag:1.2.840.113556.1.4.804:=1)(!(msPKI-Enrollment-Flag:1.2.840.113556.1.4.804:=2))(|(!(msPKI-RA-Signature=*))(msPKI-RA-Signature=0))(|(pKIExtendedKeyUsage=1.3.6.1.5.5.7.3.2)(pKIExtendedKeyUsage=1.3.6.1.5.2.3.4)(pKIExtendedKeyUsage=1.3.6.1.4.1.311.20.2.2)(pKIExtendedKeyUsage=2.5.29.37.0)(!(pKIExtendedKeyUsage=*))))",
+        "property": "Count",
+        "list": "cn",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADCS-006",
+      "title": "Certificate Authority Web Enrollment is not installed (ESC8)",
+      "severity": "Medium",
+      "description": "Checks that the CA Web Enrollment pages (%windir%\\System32\\CertSrv\\en-US\\certfnsh.asp) are not present.",
+      "rationale": "Web enrollment accepts NTLM over HTTP, so coerced domain controller authentication can be relayed to obtain a DC certificate (ESC8, PetitPotam).",
+      "remediation": {
+        "text": "Uninstall-WindowsFeature ADCS-Web-Enrollment. If it is required, allow HTTPS only and enable Extended Protection for Authentication with NTLM disabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.24"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "SC-23"
+        ],
+        "other": [
+          "Microsoft KB5005413"
+        ]
+      },
+      "test": {
+        "type": "file",
+        "path": "%windir%\\System32\\CertSrv\\en-US\\certfnsh.asp",
+        "exists": false
+      }
+    }
+  ]
+}

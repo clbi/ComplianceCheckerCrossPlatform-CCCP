@@ -1,0 +1,133 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Veeam Backup & Replication"
+  },
+  "checks": [
+    {
+      "id": "WC-VEEAM-001",
+      "title": "Veeam Backup & Replication is a supported version (12 or later)",
+      "severity": "High",
+      "description": "Checks that the installed Veeam Backup & Replication is version 12 or later.",
+      "rationale": "Backup servers are prime ransomware targets and older versions have exploited vulnerabilities (e.g. CVE-2023-27532, CVE-2024-40711).",
+      "remediation": {
+        "text": "Upgrade to the current Veeam Backup & Replication release and install its cumulative patches.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.13"
+        ],
+        "cisControls": [
+          "7.3",
+          "2.2"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "software",
+        "namePattern": "^Veeam Backup & Replication",
+        "versionOperator": "versionGe",
+        "version": "12.0"
+      }
+    },
+    {
+      "id": "WC-VEEAM-002",
+      "title": "The backup server is not joined to the production domain",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that the Veeam backup server is in a workgroup or a separate management domain (Veeam Security & Compliance analyzer).",
+      "rationale": "An attacker with domain admin rights in production can otherwise log on to the backup server and delete the backups.",
+      "remediation": {
+        "text": "Run the backup server in a workgroup or a dedicated management forest; use MFA for the Veeam console.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13",
+          "8.22",
+          "5.15"
+        ],
+        "cisControls": [
+          "11.3"
+        ],
+        "nist": [
+          "CP-9",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "os",
+        "property": "PartOfDomain",
+        "operator": "eq",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-VEEAM-003",
+      "title": "Remote Desktop is disabled on the backup server",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that Remote Desktop connections are denied (fDenyTSConnections = 1), as recommended by the Veeam Security & Compliance analyzer.",
+      "rationale": "RDP is the most common way ransomware operators reach backup servers.",
+      "remediation": {
+        "text": "Disable Remote Desktop on the backup server and manage it from the console or a hardened jump host.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.13"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server",
+        "name": "fDenyTSConnections",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-VEEAM-004",
+      "title": "Windows Remote Management is disabled on the backup server",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the WinRM service is disabled, as recommended by the Veeam Security & Compliance analyzer.",
+      "rationale": "Remote management services give attackers with credentials a way in to the backup server.",
+      "remediation": {
+        "text": "Set-Service WinRM -StartupType Disabled on the backup server (not on servers managed over WinRM).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.13"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "WinRM",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

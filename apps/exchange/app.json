@@ -1,0 +1,31 @@
+{
+  "name": "exchange",
+  "displayName": "Microsoft Exchange Server",
+  "vendor": "Microsoft",
+  "description": "Exchange Server: supported release, Emergency Mitigation service, Extended Protection and placement. Use the Exchange Health Checker (CSS-Exchange) for the full configuration review.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "registryKey",
+        "path": "HKLM:\\SOFTWARE\\Microsoft\\ExchangeServer\\v15\\Setup",
+        "exists": true
+      },
+      {
+        "type": "service",
+        "name": "MSExchangeServiceHost",
+        "property": "Name",
+        "operator": "exists"
+      }
+    ]
+  },
+  "version": {
+    "type": "registry",
+    "path": "HKLM:\\SOFTWARE\\Microsoft\\ExchangeServer\\v15\\Setup",
+    "name": "MsiBuildMajor",
+    "operator": "exists"
+  }
+}

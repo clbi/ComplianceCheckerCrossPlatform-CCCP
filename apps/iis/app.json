@@ -1,0 +1,21 @@
+{
+  "name": "iis",
+  "displayName": "IIS (Internet Information Services)",
+  "vendor": "Microsoft",
+  "description": "IIS web server hardening based on the CIS Microsoft IIS 10 Benchmark: request filtering, error pages, logging, application pool identities, handlers, WebDAV, FTP and HSTS (applicationHost.config, .NET machine.config and root web.config).",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "W3SVC",
+    "property": "Name",
+    "operator": "exists"
+  },
+  "version": {
+    "type": "registry",
+    "path": "HKLM:\\SOFTWARE\\Microsoft\\InetStp",
+    "name": "VersionString",
+    "operator": "exists"
+  }
+}

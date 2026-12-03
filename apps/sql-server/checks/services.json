@@ -1,0 +1,82 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "SQL Server",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-SQL-007",
+      "title": "SQL Server services do not run as LocalSystem",
+      "severity": "High",
+      "description": "Checks the logon account of the SQL Server and SQL Server Agent services (MSSQLSERVER, MSSQL$*, SQLSERVERAGENT, SQLAgent$*).",
+      "rationale": "A compromised database engine (e.g. through xp_cmdshell or a SQL injection) then runs with full control of the server.",
+      "remediation": {
+        "text": "Use the default virtual accounts (NT SERVICE\\MSSQLSERVER), a gMSA or a dedicated low-privilege domain account (SQL Server Configuration Manager > Log On).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Microsoft SQL Server Benchmark 3.4-3.6"
+        ]
+      },
+      "test": {
+        "type": "cim",
+        "class": "Win32_Service",
+        "property": "StartName",
+        "operator": "notMatch",
+        "expected": "^(LocalSystem|NT AUTHORITY\\\\SYSTEM)$",
+        "filter": "Name = 'MSSQLSERVER' OR Name LIKE 'MSSQL$%' OR Name = 'SQLSERVERAGENT' OR Name LIKE 'SQLAgent$%'",
+        "select": "all",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SQL-008",
+      "title": "The SQL Server Browser service is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the SQLBrowser service is disabled (or not installed).",
+      "rationale": "The Browser service answers anonymous UDP 1434 queries listing every instance and port, helping attackers find targets.",
+      "remediation": {
+        "text": "Set-Service SQLBrowser -StartupType Disabled; give named instances fixed ports.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Microsoft SQL Server Benchmark 2.16"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "SQLBrowser",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}
