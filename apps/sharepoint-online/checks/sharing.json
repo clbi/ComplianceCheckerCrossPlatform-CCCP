@@ -1,0 +1,70 @@
+{
+  "defaults": {
+    "category": "SharePoint Online and OneDrive",
+    "references": { "cisControls": ["3.3"], "nist": ["AC-3", "AC-21"] }
+  },
+  "checks": [
+    {
+      "id": "WC-SPO-001",
+      "title": "Anonymous 'Anyone' links are not allowed",
+      "severity": "High",
+      "description": "Checks the tenant sharing level (Graph /admin/sharepoint/settings sharingCapability): not 'externalUserAndGuestSharing' (Anyone links).",
+      "rationale": "Anyone links work for whoever has the URL, without sign-in or audit of who opened the file; they are forwarded and leak.",
+      "remediation": "SharePoint admin center > Policies > Sharing: set SharePoint and OneDrive to 'New and existing guests' or more restrictive.",
+      "references": { "iso27002": ["5.14", "8.3", "5.15"], "other": ["CIS Microsoft 365 Foundations 7.2.3"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "sharingCapability", "operator": "in", "expected": ["disabled", "existingExternalUserSharingOnly", "externalUserSharingOnly"] }
+    },
+    {
+      "id": "WC-SPO-002",
+      "title": "Guests cannot share items they do not own",
+      "severity": "Medium",
+      "description": "Checks isResharingByExternalUsersEnabled is false.",
+      "rationale": "When guests can reshare, content spreads to people the owner never invited.",
+      "remediation": "SharePoint admin center > Policies > Sharing > More external sharing settings: clear 'Allow guests to share items they don't own'.",
+      "references": { "iso27002": ["5.14", "5.15"], "other": ["CIS Microsoft 365 Foundations 7.2.5"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "isResharingByExternalUsersEnabled", "expected": false }
+    },
+    {
+      "id": "WC-SPO-003",
+      "title": "Guests must sign in with the account the invitation was sent to",
+      "severity": "Medium",
+      "description": "Checks isRequireAcceptingUserToMatchInvitedUserEnabled is true.",
+      "rationale": "Otherwise a sharing invitation can be forwarded and redeemed by any account.",
+      "remediation": "SharePoint admin center > Policies > Sharing: enable 'Guests must sign in using the same account to which sharing invitations are sent'.",
+      "references": { "iso27002": ["5.14", "5.16"], "other": ["CIS Microsoft 365 Foundations 7.2.8"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "isRequireAcceptingUserToMatchInvitedUserEnabled", "expected": true }
+    },
+    {
+      "id": "WC-SPO-004",
+      "title": "Legacy authentication to SharePoint is blocked",
+      "severity": "High",
+      "description": "Checks isLegacyAuthProtocolsEnabled is false (apps that do not use modern authentication).",
+      "rationale": "Legacy authentication protocols bypass MFA and Conditional Access.",
+      "remediation": "SharePoint admin center > Policies > Access control > Apps that don't use modern authentication: Block access.",
+      "references": { "iso27002": ["8.5", "8.20"], "cisControls": ["4.8"], "nist": ["IA-2"], "other": ["CIS Microsoft 365 Foundations 7.2.1"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "isLegacyAuthProtocolsEnabled", "expected": false }
+    },
+    {
+      "id": "WC-SPO-005",
+      "title": "External sharing is limited to allowed or blocked domains",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks sharingDomainRestrictionMode is allowList or blockList.",
+      "rationale": "A domain list keeps sharing to known partners and blocks personal mail domains.",
+      "remediation": "SharePoint admin center > Policies > Sharing > More external sharing settings: limit external sharing by domain.",
+      "references": { "iso27002": ["5.14", "5.19"], "other": ["CIS Microsoft 365 Foundations 7.2.6"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "sharingDomainRestrictionMode", "operator": "in", "expected": ["allowList", "blockList"] }
+    },
+    {
+      "id": "WC-SPO-006",
+      "title": "Idle browser sessions are signed out",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks idleSessionSignOut.isEnabled is true (idle session sign-out for SharePoint and OneDrive on unmanaged devices).",
+      "rationale": "Signing out idle sessions protects documents on shared or forgotten computers.",
+      "remediation": "SharePoint admin center > Policies > Access control > Idle session sign-out: sign out inactive users.",
+      "references": { "iso27002": ["8.5", "7.7"], "nist": ["AC-12"], "other": ["CIS Microsoft 365 Foundations 1.3.2"] },
+      "test": { "type": "graph", "path": "/admin/sharepoint/settings", "property": "idleSessionSignOut/isEnabled", "expected": true }
+    }
+  ]
+}

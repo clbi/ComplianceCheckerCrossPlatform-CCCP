@@ -29,8 +29,10 @@ $script:WCCheckDefaults = [ordered]@{
 }
 
 # Operating system families a check or application can target ("os" field). Content without "os" is
-# Windows content, except checks under checks/macos/ and checks/linux/, which default to that family.
-$script:WCOSFamilies = @('Windows', 'macOS', 'Linux')
+# Windows content, except checks under checks/macos/, checks/linux/ and checks/tenant/, which default to that family.
+# "Tenant" is not an operating system but a Microsoft 365 / Entra ID / Azure tenant, scanned over its APIs
+# (wincompliance.ps1 tenant); it is handled like one more family so tenant results look like any other host.
+$script:WCOSFamilies = @('Windows', 'macOS', 'Linux', 'Tenant')
 
 function ConvertTo-WCOSFamily {
     <# Normalises an "os" value (string or list, any case) to the canonical family names. #>
@@ -100,6 +102,8 @@ function ConvertTo-WCCheck {
     if ($App) { $c.app = $App }
     elseif (-not $c.app) { $c.app = $null }
     $c.os = ConvertTo-WCOSFamily -Value $c.os -Default $DefaultOS -Source $Source
+    # Checks for a cloud tenant run on the "Tenant" platform instead of Client/Server/DomainController.
+    if (@($c.os).Count -eq 1 -and $c.os[0] -eq 'Tenant' -and -not $Definition.Contains('platforms')) { $c.platforms = @('Tenant') }
     $c.source = $Source
     $c.requiresAdmin = if ($c.Contains('requiresAdmin')) { [bool]$c.requiresAdmin } else { Test-WCRequiresElevation $c.test }
     return $c
@@ -110,6 +114,7 @@ function Import-WCCheckFile {
     $rel = if ($Root) { (Get-WCRelativePath -Base $Root -Path $Path) -replace '\\', '/' } else { $Path }
     if ($rel -match '(^|/)checks/macos/') { $DefaultOS = @('macOS') }
     elseif ($rel -match '(^|/)checks/linux/') { $DefaultOS = @('Linux') }
+    elseif ($rel -match '(^|/)checks/tenant/') { $DefaultOS = @('Tenant') }
     $defs = @()
     if ($Path -like '*.ps1') {
         # Script checks: the file returns one or more hashtables with a 'Test' scriptblock.
@@ -210,7 +215,9 @@ function Get-WCCheck {
         $dir = Join-Path $a.path 'checks'
         if (-not (Test-Path $dir)) { continue }
         foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $_.Extension -in '.json', '.ps1' } | Sort-Object FullName) {
-            foreach ($chk in Import-WCCheckFile -Path $f.FullName -App $a.name -Root $a.root) { & $add $chk }
+            # Modules for a cloud tenant (os: Tenant) give their checks that family by default.
+            $appOS = if (@($a.os).Count -eq 1 -and $a.os[0] -eq 'Tenant') { @('Tenant') } else { @('Windows') }
+            foreach ($chk in Import-WCCheckFile -Path $f.FullName -App $a.name -Root $a.root -DefaultOS $appOS) { & $add $chk }
         }
     }
     foreach ($c in $all) { [pscustomobject]$c }

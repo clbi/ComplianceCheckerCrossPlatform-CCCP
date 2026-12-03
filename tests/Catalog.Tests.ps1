@@ -49,7 +49,7 @@ Describe 'Check catalogue' {
         $Check.remediation.text | Should -Not -BeNullOrEmpty
         @($Check.references.iso27002).Count | Should -BeGreaterThan 0
         foreach ($i in $Check.references.iso27002) { $i | Should -BeIn $controlIds }
-        foreach ($p in @($Check.platforms)) { $p | Should -BeIn @('Client', 'Server', 'DomainController') }
+        foreach ($p in @($Check.platforms)) { $p | Should -BeIn @('Client', 'Server', 'DomainController', 'Tenant') }
         if (-not $Check.script) { $Check.test.type | Should -Not -BeNullOrEmpty }
     }
 }

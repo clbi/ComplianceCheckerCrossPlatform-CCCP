@@ -231,7 +231,7 @@ function renderHosts(){
       <td><span class="badge h-${esc(h.Status)}">${esc(HLABEL[h.Status]||h.Status)}</span></td><td>${res}</td>
       <td class="num score" style="color:${scoreColor(h.WeightedScore)}">${h.WeightedScore==null?"":h.WeightedScore+"%"}</td>
       <td class="num v-Critical">${n(h.Critical)||""}</td><td class="num v-High">${n(h.High)||""}</td><td class="num v-Medium">${n(h.Medium)||""}</td><td class="num v-Low">${n(h.Low)||""}</td><td class="num">${n(h.Error)||""}</td>
-      <td>${esc(h.OS||"")}${h.Build?`<div class="muted">${h.Family==="Linux"?"kernel":"build"} ${esc(h.Build)}</div>`:""}</td><td>${esc(h.Platform||"")}</td><td>${esc(fmtDate(h.ScanTime))}${h.Elevated===false?`<div class="v-Medium">not elevated</div>`:""}</td>
+      <td>${esc(h.OS||"")}${h.Build?`<div class="muted">${h.Family==="Linux"?"kernel":h.Family==="Tenant"?"tenant id":"build"} ${esc(h.Build)}</div>`:""}</td><td>${esc(h.Platform||"")}</td><td>${esc(fmtDate(h.ScanTime))}${h.Elevated===false?`<div class="v-Medium">not elevated</div>`:""}</td>
       <td class="muted" style="max-width:380px;word-break:break-word">${esc(h.Message||"")}</td></tr>`; }).join("") || `<tr><td colspan="13">No computers match the filters.</td></tr>`;
   $$("#hostTable tbody tr.click").forEach(tr => tr.onclick = () => window.open(tr.dataset.r, "_blank"));
 }

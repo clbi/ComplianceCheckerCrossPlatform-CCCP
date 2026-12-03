@@ -1,0 +1,8 @@
+{
+  "name": "azure",
+  "displayName": "Microsoft Azure",
+  "vendor": "Microsoft",
+  "description": "Azure subscriptions (CIS Microsoft Azure Foundations): storage, network security groups, Defender for Cloud, Key Vault, SQL, App Service, owners and activity log",
+  "os": ["Tenant"],
+  "detection": { "type": "graph", "api": "arm", "path": "/subscriptions?api-version=2022-12-01", "select": "count", "operator": "gt", "expected": 0 }
+}

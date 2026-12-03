@@ -36,6 +36,17 @@
 #   "fileContent": { "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<configuration>...</configuration>" },
 #   "ldap": { "domain|(objectClass=domainDNS)": [ { "ms-DS-MachineAccountQuota": 0 } ] },
 #   "sqlServer": { "MSSQLSERVER": { "Version": "16.0.4135.4", "Configurations": { "xp_cmdshell": 0 }, "SaLogin": { "Name": "x", "IsDisabled": true } } }
+#
+#   Microsoft 365 / Entra ID / Azure tenant ("os": { "Family": "Tenant", "ComputerName": "contoso.com", ... }):
+#   "tenant": {
+#     "graph":     { "/policies/authorizationPolicy": { ... }, "/identity/conditionalAccess/policies": { "value": [ ... ] } },
+#     "graphBeta": { ... }, "arm": { "/subscriptions?api-version=2022-12-01": { "value": [ ... ] } },
+#     "exo":       { "Get-TransportConfig": { ... } | [ ... ] },
+#     "dns":       { "TXT:_dmarc.contoso.com": ["v=DMARC1; p=reject"] },
+#     "subscriptionIds": [ ... ]                       (like tenant --subscriptions)
+#   }
+#   Responses are stored as the API returns them. { "_status": 403 } answers with that HTTP status, a section set to
+#   null means "no access token for this API"; a path that is not described answers 404.
 # }
 
 function New-WCMockProvider {
@@ -59,7 +70,7 @@ function New-WCMockProvider {
     if ($d.registry) { foreach ($k in $d.registry.Keys) { $reg[(ConvertTo-WCCanonicalRegistryPath $k)] = $d.registry[$k] } }
     $d.registry = $reg
 
-    $p = [pscustomobject]@{ Name = 'Mock'; Cache = @{}; Data = $d; Writes = [System.Collections.Generic.List[object]]::new() }
+    $p = [pscustomobject]@{ Name = 'Mock'; Cache = @{}; Data = $d; Writes = [System.Collections.Generic.List[object]]::new(); SubscriptionIds = @($d.tenant.subscriptionIds | Where-Object { $_ }) }
 
     Add-WCProviderMethods $p @{
         IsElevated           = { if ($this.Data.Contains('isElevated')) { [bool]$this.Data.isElevated } else { $true } }
@@ -226,6 +237,42 @@ function New-WCMockProvider {
             return , $v
         }
         GetManagedPolicies   = { param([string]$Product) Get-WCValue $this.Data.policies $Product }
+        GetTenantData        = {
+            param([string]$Api, [string]$Path)
+            $t = $this.Data.tenant
+            if ($null -eq $t) { throw (New-WCStatusException 'The machine description has no "tenant" section' -Status Error) }
+            if ($t.Contains($Api) -and $null -eq $t[$Api]) { throw (New-WCStatusException "No access token for $Api (mock)") }
+            $section = Get-WCValue $t $Api
+            $r = Get-WCValue $section $Path
+            if ($null -eq $r) {
+                if ($section -is [System.Collections.IDictionary] -and $section.Contains($Path)) { return $null }
+                throw (New-WCStatusException "GET $Api $Path answered 404 Not Found (not in the tenant description)" -Status Error -HttpStatus 404)
+            }
+            if ($r -is [System.Collections.IDictionary] -and $r.Contains('_status')) {
+                $code = [int]$r['_status']
+                $msg = if ($r.message) { [string]$r.message } else { 'mock' }
+                throw (New-WCStatusException "GET $Api $Path answered HTTP $($code): $msg" -Status $(if ($code -in 401, 403) { 'Skipped' } else { 'Error' }) -HttpStatus $code)
+            }
+            if (Test-WCTenantCollection $r) { return , @($r['value'] | Where-Object { $null -ne $_ }) }
+            return , $r
+        }
+        InvokeExoCommand     = {
+            param([string]$Cmdlet, $Parameters)
+            if ($Cmdlet -notmatch '^Get-[A-Za-z]+$') { throw "Only read-only Get-* cmdlets can be run, not '$Cmdlet'." }
+            $t = $this.Data.tenant
+            if ($null -eq $t -or ($t.Contains('exo') -and $null -eq $t.exo)) { throw (New-WCStatusException 'No access token for Exchange Online (mock)') }
+            $key = $Cmdlet
+            if ($Parameters -and $Parameters.Count) { $key += ' ' + (($Parameters.Keys | Sort-Object | ForEach-Object { "-$_ $($Parameters[$_])" }) -join ' ') }
+            $r = Get-WCValue $t.exo $key
+            if ($null -eq $r) { throw (New-WCStatusException "$key is not in the tenant description" -Status Error) }
+            if ($r -is [System.Collections.IDictionary] -and $r.Contains('_status')) { throw (New-WCStatusException "$key answered HTTP $($r['_status'])" -Status $(if ([int]$r['_status'] -in 401, 403) { 'Skipped' } else { 'Error' }) -HttpStatus ([int]$r['_status'])) }
+            if ($r -is [System.Collections.IDictionary]) { return , @($r) }
+            return , @($r)
+        }
+        ResolveDns           = {
+            param([string]$Name, [string]$Type)
+            return , @(Get-WCValue $this.Data.tenant.dns "$($Type.ToUpperInvariant()):$Name" | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+        }
 
         SetRegistryValue     = {
             param([string]$Path, [string]$Name, $Value, [string]$Type)
