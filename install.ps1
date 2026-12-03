@@ -45,7 +45,9 @@ param(
 
     function Write-Step([string]$Text) { Write-Host "WinCompliance: $Text" }
 
-    if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) {
+    # $IsWindows only exists in PowerShell 7; Windows PowerShell 5.1 (Desktop) always runs on Windows.
+    $onWindows = $PSVersionTable.PSEdition -ne 'Core' -or [Environment]::OSVersion.Platform -eq 'Win32NT'
+    if (-not $onWindows) {
         throw 'This installer is for Windows. On macOS and Linux run: curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sh'
     }
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
