@@ -1,0 +1,139 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Java",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-JAVA-001",
+      "title": "Only Java LTS releases are installed",
+      "severity": "High",
+      "description": "Checks for OpenJDK feature releases that are out of support (9, 10, 12-16, 18-20, 22-24) and Java 6/7.",
+      "rationale": "Non-LTS releases get updates for six months only.",
+      "remediation": {
+        "text": "Move to an LTS release (8, 11, 17, 21 or 25) and remove the old packages.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "2.2"
+        ],
+        "nist": [
+          "SI-2",
+          "SA-22"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^(openjdk-(9|10|1[2-6]|1[89]|20|2[2-4])-|java-1\\.[67]\\.0-openjdk|java-(9|10|1[2-6]|1[89]|20|2[2-4])-openjdk)",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-JAVA-002",
+      "title": "Java disables old TLS versions",
+      "severity": "Medium",
+      "description": "Checks that jdk.tls.disabledAlgorithms in java.security lists SSLv3, TLSv1 and TLSv1.1.",
+      "rationale": "Applications could otherwise negotiate broken protocol versions.",
+      "remediation": {
+        "text": "Keep the default jdk.tls.disabledAlgorithms (SSLv3, TLSv1, TLSv1.1, ...) and update the JDK; do not re-enable old versions.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/usr/lib/jvm/*/conf/security/java.security",
+              "/usr/lib/jvm/*/jre/lib/security/java.security",
+              "/etc/java-*-openjdk/security/java.security",
+              "/etc/java/java-*-openjdk/*/conf/security/java.security"
+            ],
+            "pattern": "^\\s*jdk\\.tls\\.disabledAlgorithms\\s*=.*SSLv3",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/usr/lib/jvm/*/conf/security/java.security",
+              "/usr/lib/jvm/*/jre/lib/security/java.security",
+              "/etc/java-*-openjdk/security/java.security",
+              "/etc/java/java-*-openjdk/*/conf/security/java.security"
+            ],
+            "pattern": "^\\s*jdk\\.tls\\.disabledAlgorithms\\s*=.*TLSv1\\.1",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-JAVA-003",
+      "title": "Java does not accept MD5 or SHA-1 signed certificates",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that jdk.certpath.disabledAlgorithms lists MD5 and SHA1.",
+      "rationale": "Weak signature algorithms allow forged certificates.",
+      "remediation": {
+        "text": "Keep MD5 and \"SHA1 jdkCA & usage TLSServer\" in jdk.certpath.disabledAlgorithms.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/usr/lib/jvm/*/conf/security/java.security",
+              "/usr/lib/jvm/*/jre/lib/security/java.security",
+              "/etc/java-*-openjdk/security/java.security",
+              "/etc/java/java-*-openjdk/*/conf/security/java.security"
+            ],
+            "pattern": "^\\s*jdk\\.certpath\\.disabledAlgorithms\\s*=.*MD5",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/usr/lib/jvm/*/conf/security/java.security",
+              "/usr/lib/jvm/*/jre/lib/security/java.security",
+              "/etc/java-*-openjdk/security/java.security",
+              "/etc/java/java-*-openjdk/*/conf/security/java.security"
+            ],
+            "pattern": "^\\s*jdk\\.certpath\\.disabledAlgorithms\\s*=.*SHA1",
+            "expected": true
+          }
+        ]
+      }
+    }
+  ]
+}

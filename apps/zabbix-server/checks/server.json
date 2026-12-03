@@ -1,0 +1,102 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Zabbix",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ZBXS-001",
+      "title": "The Zabbix server encrypts its database connection",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks DBTLSConnect is required, verify_ca or verify_full.",
+      "rationale": "The database connection carries monitoring data and credentials.",
+      "remediation": {
+        "text": "DBTLSConnect=verify_full with DBTLSCAFile in zabbix_server.conf (when the database is on another host).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/zabbix/zabbix_server.conf",
+        "key": "DBTLSConnect",
+        "operator": "match",
+        "expected": "^(required|verify_ca|verify_full)$"
+      }
+    },
+    {
+      "id": "WC-ZBXS-002",
+      "title": "The Zabbix server configuration is protected",
+      "severity": "Medium",
+      "description": "Checks zabbix_server.conf: mode 0640 or stricter, owner root.",
+      "rationale": "The file holds the database password.",
+      "remediation": {
+        "text": "chown root:zabbix /etc/zabbix/zabbix_server.conf; chmod 640 /etc/zabbix/zabbix_server.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/zabbix/zabbix_server.conf",
+        "maxMode": "0640",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-ZBXS-003",
+      "title": "The Zabbix frontend configuration is protected",
+      "severity": "Medium",
+      "description": "Checks /etc/zabbix/web/zabbix.conf.php: mode 0640 or stricter.",
+      "rationale": "The file holds the database password used by the web frontend.",
+      "remediation": {
+        "text": "chown root:www-data /etc/zabbix/web/zabbix.conf.php; chmod 640 /etc/zabbix/web/zabbix.conf.php",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/zabbix/web/zabbix.conf.php",
+          "/etc/zabbix/web/zabbix.conf.d/*.php"
+        ],
+        "maxMode": "0640",
+        "onMissing": "pass"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "ansible",
+  "displayName": "Ansible",
+  "vendor": "Red Hat",
+  "os": [
+    "Linux"
+  ],
+  "description": "Ansible control nodes (/etc/ansible): host key checking, secrets in inventories, logging and permissions.",
+  "detection": {
+    "type": "package",
+    "name": "^(ansible|ansible-core)$",
+    "installed": true
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(ansible|ansible-core)$"
+  }
+}

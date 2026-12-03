@@ -1,0 +1,331 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Kubernetes",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-KUBE-001",
+      "title": "The kubelet authorizes requests with the API server",
+      "severity": "High",
+      "description": "Checks authorization mode: Webhook in /var/lib/kubelet/config.yaml.",
+      "rationale": "With AlwaysAllow anyone who reaches the kubelet API can run commands in pods.",
+      "remediation": {
+        "text": "authorization: { mode: Webhook } in the kubelet configuration.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.5"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-3"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 4.2.2"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/kubelet/config.yaml",
+        "pattern": "^\\s*mode:\\s*Webhook\\s*$",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-KUBE-002",
+      "title": "The kubelet read-only port is disabled",
+      "severity": "Medium",
+      "description": "Checks that readOnlyPort is not set to a port number.",
+      "rationale": "The read-only port exposes pod and node details without authentication.",
+      "remediation": {
+        "text": "readOnlyPort: 0 in the kubelet configuration.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 4.2.4"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/kubelet/config.yaml",
+        "pattern": "^\\s*readOnlyPort:\\s*[1-9]",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-KUBE-003",
+      "title": "The kubelet protects kernel defaults",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks protectKernelDefaults: true.",
+      "rationale": "The kubelet refuses to start if kernel tunables differ from what it expects instead of silently changing them.",
+      "remediation": {
+        "text": "protectKernelDefaults: true in the kubelet configuration.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 4.2.6"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/var/lib/kubelet/config.yaml",
+        "pattern": "^\\s*protectKernelDefaults:\\s*true",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-KUBE-004",
+      "title": "The kubelet configuration is protected",
+      "severity": "Medium",
+      "description": "Checks /var/lib/kubelet/config.yaml and /etc/kubernetes/kubelet.conf: owner root, mode 0600.",
+      "rationale": "These files hold the kubelet credentials and security settings.",
+      "remediation": {
+        "text": "chown root:root /var/lib/kubelet/config.yaml /etc/kubernetes/kubelet.conf; chmod 600 both.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 4.1.5, 4.1.9"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/var/lib/kubelet/config.yaml",
+          "/etc/kubernetes/kubelet.conf"
+        ],
+        "maxMode": "0600",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-KUBE-005",
+      "title": "The API server does not allow anonymous requests",
+      "severity": "High",
+      "description": "On control plane nodes, checks --anonymous-auth=false in the kube-apiserver manifest.",
+      "rationale": "Anonymous requests reach the API with the permissions of system:anonymous.",
+      "remediation": {
+        "text": "Add --anonymous-auth=false to /etc/kubernetes/manifests/kube-apiserver.yaml.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-14"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 1.2.1"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+        "pattern": "--anonymous-auth=false",
+        "expected": true,
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-KUBE-006",
+      "title": "The API server does not authorize every request",
+      "severity": "High",
+      "description": "On control plane nodes, checks that --authorization-mode does not contain AlwaysAllow and includes RBAC.",
+      "rationale": "AlwaysAllow gives every authenticated user cluster-admin.",
+      "remediation": {
+        "text": "--authorization-mode=Node,RBAC",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "6.8"
+        ],
+        "nist": [
+          "AC-3"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 1.2.6-1.2.8"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+            "pattern": "--authorization-mode=.*AlwaysAllow",
+            "expected": false,
+            "onMissing": "notApplicable"
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+            "pattern": "--authorization-mode=.*RBAC",
+            "expected": true,
+            "onMissing": "notApplicable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-KUBE-007",
+      "title": "The API server writes an audit log",
+      "severity": "Medium",
+      "description": "On control plane nodes, checks --audit-log-path and --audit-policy-file.",
+      "rationale": "The audit log records who did what in the cluster.",
+      "remediation": {
+        "text": "Add --audit-policy-file=/etc/kubernetes/audit-policy.yaml and --audit-log-path=/var/log/kubernetes/audit.log (plus maxage/maxbackup/maxsize).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-2",
+          "AU-12"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 1.2.16"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+            "pattern": "--audit-log-path=",
+            "expected": true,
+            "onMissing": "notApplicable"
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+            "pattern": "--audit-policy-file=",
+            "expected": true,
+            "onMissing": "notApplicable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-KUBE-008",
+      "title": "API server profiling is disabled",
+      "severity": "Low",
+      "description": "On control plane nodes, checks --profiling=false.",
+      "rationale": "Profiling endpoints reveal internals and can be used for denial of service.",
+      "remediation": {
+        "text": "Add --profiling=false to the kube-apiserver manifest.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 1.2.15"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+        "pattern": "--profiling=false",
+        "expected": true,
+        "onMissing": "notApplicable"
+      }
+    },
+    {
+      "id": "WC-KUBE-009",
+      "title": "Kubernetes PKI keys and admin.conf are protected",
+      "severity": "High",
+      "description": "Checks /etc/kubernetes/pki/*.key and /etc/kubernetes/admin.conf: owner root, mode 0600.",
+      "rationale": "These files give full control of the cluster.",
+      "remediation": {
+        "text": "chmod 600 /etc/kubernetes/pki/*.key /etc/kubernetes/admin.conf; chown root:root on the same files.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3",
+          "SC-12"
+        ],
+        "other": [
+          "CIS Kubernetes Benchmark 1.1.13, 1.1.21"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/kubernetes/pki/*.key",
+          "/etc/kubernetes/admin.conf",
+          "/etc/kubernetes/super-admin.conf"
+        ],
+        "maxMode": "0600",
+        "owner": "root",
+        "onMissing": "notApplicable"
+      }
+    }
+  ]
+}

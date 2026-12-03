@@ -1,0 +1,144 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Zabbix",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ZBXA-001",
+      "title": "The Zabbix agent does not run remote commands",
+      "severity": "High",
+      "description": "Checks for EnableRemoteCommands=1 or AllowKey=system.run.",
+      "rationale": "system.run lets anyone who controls the Zabbix server (or spoofs it) run commands on the host.",
+      "remediation": {
+        "text": "Remove EnableRemoteCommands=1 / AllowKey=system.run[*] (DenyKey=system.run[*] is the default in agent 5.0+).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/zabbix/zabbix_agentd.conf",
+          "/etc/zabbix/zabbix_agent2.conf",
+          "/etc/zabbix/zabbix_agentd.d/*.conf",
+          "/etc/zabbix/zabbix_agent2.d/*.conf"
+        ],
+        "pattern": "^\\s*(EnableRemoteCommands\\s*=\\s*1|AllowKey\\s*=\\s*system\\.run)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-ZBXA-002",
+      "title": "The Zabbix agent only accepts encrypted connections",
+      "severity": "Medium",
+      "description": "Checks TLSAccept is psk or cert (not unencrypted).",
+      "rationale": "Unencrypted agent traffic can be read and spoofed.",
+      "remediation": {
+        "text": "TLSAccept=psk (or cert) with TLSPSKIdentity and TLSPSKFile, and the same on the host in the Zabbix frontend.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/zabbix/zabbix_agentd.conf",
+          "/etc/zabbix/zabbix_agent2.conf",
+          "/etc/zabbix/zabbix_agentd.d/*.conf",
+          "/etc/zabbix/zabbix_agent2.d/*.conf"
+        ],
+        "key": "TLSAccept",
+        "operator": "match",
+        "expected": "^(psk|cert)(,(psk|cert))?$"
+      }
+    },
+    {
+      "id": "WC-ZBXA-003",
+      "title": "The Zabbix agent only accepts the Zabbix servers",
+      "severity": "Medium",
+      "description": "Checks that Server= does not allow every address (0.0.0.0/0 or ::/0).",
+      "rationale": "An agent that answers anyone discloses system information to every host on the network.",
+      "remediation": {
+        "text": "Server=<Zabbix server or proxy addresses>",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/zabbix/zabbix_agentd.conf",
+          "/etc/zabbix/zabbix_agent2.conf",
+          "/etc/zabbix/zabbix_agentd.d/*.conf",
+          "/etc/zabbix/zabbix_agent2.d/*.conf"
+        ],
+        "pattern": "^\\s*Server\\s*=.*(0\\.0\\.0\\.0/0|::/0)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-ZBXA-004",
+      "title": "The Zabbix agent configuration is protected",
+      "severity": "Medium",
+      "description": "Checks the agent configuration: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change it can enable remote commands.",
+      "remediation": {
+        "text": "chown root:root /etc/zabbix/zabbix_agent*.conf; chmod 644 /etc/zabbix/zabbix_agent*.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "CM-5"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/zabbix/zabbix_agentd.conf",
+          "/etc/zabbix/zabbix_agent2.conf"
+        ],
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    }
+  ]
+}

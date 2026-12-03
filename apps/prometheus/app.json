@@ -1,0 +1,28 @@
+{
+  "name": "prometheus",
+  "displayName": "Prometheus",
+  "vendor": "CNCF",
+  "os": [
+    "Linux"
+  ],
+  "description": "Prometheus server: TLS and authentication on the web interface, admin and lifecycle APIs, file permissions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^prometheus$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/prometheus/prometheus.yml",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^prometheus$"
+  }
+}

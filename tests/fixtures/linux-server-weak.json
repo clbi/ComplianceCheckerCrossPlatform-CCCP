@@ -34,7 +34,37 @@
     "/etc/redis/redis.conf": "bind 0.0.0.0\nprotected-mode no\nport 6379\n# requirepass foobared",
     "/etc/mongod.conf": "storage:\n  dbPath: /var/lib/mongodb\nnet:\n  port: 27017\n  bindIp: 0.0.0.0\n#security:",
     "/etc/elasticsearch/elasticsearch.yml": "network.host: 0.0.0.0\nxpack.security.enabled: false\nxpack.security.http.ssl.enabled: false\nxpack.security.transport.ssl.enabled: false",
-    "/etc/opensearch/opensearch.yml": "network.host: 0.0.0.0\nplugins.security.disabled: true\nplugins.security.ssl.http.enabled: false\nplugins.security.ssl.http.pemcert_filepath: esnode.pem\nplugins.security.allow_unsafe_democertificates: true"
+    "/etc/opensearch/opensearch.yml": "network.host: 0.0.0.0\nplugins.security.disabled: true\nplugins.security.ssl.http.enabled: false\nplugins.security.ssl.http.pemcert_filepath: esnode.pem\nplugins.security.allow_unsafe_democertificates: true",
+    "/etc/exports": "/srv/data *(rw,sync,no_root_squash,insecure)\n/srv/iso (ro,sec=sys)",
+    "/etc/samba/smb.conf": "[global]\n   workgroup = EXAMPLE\n   server min protocol = NT1\n   server signing = auto\n   ntlm auth = yes\n   map to guest = bad user\n[public]\n   path = /srv/public\n   guest ok = yes\n   server signing = mandatory",
+    "/etc/bind/named.conf": "include \"/etc/bind/named.conf.options\";\ninclude \"/etc/bind/named.conf.local\";",
+    "/etc/bind/named.conf.options": "options {\n    directory \"/var/cache/bind\";\n    recursion yes;\n    allow-recursion { any; };\n    dnssec-validation no;\n};",
+    "/etc/postfix/main.cf": "smtpd_banner = $myhostname ESMTP $mail_name ($mail_version)\nsmtpd_tls_security_level = none\nsmtpd_tls_mandatory_protocols = !SSLv2, !SSLv3\nsmtpd_relay_restrictions = permit_mynetworks, permit\nmynetworks = 0.0.0.0/0\ndisable_vrfy_command = no",
+    "/etc/docker/daemon.json": "{\n  \"icc\": true,\n  \"live-restore\": false,\n  \"hosts\": [\"unix:///var/run/docker.sock\", \"tcp://0.0.0.0:2375\"],\n  \"insecure-registries\": [\"registry.example.local:5000\"]\n}",
+    "/etc/containers/registries.conf": "short-name-mode = \"permissive\"\n[[registry]]\nlocation = \"registry.example.local:5000\"\ninsecure = true",
+    "/etc/containers/policy.json": "{\n  \"default\": [{ \"type\": \"insecureAcceptAnything\" }]\n}",
+    "/var/lib/kubelet/config.yaml": "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nauthentication:\n  anonymous:\n    enabled: true\nauthorization:\n  mode: AlwaysAllow\nreadOnlyPort: 10255",
+    "/etc/kubernetes/manifests/kube-apiserver.yaml": "spec:\n  containers:\n  - command:\n    - kube-apiserver\n    - --anonymous-auth=true\n    - --authorization-mode=AlwaysAllow",
+    "/etc/libvirt/qemu.conf": "security_driver = \"none\"\nvnc_listen = \"0.0.0.0\"\nvnc_tls = 0",
+    "/etc/libvirt/libvirtd.conf": "unix_sock_rw_perms = \"0777\"\nlisten_tcp = 1\nauth_tcp = \"none\"",
+    "/etc/apt/sources.list.d/debian.list": "deb http://deb.debian.org/debian bookworm main",
+    "/etc/pve/firewall/cluster.fw": "[OPTIONS]\nenable: 0",
+    "/etc/pve/priv/tfa.cfg": "{\"users\":{}}",
+    "/etc/default/pveproxy": "CIPHERS=\"HIGH:RC4-SHA:DES-CBC3-SHA\"",
+    "/etc/prometheus/prometheus.yml": "global:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: node\n    static_configs:\n      - targets: [localhost:9100]",
+    "/etc/default/prometheus": "ARGS=\"--web.enable-admin-api --web.enable-lifecycle\"",
+    "/etc/grafana/grafana.ini": "[server]\nprotocol = http\n[security]\nadmin_password = admin\nsecret_key = SW2YcwTIb9zpOOhoPsMm\ncookie_secure = false\n[users]\nallow_sign_up = true\n[auth.anonymous]\nenabled = true\n[snapshots]\nenabled = true",
+    "/etc/zabbix/zabbix_agent2.conf": "Server=0.0.0.0/0\nAllowKey=system.run[*]\nTLSAccept=unencrypted",
+    "/etc/zabbix/zabbix_server.conf": "DBName=zabbix\nDBUser=zabbix\nDBPassword=secret",
+    "/etc/ansible/ansible.cfg": "[defaults]\ninventory = /etc/ansible/hosts\nhost_key_checking = False",
+    "/etc/ansible/hosts": "[web]\nweb01 ansible_host=10.0.0.11 ansible_user=root ansible_password=Summer2024",
+    "/etc/gitlab/gitlab.rb": "external_url 'http://gitlab.example.com'\nnginx['ssl_protocols'] = \"TLSv1 TLSv1.1 TLSv1.2\"\nnode_exporter['listen_address'] = '0.0.0.0:9100'",
+    "/var/lib/jenkins/config.xml": "<?xml version='1.1' encoding='UTF-8'?>\n<hudson>\n  <numExecutors>2</numExecutors>\n  <useSecurity>false</useSecurity>\n  <authorizationStrategy class=\"hudson.security.AuthorizationStrategy$Unsecured\"/>\n  <authorizationStrategy class=\"hudson.security.FullControlOnceLoggedInAuthorizationStrategy\">\n    <denyAnonymousReadAccess>false</denyAnonymousReadAccess>\n  </authorizationStrategy>\n</hudson>",
+    "/etc/gitea/app.ini": "[server]\nPROTOCOL = http\n[service]\nDISABLE_REGISTRATION = false\n[security]\nINSTALL_LOCK = false\nMIN_PASSWORD_LENGTH = 6\n[database]\nINSTALL_LOCK = true",
+    "/etc/systemd/system/webapp.service": "[Service]\nExecStart=/usr/bin/node --inspect=0.0.0.0:9229 /srv/app/server.js\nEnvironment=NODE_TLS_REJECT_UNAUTHORIZED=0",
+    "/etc/npmrc": "strict-ssl=false",
+    "/etc/java-21-openjdk/security/java.security": "jdk.certpath.disabledAlgorithms=MD2, RSA keySize < 1024\njdk.tls.disabledAlgorithms=RC4, DES, MD5withRSA",
+    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = On\ndisplay_errors = On\nlog_errors = Off\nallow_url_include = On\ndisable_functions = pcntl_alarm\n[Session]\nsession.cookie_httponly = 0\nsession.use_strict_mode = 0"
   },
   "files": {
     "/etc/rubrik": {
@@ -124,6 +154,124 @@
       "Mode": "0644",
       "Owner": "opensearch",
       "Group": "opensearch"
+    },
+    "/etc/samba/smb.conf": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/bind/named.conf": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "bind"
+    },
+    "/etc/bind/rndc.key": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "bind"
+    },
+    "/etc/docker/daemon.json": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/run/docker.sock": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "docker",
+      "Type": "Socket"
+    },
+    "/etc/containers/registries.conf": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/containers/policy.json": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/kubelet/config.yaml": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/kubernetes/kubelet.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/kubernetes/admin.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/kubernetes/pki/ca.key": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/pve": {
+      "Mode": "0755",
+      "Owner": "root",
+      "Group": "www-data",
+      "Type": "Directory"
+    },
+    "/etc/prometheus/prometheus.yml": {
+      "Mode": "0666",
+      "Owner": "nobody",
+      "Group": "root"
+    },
+    "/etc/grafana/grafana.ini": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "grafana"
+    },
+    "/etc/zabbix/zabbix_agent2.conf": {
+      "Mode": "0666",
+      "Owner": "zabbix",
+      "Group": "root"
+    },
+    "/etc/zabbix/zabbix_server.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/zabbix/web/zabbix.conf.php": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "www-data"
+    },
+    "/etc/ansible/ansible.cfg": {
+      "Mode": "0666",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab.rb": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/gitlab/gitlab-secrets.json": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/jenkins/secrets": {
+      "Mode": "0755",
+      "Owner": "jenkins",
+      "Group": "jenkins",
+      "Type": "Directory"
+    },
+    "/var/lib/jenkins/secrets/master.key": {
+      "Mode": "0644",
+      "Owner": "jenkins",
+      "Group": "jenkins"
+    },
+    "/etc/gitea/app.ini": {
+      "Mode": "0666",
+      "Owner": "git",
+      "Group": "git"
     }
   },
   "directories": {},
@@ -173,6 +321,66 @@
       "StartType": "Enabled"
     },
     "opensearch.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "nfs-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "smbd.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "named.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "postfix.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "docker.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "kubelet.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "libvirtd.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "pveproxy.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "prometheus.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "grafana-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-agent2.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "zabbix-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "jenkins.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "gitea.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "php8.3-fpm.service": {
       "Status": "Running",
       "StartType": "Enabled"
     }
@@ -241,6 +449,111 @@
     {
       "Name": "opensearch",
       "Version": "2.17.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "nfs-kernel-server",
+      "Version": "1:2.6.4-3ubuntu5",
+      "Publisher": ""
+    },
+    {
+      "Name": "samba",
+      "Version": "2:4.19.5+dfsg-4ubuntu9",
+      "Publisher": ""
+    },
+    {
+      "Name": "bind9",
+      "Version": "1:9.18.28-0ubuntu0.24.04.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "postfix",
+      "Version": "3.8.6-1build2",
+      "Publisher": ""
+    },
+    {
+      "Name": "docker-ce",
+      "Version": "5:27.3.1-1~ubuntu.24.04~noble",
+      "Publisher": ""
+    },
+    {
+      "Name": "podman",
+      "Version": "4.9.3+ds1-1ubuntu0.2",
+      "Publisher": ""
+    },
+    {
+      "Name": "kubelet",
+      "Version": "1.31.2-1.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "libvirt-daemon-system",
+      "Version": "10.0.0-2ubuntu8.4",
+      "Publisher": ""
+    },
+    {
+      "Name": "pve-manager",
+      "Version": "8.2.7",
+      "Publisher": ""
+    },
+    {
+      "Name": "prometheus",
+      "Version": "2.45.3+ds-2ubuntu0.2",
+      "Publisher": ""
+    },
+    {
+      "Name": "grafana",
+      "Version": "11.3.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-agent2",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "zabbix-server-pgsql",
+      "Version": "1:7.0.5-1+ubuntu24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "ansible-core",
+      "Version": "2.16.3-0ubuntu2",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitlab-ce",
+      "Version": "17.5.2-ce.0",
+      "Publisher": ""
+    },
+    {
+      "Name": "jenkins",
+      "Version": "2.479.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "gitea",
+      "Version": "1.22.3",
+      "Publisher": ""
+    },
+    {
+      "Name": "nodejs",
+      "Version": "18.19.1+dfsg-6ubuntu5",
+      "Publisher": ""
+    },
+    {
+      "Name": "openjdk-21-jre-headless",
+      "Version": "21.0.5+11-1ubuntu1~24.04",
+      "Publisher": ""
+    },
+    {
+      "Name": "openjdk-19-jre-headless",
+      "Version": "19.0.2+7-4",
+      "Publisher": ""
+    },
+    {
+      "Name": "php8.3-fpm",
+      "Version": "8.3.6-0ubuntu0.24.04.3",
       "Publisher": ""
     }
   ],

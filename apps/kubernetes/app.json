@@ -1,0 +1,28 @@
+{
+  "name": "kubernetes",
+  "displayName": "Kubernetes (kubeadm node)",
+  "vendor": "CNCF",
+  "os": [
+    "Linux"
+  ],
+  "description": "Kubernetes node and control plane files based on the CIS Kubernetes Benchmark (kubeadm layout: kubelet config, static pod manifests, PKI). Cluster objects (RBAC, policies) need a cluster scanner such as kube-bench.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^kubelet$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/var/lib/kubelet/config.yaml",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^kubelet$"
+  }
+}

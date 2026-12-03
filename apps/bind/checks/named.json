@@ -1,0 +1,248 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "BIND",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-BIND-001",
+      "title": "BIND hides its version",
+      "severity": "Low",
+      "description": "Checks for a version statement in the options (e.g. version \"none\";).",
+      "rationale": "The version answer to \"version.bind\" tells attackers which vulnerabilities to try.",
+      "remediation": {
+        "text": "options { version \"none\"; };",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/bind/named.conf",
+          "/etc/bind/named.conf.options",
+          "/etc/bind/named.conf.local",
+          "/etc/named.conf",
+          "/etc/named/*.conf"
+        ],
+        "pattern": "^\\s*version\\s+\"",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-BIND-002",
+      "title": "BIND restricts zone transfers",
+      "severity": "High",
+      "description": "Checks for an allow-transfer statement.",
+      "rationale": "Open zone transfers hand out every name in the zone.",
+      "remediation": {
+        "text": "options { allow-transfer { none; }; }; and allow only the secondaries per zone (preferably with TSIG keys).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/bind/named.conf",
+          "/etc/bind/named.conf.options",
+          "/etc/bind/named.conf.local",
+          "/etc/named.conf",
+          "/etc/named/*.conf"
+        ],
+        "pattern": "^\\s*allow-transfer\\s*\\{",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-BIND-003",
+      "title": "BIND is not an open resolver",
+      "severity": "High",
+      "description": "Checks that recursion is off or limited with allow-recursion / allow-query-cache, and not allowed for \"any\".",
+      "rationale": "An open resolver is abused for DNS amplification attacks and cache poisoning.",
+      "remediation": {
+        "text": "recursion no; on authoritative servers, otherwise allow-recursion { localhost; localnets; };",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-5",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/bind/named.conf",
+              "/etc/bind/named.conf.options",
+              "/etc/bind/named.conf.local",
+              "/etc/named.conf",
+              "/etc/named/*.conf"
+            ],
+            "pattern": "^\\s*(recursion\\s+no|allow-recursion\\s*\\{|allow-query-cache\\s*\\{)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/bind/named.conf",
+              "/etc/bind/named.conf.options",
+              "/etc/bind/named.conf.local",
+              "/etc/named.conf",
+              "/etc/named/*.conf"
+            ],
+            "pattern": "^\\s*allow-(recursion|query-cache)\\s*\\{\\s*any\\s*;",
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-BIND-004",
+      "title": "BIND validates DNSSEC",
+      "severity": "Medium",
+      "description": "Checks that dnssec-validation is not set to no.",
+      "rationale": "DNSSEC validation protects clients against forged answers.",
+      "remediation": {
+        "text": "dnssec-validation auto; in the options.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-20",
+          "SC-21"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/bind/named.conf",
+          "/etc/bind/named.conf.options",
+          "/etc/bind/named.conf.local",
+          "/etc/named.conf",
+          "/etc/named/*.conf"
+        ],
+        "pattern": "^\\s*dnssec-validation\\s+no",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-BIND-005",
+      "title": "BIND logs queries or security events",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for a logging section.",
+      "rationale": "Query and security logs are needed to investigate abuse and malware lookups.",
+      "remediation": {
+        "text": "Add a logging { channel ...; category security { ...; }; }; section.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/bind/named.conf",
+          "/etc/bind/named.conf.options",
+          "/etc/bind/named.conf.local",
+          "/etc/named.conf",
+          "/etc/named/*.conf"
+        ],
+        "pattern": "^\\s*logging\\s*\\{",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-BIND-006",
+      "title": "The BIND configuration and keys are protected",
+      "severity": "Medium",
+      "description": "Checks named.conf (0644 or stricter, owner root) and rndc.key (0640 or stricter).",
+      "rationale": "The rndc key controls the server; a writable configuration can redirect any name.",
+      "remediation": {
+        "text": "chown root:bind /etc/bind/named.conf /etc/bind/rndc.key; chmod 644 /etc/bind/named.conf; chmod 640 /etc/bind/rndc.key",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/bind/named.conf",
+              "/etc/named.conf"
+            ],
+            "maxMode": "0644",
+            "owner": "root"
+          },
+          {
+            "type": "filePermission",
+            "paths": [
+              "/etc/bind/rndc.key",
+              "/etc/rndc.key"
+            ],
+            "maxMode": "0640",
+            "onMissing": "pass"
+          }
+        ]
+      }
+    }
+  ]
+}

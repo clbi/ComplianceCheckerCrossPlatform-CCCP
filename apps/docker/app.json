@@ -1,0 +1,28 @@
+{
+  "name": "docker",
+  "displayName": "Docker Engine",
+  "vendor": "Docker",
+  "os": [
+    "Linux"
+  ],
+  "description": "Docker Engine daemon hardening based on the CIS Docker Benchmark (daemon.json, socket and API exposure).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^(docker-ce|docker\\.io|docker|moby-engine)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/var/run/docker.sock",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(docker-ce|docker\\.io|docker|moby-engine)$"
+  }
+}

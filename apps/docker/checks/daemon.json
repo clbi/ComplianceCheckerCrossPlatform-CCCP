@@ -1,0 +1,302 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Docker",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-DOCKER-001",
+      "title": "Docker restricts traffic between containers on the default bridge",
+      "severity": "Medium",
+      "description": "Checks \"icc\": false in /etc/docker/daemon.json.",
+      "rationale": "With inter-container communication enabled every container on the default network can reach every other one.",
+      "remediation": {
+        "text": "Set \"icc\": false in /etc/docker/daemon.json and use user-defined networks; restart docker.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.22"
+        ],
+        "cisControls": [
+          "12.2"
+        ],
+        "nist": [
+          "SC-7"
+        ],
+        "other": [
+          "CIS Docker Benchmark 2.2"
+        ]
+      },
+      "test": {
+        "type": "jsonValue",
+        "path": "/etc/docker/daemon.json",
+        "name": "icc",
+        "operator": "eq",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-DOCKER-002",
+      "title": "Docker uses user namespace remapping",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that \"userns-remap\" is set.",
+      "rationale": "Without remapping, root in a container is root on the host if it escapes.",
+      "remediation": {
+        "text": "Set \"userns-remap\": \"default\" in daemon.json.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Docker Benchmark 2.10"
+        ]
+      },
+      "test": {
+        "type": "jsonValue",
+        "path": "/etc/docker/daemon.json",
+        "name": "userns-remap",
+        "operator": "notEmpty"
+      }
+    },
+    {
+      "id": "WC-DOCKER-003",
+      "title": "Docker containers cannot gain new privileges",
+      "severity": "Medium",
+      "description": "Checks \"no-new-privileges\": true.",
+      "rationale": "Blocks setuid binaries in containers from raising privileges.",
+      "remediation": {
+        "text": "Set \"no-new-privileges\": true in daemon.json.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Docker Benchmark 2.18"
+        ]
+      },
+      "test": {
+        "type": "jsonValue",
+        "path": "/etc/docker/daemon.json",
+        "name": "no-new-privileges",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-DOCKER-004",
+      "title": "Docker keeps containers running when the daemon restarts",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks \"live-restore\": true.",
+      "rationale": "Daemon upgrades and restarts do not take containers down.",
+      "remediation": {
+        "text": "Set \"live-restore\": true in daemon.json.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.14"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CP-10"
+        ],
+        "other": [
+          "CIS Docker Benchmark 2.15"
+        ]
+      },
+      "test": {
+        "type": "jsonValue",
+        "path": "/etc/docker/daemon.json",
+        "name": "live-restore",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-DOCKER-005",
+      "title": "Docker does not use insecure registries",
+      "severity": "Medium",
+      "description": "Checks that \"insecure-registries\" lists no registry.",
+      "rationale": "Images pulled over plain HTTP or unverified TLS can be replaced in transit.",
+      "remediation": {
+        "text": "Remove \"insecure-registries\" and give registries valid certificates.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.19"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS Docker Benchmark 2.5"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/docker/daemon.json",
+        "pattern": "\"insecure-registries\"\\s*:\\s*\\[\\s*\"",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-DOCKER-006",
+      "title": "The Docker API is not exposed on TCP without TLS",
+      "severity": "High",
+      "description": "Checks daemon.json \"hosts\" for tcp:// listeners when \"tlsverify\" is not true.",
+      "rationale": "An unauthenticated Docker API gives root on the host to anyone who can reach the port.",
+      "remediation": {
+        "text": "Use the Unix socket only, or configure \"tlsverify\": true with client certificates.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.2"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/docker/daemon.json",
+            "pattern": "\"tcp://",
+            "expected": false,
+            "onMissing": "pass"
+          },
+          {
+            "type": "jsonValue",
+            "path": "/etc/docker/daemon.json",
+            "name": "tlsverify",
+            "operator": "eq",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-DOCKER-007",
+      "title": "Docker limits container log size",
+      "severity": "Low",
+      "description": "Checks that \"log-opts\" sets max-size (or another log driver than json-file is used).",
+      "rationale": "Unbounded container logs fill the disk and stop the host.",
+      "remediation": {
+        "text": "Set \"log-driver\": \"local\" or \"log-opts\": { \"max-size\": \"50m\", \"max-file\": \"5\" }.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "jsonValue",
+            "path": "/etc/docker/daemon.json",
+            "name": "log-opts/max-size",
+            "operator": "notEmpty"
+          },
+          {
+            "type": "jsonValue",
+            "path": "/etc/docker/daemon.json",
+            "name": "log-driver",
+            "operator": "notMatch",
+            "expected": "^json-file$"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-DOCKER-008",
+      "title": "The Docker socket and configuration are protected",
+      "severity": "High",
+      "description": "Checks /var/run/docker.sock (0660, owner root) and /etc/docker/daemon.json (0644, owner root).",
+      "rationale": "Write access to the socket equals root on the host.",
+      "remediation": {
+        "text": "chown root:docker /var/run/docker.sock; chmod 660 /var/run/docker.sock; chown root:root /etc/docker/daemon.json; chmod 644 /etc/docker/daemon.json",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3",
+          "AC-6"
+        ],
+        "other": [
+          "CIS Docker Benchmark 3.15, 3.17"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "path": "/var/run/docker.sock",
+            "maxMode": "0660",
+            "owner": "root"
+          },
+          {
+            "type": "filePermission",
+            "path": "/etc/docker/daemon.json",
+            "maxMode": "0644",
+            "owner": "root",
+            "onMissing": "pass"
+          }
+        ]
+      }
+    }
+  ]
+}

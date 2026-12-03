@@ -1,0 +1,28 @@
+{
+  "name": "gitlab",
+  "displayName": "GitLab (Omnibus)",
+  "vendor": "GitLab",
+  "os": [
+    "Linux"
+  ],
+  "description": "Self-managed GitLab installed from the Omnibus package (/etc/gitlab). Sign-up, 2FA enforcement and other application settings are stored in the database and are checked in the Admin Area.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^gitlab-(ce|ee)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/gitlab/gitlab.rb",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^gitlab-(ce|ee)$"
+  }
+}

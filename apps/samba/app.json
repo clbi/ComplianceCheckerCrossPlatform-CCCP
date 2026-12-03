@@ -1,0 +1,28 @@
+{
+  "name": "samba",
+  "displayName": "Samba",
+  "vendor": "Samba Team",
+  "os": [
+    "Linux"
+  ],
+  "description": "Samba file server (smb.conf [global] settings and shares).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^samba$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/samba/smb.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^samba$"
+  }
+}

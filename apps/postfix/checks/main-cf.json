@@ -1,0 +1,200 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Postfix",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PFX-001",
+      "title": "Postfix offers TLS to SMTP clients",
+      "severity": "Medium",
+      "description": "Checks smtpd_tls_security_level is may or encrypt.",
+      "rationale": "Without TLS mail and SMTP credentials cross the network in clear text.",
+      "remediation": {
+        "text": "smtpd_tls_security_level = may (encrypt on submission ports) with a certificate in smtpd_tls_chain_files.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "5.14"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "smtpd_tls_security_level",
+        "operator": "match",
+        "expected": "^(may|encrypt)$"
+      }
+    },
+    {
+      "id": "WC-PFX-002",
+      "title": "Postfix does not accept old TLS versions",
+      "severity": "Medium",
+      "description": "Checks that smtpd_tls_protocols and smtpd_tls_mandatory_protocols exclude SSLv2, SSLv3, TLSv1 and TLSv1.1 (or set >=TLSv1.2).",
+      "rationale": "Old protocol versions have known weaknesses.",
+      "remediation": {
+        "text": "smtpd_tls_mandatory_protocols = >=TLSv1.2 and smtpd_tls_protocols = >=TLSv1.2",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "smtpd_tls_mandatory_protocols",
+        "operator": "match",
+        "expected": "(>=\\s*TLSv1\\.[23]|!TLSv1\\.1)"
+      }
+    },
+    {
+      "id": "WC-PFX-003",
+      "title": "Postfix is not an open relay",
+      "severity": "High",
+      "description": "Checks that smtpd_relay_restrictions (or smtpd_recipient_restrictions) contains reject_unauth_destination or defer_unauth_destination, and mynetworks is not open to the internet.",
+      "rationale": "An open relay is abused for spam and gets the domain blocklisted.",
+      "remediation": {
+        "text": "smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, defer_unauth_destination; mynetworks limited to local networks.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "5.14"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/postfix/main.cf",
+            "pattern": "^\\s*smtpd_(relay|recipient)_restrictions\\s*=.*(reject|defer)_unauth_destination",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/postfix/main.cf",
+            "pattern": "^\\s*mynetworks\\s*=.*(0\\.0\\.0\\.0/0|::/0)",
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-PFX-004",
+      "title": "Postfix disables the VRFY command",
+      "severity": "Low",
+      "description": "Checks disable_vrfy_command = yes.",
+      "rationale": "VRFY lets anyone check which addresses exist.",
+      "remediation": {
+        "text": "disable_vrfy_command = yes",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "disable_vrfy_command",
+        "operator": "eq",
+        "expected": "yes"
+      }
+    },
+    {
+      "id": "WC-PFX-005",
+      "title": "The Postfix banner does not show the version",
+      "severity": "Low",
+      "description": "Checks that smtpd_banner does not contain $mail_version.",
+      "rationale": "The version tells attackers which vulnerabilities to try.",
+      "remediation": {
+        "text": "smtpd_banner = $myhostname ESMTP",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "smtpd_banner",
+        "operator": "notMatch",
+        "expected": "mail_version",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PFX-006",
+      "title": "Postfix requires HELO",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks smtpd_helo_required = yes.",
+      "rationale": "Many spam bots skip HELO; requiring it is a cheap filter.",
+      "remediation": {
+        "text": "smtpd_helo_required = yes",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "9.6"
+        ],
+        "nist": [
+          "SI-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/postfix/main.cf",
+        "key": "smtpd_helo_required",
+        "operator": "eq",
+        "expected": "yes"
+      }
+    }
+  ]
+}

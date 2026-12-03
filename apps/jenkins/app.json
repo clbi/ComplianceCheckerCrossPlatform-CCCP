@@ -1,0 +1,28 @@
+{
+  "name": "jenkins",
+  "displayName": "Jenkins",
+  "vendor": "Jenkins project",
+  "os": [
+    "Linux"
+  ],
+  "description": "Jenkins controller ($JENKINS_HOME = /var/lib/jenkins): security realm, authorization, CSRF, builds on the controller and the secrets directory.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^jenkins$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/var/lib/jenkins/config.xml",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^jenkins$"
+  }
+}

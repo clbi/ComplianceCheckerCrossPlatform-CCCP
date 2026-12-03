@@ -134,6 +134,10 @@
       "Status": "Running",
       "StartType": "Automatic"
     },
+    "sshd": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
     "MSExchangeMitigation": {
       "Status": "Running",
       "StartType": "Automatic"
@@ -282,6 +286,7 @@
     ]
   },
   "fileContent": {
+    "%ProgramData%\\ssh\\sshd_config": "PubkeyAuthentication yes\nPasswordAuthentication no\nPermitEmptyPasswords no\nMaxAuthTries 3\nLogLevel VERBOSE\nCiphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr\nMACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com\nAllowGroups administrators \"example\\ssh-users\"\nAllowTcpForwarding no\nLoginGraceTime 30\nBanner __PROGRAMDATA__/ssh/banner.txt\nSubsystem sftp sftp-server.exe\nMatch Group administrators\n       AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys",
     "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.applicationHost>\n    <applicationPools>\n      <add name=\"DefaultAppPool\" />\n      <add name=\"Intranet\"><processModel identityType=\"ApplicationPoolIdentity\" /></add>\n      <applicationPoolDefaults managedRuntimeVersion=\"v4.0\"><processModel identityType=\"ApplicationPoolIdentity\" /></applicationPoolDefaults>\n    </applicationPools>\n    <sites>\n      <site name=\"Default Web Site\" id=\"1\">\n        <bindings><binding protocol=\"https\" bindingInformation=\"*:443:\" /></bindings>\n        <hsts enabled=\"true\" max-age=\"31536000\" redirectHttpToHttps=\"true\" />\n      </site>\n      <site name=\"FTP\" id=\"2\">\n        <bindings><binding protocol=\"ftp\" bindingInformation=\"*:21:\" /></bindings>\n        <ftpServer><security><ssl controlChannelPolicy=\"SslRequire\" dataChannelPolicy=\"SslRequire\" /></security></ftpServer>\n      </site>\n      <siteDefaults><logFile logFormat=\"W3C\" directory=\"D:\\IISLogs\" enabled=\"true\" /></siteDefaults>\n    </sites>\n  </system.applicationHost>\n  <system.webServer>\n    <directoryBrowse enabled=\"false\" />\n    <httpErrors errorMode=\"DetailedLocalOnly\" />\n    <handlers accessPolicy=\"Read, Script\" />\n    <httpProtocol><customHeaders><clear /></customHeaders></httpProtocol>\n    <security>\n      <authentication><anonymousAuthentication enabled=\"true\" userName=\"\" /></authentication>\n      <isapiCgiRestriction notListedIsapisAllowed=\"false\" notListedCgisAllowed=\"false\" />\n      <requestFiltering allowDoubleEscaping=\"false\" allowHighBitCharacters=\"false\" removeServerHeader=\"true\">\n        <requestLimits maxAllowedContentLength=\"30000000\" maxUrl=\"4096\" maxQueryString=\"2048\" />\n        <verbs allowUnlisted=\"true\"><add verb=\"TRACE\" allowed=\"false\" /></verbs>\n      </requestFiltering>\n      <dynamicIpSecurity><denyByConcurrentRequests enabled=\"true\" maxConcurrentRequests=\"20\" /></dynamicIpSecurity>\n    </security>\n  </system.webServer>\n  <location path=\"Default Web Site/EWS\">\n    <system.webServer><security><authentication><windowsAuthentication enabled=\"true\"><extendedProtection tokenChecking=\"Allow\" /></windowsAuthentication></authentication></security></system.webServer>\n  </location>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.web><deployment retail=\"true\" /></system.web>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>"

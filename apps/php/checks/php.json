@@ -1,0 +1,313 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "PHP",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PHP-001",
+      "title": "PHP does not disclose its version",
+      "severity": "Low",
+      "description": "Checks expose_php = Off in php.ini (FPM, Apache and CGI).",
+      "rationale": "The X-Powered-By header tells attackers which vulnerabilities to try.",
+      "remediation": {
+        "text": "expose_php = Off",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/php/*/fpm/php.ini",
+          "/etc/php/*/apache2/php.ini",
+          "/etc/php/*/cgi/php.ini",
+          "/etc/php.ini"
+        ],
+        "key": "expose_php",
+        "operator": "match",
+        "expected": "^(off|0|false|no)$"
+      }
+    },
+    {
+      "id": "WC-PHP-002",
+      "title": "PHP does not display errors to visitors",
+      "severity": "Medium",
+      "description": "Checks display_errors = Off.",
+      "rationale": "Error messages reveal paths, queries and sometimes credentials.",
+      "remediation": {
+        "text": "display_errors = Off and log_errors = On",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.28"
+        ],
+        "cisControls": [
+          "16.1"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/php/*/fpm/php.ini",
+          "/etc/php/*/apache2/php.ini",
+          "/etc/php/*/cgi/php.ini",
+          "/etc/php.ini"
+        ],
+        "key": "display_errors",
+        "operator": "match",
+        "expected": "^(off|0|false|no)$|^stderr$"
+      }
+    },
+    {
+      "id": "WC-PHP-003",
+      "title": "PHP cannot include remote files",
+      "severity": "High",
+      "description": "Checks allow_url_include = Off.",
+      "rationale": "Remote includes turn file-inclusion bugs into remote code execution.",
+      "remediation": {
+        "text": "allow_url_include = Off",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.28"
+        ],
+        "cisControls": [
+          "16.1"
+        ],
+        "nist": [
+          "SI-10"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/php/*/fpm/php.ini",
+          "/etc/php/*/apache2/php.ini",
+          "/etc/php/*/cgi/php.ini",
+          "/etc/php.ini"
+        ],
+        "key": "allow_url_include",
+        "operator": "match",
+        "expected": "^(off|0|false|no)$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PHP-004",
+      "title": "PHP logs errors",
+      "severity": "Low",
+      "description": "Checks log_errors = On.",
+      "rationale": "Errors are needed to detect attacks and broken code.",
+      "remediation": {
+        "text": "log_errors = On with error_log pointing to a collected file.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/php/*/fpm/php.ini",
+          "/etc/php/*/apache2/php.ini",
+          "/etc/php/*/cgi/php.ini",
+          "/etc/php.ini"
+        ],
+        "key": "log_errors",
+        "operator": "match",
+        "expected": "^(on|1|true|yes)$"
+      }
+    },
+    {
+      "id": "WC-PHP-005",
+      "title": "PHP session cookies are protected",
+      "severity": "Medium",
+      "description": "Checks session.cookie_httponly = 1 and session.use_strict_mode = 1.",
+      "rationale": "Scripts cannot read the session cookie and attacker-chosen session ids are rejected.",
+      "remediation": {
+        "text": "session.cookie_httponly = 1, session.use_strict_mode = 1 (and session.cookie_secure = 1 on HTTPS sites).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.5"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "session.cookie_httponly",
+            "operator": "match",
+            "expected": "^(on|1|true|yes)$"
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "session.use_strict_mode",
+            "operator": "match",
+            "expected": "^(on|1|true|yes)$"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-PHP-006",
+      "title": "PHP disables dangerous functions",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that disable_functions lists exec, shell_exec, system and passthru.",
+      "rationale": "Web shells and injection bugs use these functions to run operating system commands.",
+      "remediation": {
+        "text": "disable_functions = exec,passthru,shell_exec,system,proc_open,popen (adjust for applications that need them).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.28",
+          "8.9"
+        ],
+        "cisControls": [
+          "16.1"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "disable_functions",
+            "operator": "match",
+            "expected": "(^|,)\\s*exec\\s*(,|$)"
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "disable_functions",
+            "operator": "match",
+            "expected": "shell_exec"
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "disable_functions",
+            "operator": "match",
+            "expected": "(^|,)\\s*system\\s*(,|$)"
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/php/*/fpm/php.ini",
+              "/etc/php/*/apache2/php.ini",
+              "/etc/php/*/cgi/php.ini",
+              "/etc/php.ini"
+            ],
+            "key": "disable_functions",
+            "operator": "match",
+            "expected": "passthru"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-PHP-007",
+      "title": "PHP restricts file access with open_basedir",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that open_basedir is set.",
+      "rationale": "open_basedir limits what a compromised script can read.",
+      "remediation": {
+        "text": "open_basedir = /var/www/:/tmp/ (per pool with php_admin_value[open_basedir] for FPM).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.28"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/php/*/fpm/php.ini",
+          "/etc/php/*/apache2/php.ini",
+          "/etc/php/*/cgi/php.ini",
+          "/etc/php.ini"
+        ],
+        "key": "open_basedir",
+        "operator": "notEmpty"
+      }
+    }
+  ]
+}

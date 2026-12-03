@@ -1,0 +1,161 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Proxmox VE",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PVE-001",
+      "title": "Proxmox VE receives updates",
+      "severity": "High",
+      "description": "Checks that a Proxmox VE package repository (enterprise or no-subscription) is configured.",
+      "rationale": "Without a Proxmox repository the hypervisor stops receiving security updates.",
+      "remediation": {
+        "text": "Configure pve-enterprise (with a subscription) or pve-no-subscription in /etc/apt/sources.list.d.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/apt/sources.list",
+          "/etc/apt/sources.list.d/*.list",
+          "/etc/apt/sources.list.d/*.sources"
+        ],
+        "pattern": "(enterprise\\.proxmox\\.com/debian/pve|download\\.proxmox\\.com/debian/pve)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-PVE-002",
+      "title": "The Proxmox VE firewall is enabled for the datacenter",
+      "severity": "Medium",
+      "description": "Checks enable: 1 in /etc/pve/firewall/cluster.fw.",
+      "rationale": "The Proxmox firewall limits who can reach the management interface and VMs.",
+      "remediation": {
+        "text": "Datacenter > Firewall > Options > Firewall: Yes (after adding rules for management access).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/pve/firewall/cluster.fw",
+        "pattern": "^\\s*enable:\\s*1",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-PVE-003",
+      "title": "Proxmox VE uses two-factor authentication",
+      "severity": "High",
+      "description": "Checks that /etc/pve/priv/tfa.cfg contains second factors.",
+      "rationale": "The web interface controls every VM; a stolen password must not be enough.",
+      "remediation": {
+        "text": "Datacenter > Permissions > Two Factor: add TOTP, WebAuthn or recovery keys for every administrator.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "6.5"
+        ],
+        "nist": [
+          "IA-2(1)"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/pve/priv/tfa.cfg"
+        ],
+        "pattern": "\"(totp|webauthn|recovery|yubico|u2f)\"",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-PVE-004",
+      "title": "The Proxmox VE web interface does not offer weak TLS ciphers",
+      "severity": "Medium",
+      "description": "Checks CIPHERS in /etc/default/pveproxy for RC4, DES/3DES, EXPORT, NULL and MD5 suites.",
+      "rationale": "Weak ciphers allow decryption of captured traffic.",
+      "remediation": {
+        "text": "Remove the weak suites from CIPHERS (or remove the line to use the secure default) and restart pveproxy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/default/pveproxy",
+        "pattern": "^\\s*CIPHERS\\s*=.*(RC4|3DES|DES-CBC|EXP-|EXPORT|NULL-|MD5)",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PVE-005",
+      "title": "The Proxmox VE web interface is limited to management networks",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks ALLOW_FROM in /etc/default/pveproxy.",
+      "rationale": "The management interface should only be reachable from administrator networks.",
+      "remediation": {
+        "text": "ALLOW_FROM=\"10.0.10.0/24\" and DENY_FROM=\"all\" with POLICY=\"allow\" in /etc/default/pveproxy.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "12.2"
+        ],
+        "nist": [
+          "AC-17",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/default/pveproxy",
+        "pattern": "^\\s*ALLOW_FROM\\s*=\\s*\"?[0-9]",
+        "expected": true
+      }
+    }
+  ]
+}
