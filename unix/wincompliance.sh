@@ -137,7 +137,8 @@ trap 'exit 130' INT TERM
 
 if [ -n "$DATA" ]; then
     [ -f "$DATA" ] || die "--data file not found: $DATA"
-    case "$DATA" in /*) ;; *) DATA=$(pwd)/$DATA ;; esac
+    # "D:/x" (sh on Windows, from wincompliance.ps1) is absolute too.
+    case "$DATA" in /*|[A-Za-z]:[/\\]*) ;; *) DATA=$(pwd)/$DATA ;; esac
     FAMILY=$($AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$LIB/osfamily.awk" "$DATA")
 elif [ -n "$OS_OPT" ]; then
     case "$OS_OPT" in [Ll]inux) FAMILY=Linux ;; [Mm]ac*|[Oo][Ss][Xx]) FAMILY=macOS ;; *) die "--os must be linux or macos" ;; esac
