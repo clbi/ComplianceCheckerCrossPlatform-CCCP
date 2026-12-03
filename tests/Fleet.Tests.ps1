@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
     $script:fx = Join-Path $PSScriptRoot 'fixtures'
     $script:hostScript = Join-Path $root 'deploy/Invoke-WCHostScan.ps1'
@@ -87,7 +87,7 @@ Describe 'Invoke-WCHostScan.ps1 (the script that runs on each computer)' {
         @(Get-ChildItem $res -Filter '*.tmp') | Should -BeNullOrEmpty
         (Get-Content (Join-Path $res 'PC42.status.json') -Raw | ConvertFrom-Json).HostStatus.Status | Should -Be 'Completed'
     }
-    It 'reports NoPwsh when PowerShell 7 is missing' {
+    It 'reports NoPwsh when the given PowerShell path does not exist' {
         $r = & $hostScript -ToolPath $root -PwshPath (Join-Path $TestDrive 'missing/pwsh.exe') -PassThru
         $r.Status | Should -Be 'NoPwsh'
         $r.Message | Should -Match 'not found'
@@ -255,7 +255,7 @@ Describe 'Collecting results from a share (merge)' {
 Describe 'CLI fleet commands' {
     BeforeAll {
         $script:cli = Join-Path $root 'wincompliance.ps1'
-        function Invoke-Cli { param([string[]]$CliArgs) $o = & pwsh -NoProfile -File $cli @CliArgs 2>&1; [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($o -join "`n") } }
+        function Invoke-Cli { param([string[]]$CliArgs) $o = & (Get-Process -Id $PID).Path -NoProfile -File $cli @CliArgs 2>&1; [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($o -join "`n") } }
     }
     It 'merge builds a fleet report and exits 1 when a computer has findings' {
         $share = Join-Path $TestDrive 'cli-share'

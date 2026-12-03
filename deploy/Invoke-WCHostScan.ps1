@@ -3,9 +3,10 @@
 Runs a WinCompliance scan on this computer and delivers the result.
 
 .DESCRIPTION
-Stand-alone wrapper that works in Windows PowerShell 5.1 and PowerShell 7. It finds PowerShell 7 (pwsh),
-copies the WinCompliance tool to a temporary folder, runs a read-only scan with a time limit and then
-delivers the JSON (and HTML) result:
+Stand-alone wrapper that works in Windows PowerShell 5.1 and PowerShell 7. It copies the WinCompliance tool to
+a temporary folder, runs a read-only scan with a time limit and then delivers the JSON (and HTML) result. The
+scan runs in PowerShell 7 (pwsh) when it is installed, otherwise in the built-in Windows PowerShell 5.1, so
+nothing has to be installed on the computer:
 
   * to a folder or file share   (-ResultPath \\server\WinCompliance$\results)
   * to Azure Blob Storage        (-UploadUrl 'https://<account>.blob.core.windows.net/<container>?<SAS>')
@@ -21,7 +22,7 @@ macOS and Linux computers use deploy/wincompliance-host-scan.sh instead (POSIX s
 A status file <COMPUTER>.status.json is written next to the result on every run, also when the scan fails,
 so "wincompliance.ps1 merge" can show which computers failed and why.
 
-Exit codes: the scan's own exit code (0 = compliant, 1 = findings, 2 = errors), 3 = pwsh not found,
+Exit codes: the scan's own exit code (0 = compliant, 1 = findings, 2 = errors), 3 = PowerShell not found,
 4 = timeout, 5 = other failure (tool missing, delivery failed ...).
 
 .EXAMPLE
@@ -41,7 +42,8 @@ param(
     [string]$UploadUrl,
     # Report formats to deliver (json is always included).
     [string[]]$Format = @('json', 'html'),
-    # Explicit path to pwsh.exe. Default: PATH, %ProgramFiles%\PowerShell\7, %ProgramData%\WinCompliance\pwsh.
+    # Explicit path to the PowerShell to scan with (pwsh.exe or powershell.exe). Default: pwsh from PATH,
+    # %ProgramFiles%\PowerShell\7 or %ProgramData%\WinCompliance\pwsh, otherwise Windows PowerShell 5.1.
     [string]$PwshPath,
     # Maximum scan time before the scan process is stopped.
     [double]$TimeoutSeconds = 1800,
@@ -98,6 +100,11 @@ function Find-WCPwsh([string]$Explicit) {
         if ($cmd) { $candidates += $cmd.Source }
         if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe') }
         if ($env:ProgramData) { $candidates += (Join-Path $env:ProgramData 'WinCompliance\pwsh\pwsh.exe') }
+        # No PowerShell 7: use the built-in Windows PowerShell 5.1 (Sysnative = the 64-bit one from a 32-bit process).
+        if ($env:SystemRoot) {
+            $candidates += (Join-Path $env:SystemRoot 'Sysnative\WindowsPowerShell\v1.0\powershell.exe')
+            $candidates += (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')
+        }
     }
     $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
     [pscustomobject]@{ Path = $found; Candidates = $candidates }
@@ -131,11 +138,12 @@ try {
     $pwsh = Find-WCPwsh $PwshPath
     if (-not $pwsh.Path) {
         $result.Status = 'NoPwsh'
-        $result.Message = 'PowerShell 7 (pwsh) was not found. Looked in: ' + ($pwsh.Candidates -join '; ')
+        $result.Message = 'PowerShell (pwsh or powershell.exe) was not found. Looked in: ' + ($pwsh.Candidates -join '; ')
     }
     else {
         $result.PwshPath = $pwsh.Path
-        try { $result.PwshVersion = (Get-Item -LiteralPath $pwsh.Path).VersionInfo.ProductVersion } catch { $result.PwshVersion = $null }
+        if ((Split-Path -Leaf $pwsh.Path) -eq 'powershell.exe') { $result.PwshVersion = 'Windows PowerShell 5.1' }
+        else { try { $result.PwshVersion = (Get-Item -LiteralPath $pwsh.Path).VersionInfo.ProductVersion } catch { $result.PwshVersion = $null } }
 
         $work = Join-Path ([IO.Path]::GetTempPath()) ('WinCompliance-' + [guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory -Path $work -Force

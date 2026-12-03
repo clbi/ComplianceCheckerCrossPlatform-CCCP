@@ -152,12 +152,12 @@ function Export-WCFleetReport {
         foreach ($p in $FleetSummary.PSObject.Properties) { if ($p.Name -notin 'Findings', 'OutputDirectory') { $view[$p.Name] = $p.Value } }
         $json = ([pscustomobject]$view | ConvertTo-Json -Depth 8 -Compress).Replace('</', '<\/').Replace('<!--', '<\!--')
         $html = $template.Replace('/*__WC_DATA__*/null', $json)
-        Set-Content -LiteralPath $path -Value $html -Encoding UTF8 -NoNewline
+        Write-WCTextFile -Path $path -Value $html -NoNewline
         (Resolve-Path -LiteralPath $path).Path
     }
     if ($fmt -contains 'json') {
         $path = Join-Path $OutputDirectory 'fleet-summary.json'
-        $FleetSummary | Select-Object -Property * -ExcludeProperty OutputDirectory | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path -Encoding UTF8
+        Write-WCTextFile -Path $path -Value ($FleetSummary | Select-Object -Property * -ExcludeProperty OutputDirectory | ConvertTo-Json -Depth 8)
         (Resolve-Path -LiteralPath $path).Path
     }
     if ($fmt -contains 'csv') {

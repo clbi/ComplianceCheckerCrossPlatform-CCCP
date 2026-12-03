@@ -1,11 +1,11 @@
 # Validates the check catalogue itself: every check is well-formed and mapped to ISO/IEC 27002.
 BeforeDiscovery {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:checkCases = @(Get-WCCheck | ForEach-Object { @{ Check = $_; Id = $_.id } })
 }
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:checks = @(Get-WCCheck)
     $script:controls = @(Get-WCControl)
     $script:controlIds = @($controls.id)

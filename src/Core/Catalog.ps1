@@ -71,7 +71,7 @@ function Expand-WCMatrix {
             }
             else { $j = $j.Replace("{{$k}}", ([string]$v | ConvertTo-Json).Trim('"')) }
         }
-        ConvertTo-WCCaseInsensitive ($j | ConvertFrom-Json -AsHashtable -Depth 50)
+        ConvertFrom-WCJson $j
     }
     return , @($out)
 }
@@ -107,7 +107,7 @@ function ConvertTo-WCCheck {
 
 function Import-WCCheckFile {
     param([Parameter(Mandatory)][string]$Path, [string]$App, [string]$Root, [string[]]$DefaultOS = @('Windows'))
-    $rel = if ($Root) { [IO.Path]::GetRelativePath($Root, $Path) -replace '\\', '/' } else { $Path }
+    $rel = if ($Root) { (Get-WCRelativePath -Base $Root -Path $Path) -replace '\\', '/' } else { $Path }
     if ($rel -match '(^|/)checks/macos/') { $DefaultOS = @('macOS') }
     elseif ($rel -match '(^|/)checks/linux/') { $DefaultOS = @('Linux') }
     $defs = @()
@@ -200,7 +200,7 @@ function Get-WCCheck {
     foreach ($root in Get-WCContentRoot -ContentPath $ContentPath) {
         $checksDir = Join-Path $root 'checks'
         if (-not $SkipOS -and (Test-Path $checksDir)) {
-            foreach ($f in Get-ChildItem -LiteralPath $checksDir -Recurse -File -Include '*.json', '*.ps1' | Sort-Object FullName) {
+            foreach ($f in Get-ChildItem -LiteralPath $checksDir -Recurse -File | Where-Object { $_.Extension -in '.json', '.ps1' } | Sort-Object FullName) {
                 foreach ($chk in Import-WCCheckFile -Path $f.FullName -Root $root) { & $add $chk }
             }
         }
@@ -209,7 +209,7 @@ function Get-WCCheck {
         if ($App -and -not ($App | Where-Object { $a.name -like $_ })) { continue }
         $dir = Join-Path $a.path 'checks'
         if (-not (Test-Path $dir)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File -Include '*.json', '*.ps1' | Sort-Object FullName) {
+        foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $_.Extension -in '.json', '.ps1' } | Sort-Object FullName) {
             foreach ($chk in Import-WCCheckFile -Path $f.FullName -App $a.name -Root $a.root) { & $add $chk }
         }
     }

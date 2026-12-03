@@ -1,13 +1,14 @@
 # WinCompliance
 
 Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**
-and common applications, written in PowerShell 7. Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
+and common applications, written in PowerShell (the built-in Windows PowerShell 5.1 or PowerShell 7). Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
 and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
 be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
 
 > **Svenska:** WinCompliance är ett kommandoradsverktyg som granskar att en Windows-, Mac- eller Linuxdator och dess
 > applikationer är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
-> listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil.
+> listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil. På Windows räcker den
+> inbyggda Windows PowerShell 5.1 – PowerShell 7 behöver inte installeras.
 > Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
 > Många servrar och klienter kan skannas på en gång över WinRM, eller skanna sig själva via GPO/Intune och
 > leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
@@ -54,9 +55,10 @@ be verified from an endpoint are listed as **manual** items so the report covers
 
 ## Requirements
 
-- Windows: PowerShell 7.2 or later (`winget install Microsoft.PowerShell`); Windows 10/11 or Windows Server 2019+
-- macOS 11+ and Linux: nothing beyond the base system (`sh` and `awk`). PowerShell 7 is only needed on the computer
-  that runs `remote`, `merge` or `package` (any OS)
+- Windows 10/11 or Windows Server 2019+: nothing to install. The built-in Windows PowerShell 5.1 (`powershell.exe`)
+  is enough; PowerShell 7.2+ (`pwsh`) works too
+- macOS 11+ and Linux: nothing beyond the base system (`sh` and `awk`). PowerShell (5.1 on Windows, or 7 on any OS) is
+  only needed on the computer that runs `remote`, `merge` or `package`
 - Run as administrator / root for full coverage (security policy, audit policy, BitLocker, TPM, `/etc/shadow`,
   `sshd -T` ...). Without elevation those checks are reported as *Skipped*.
 
@@ -67,6 +69,10 @@ git clone https://github.com/clbi/WinCompliance.git
 cd WinCompliance
 
 # Full ISO 27002 scan, console output + interactive HTML report in .\reports
+# (built-in Windows PowerShell 5.1; -ExecutionPolicy Bypass because the default policy blocks scripts)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 scan
+
+# The same with PowerShell 7, if installed (all examples below work with either)
 pwsh -File .\wincompliance.ps1 scan
 
 # Baseline profile, all report formats
@@ -97,7 +103,7 @@ pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format con
 | `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
 | `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
 | `package` | Create a .zip of the tool for file shares, GPO and Intune |
-| `deploy-pwsh` | Install PowerShell 7 (.msi or portable .zip) on remote computers that lack it |
+| `deploy-pwsh` | Optional: install PowerShell 7 (.msi or portable .zip) on remote computers (scans work without it) |
 | `help`, `version` | |
 
 ### Scan options
@@ -155,8 +161,8 @@ pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --comp
 sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
 ```
 
-Targets need WinRM (for `remote`) and PowerShell 7; the connection itself uses Windows PowerShell 5.1, so
-computers without PowerShell 7 are reported as *NoPwsh* instead of failing silently. Full guide, including
+Windows targets only need WinRM (for `remote`): the scan runs in their built-in Windows PowerShell 5.1, or in
+PowerShell 7 when it is installed. Full guide, including
 permissions, Intune, Azure Blob upload, security and troubleshooting: [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
 SSH scans need only the OpenSSH client on the controller (any OS) and an SSH server on the targets; see
 [docs/MAC-LINUX.md](docs/MAC-LINUX.md) for SSH, launchd, systemd, cron, Ansible and Jamf/Intune.

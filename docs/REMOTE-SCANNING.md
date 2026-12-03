@@ -4,6 +4,9 @@ Den här guiden beskriver hur du kör WinCompliance på en större mängd servra
 resultatet centralt i en gemensam rapport. Skanningen är som vanligt **skrivskyddad**: inget ändras på
 datorerna som skannas (undantaget är `deploy-pwsh`, som du kör uttryckligen för att installera PowerShell 7).
 
+**Ingenting behöver installeras på Windows-datorerna.** Skanningen körs i den inbyggda Windows PowerShell 5.1
+som finns i alla Windows-versioner som stöds. Finns PowerShell 7 (`pwsh`) installerat används det i stället.
+
 Det finns två sätt att samla in, och de kan kombineras:
 
 | Sätt | Passar för | Hur |
@@ -23,8 +26,8 @@ datorer, de vanligaste avvikelserna och ISO 27002-kontrollerna sammanställda.
 ```
                           ┌──────────── A: WinRM (push) ────────────┐
  Administrationsdator     │  zip av verktyget + Invoke-WCHostScan  │      Server/klient
- (PowerShell 7)  ─────────┼───────────────────────────────────────►│  Windows PowerShell 5.1 packar upp,
- wincompliance.ps1 remote │◄────── JSON-resultat (gzip) ────────────┤  startar pwsh 7, skannar, städar
+ (PowerShell 5.1 eller 7)─┼───────────────────────────────────────►│  Windows PowerShell 5.1 packar upp,
+ wincompliance.ps1 remote │◄────── JSON-resultat (gzip) ────────────┤  skannar (i pwsh om det finns), städar
                           └─────────────────────────────────────────┘
          │
          ▼  reports/fleet-<tid>/fleet-report.html, hosts/<dator>.html, CSV
@@ -39,15 +42,17 @@ datorer, de vanligaste avvikelserna och ISO 27002-kontrollerna sammanställda.
 
 **Administrationsdatorn** (där du startar skanningen)
 
-- Windows med PowerShell 7.2 eller senare och en kopia av WinCompliance.
+- Windows med en kopia av WinCompliance. Den inbyggda Windows PowerShell 5.1 räcker (`powershell.exe`);
+  PowerShell 7.2 eller senare (`pwsh`) fungerar också. Exemplen nedan använder `pwsh`, men
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 ...` fungerar likadant.
 - Nätverksåtkomst till målen på WinRM-porten (5985 för HTTP, 5986 för HTTPS).
 
 **Målen**
 
 - WinRM aktiverat (standard på Windows Server 2012 och senare; på klienter: `Enable-PSRemoting` eller GPO).
-- **PowerShell 7** installerat. Själva anslutningen görs mot Windows PowerShell 5.1 som finns överallt, men
-  skanningen körs i `pwsh`. Mål som saknar PowerShell 7 markeras som *No PowerShell 7* i rapporten –
-  se [Installera PowerShell 7 på målen](#installera-powershell-7-på-målen).
+- **Ingen PowerShell 7 behövs.** Anslutningen görs mot Windows PowerShell 5.1 som finns överallt, och skanningen
+  körs där om `pwsh` saknas. Är PowerShell 7 installerat (PATH, `%ProgramFiles%\PowerShell\7` eller
+  `%ProgramData%\WinCompliance\pwsh`) används det i stället.
 - Ett konto som är **lokal administratör** på målen (t.ex. via en AD-grupp i den lokala Administratörer-gruppen).
   Utan administratörsrättigheter hoppas kontroller av säkerhetspolicy, granskningspolicy, BitLocker m.m. över.
 
@@ -55,7 +60,7 @@ Testa att ett mål fungerar:
 
 ```powershell
 Test-WSMan srv-app01
-Invoke-Command -ComputerName srv-app01 { $PSVersionTable.PSVersion; Get-Command pwsh -ErrorAction SilentlyContinue }
+Invoke-Command -ComputerName srv-app01 { $PSVersionTable.PSVersion }
 ```
 
 ## A. Skanna över WinRM
@@ -92,7 +97,6 @@ Under körningen skrivs en rad per dator när den blir klar:
 ```
 Scanning 120 computer(s), 32 at a time (max 1800 s per computer). Results: C:\...\reports\fleet-20261202-091500
 [1/120] srv-app01.corp.example        Completed    score 87.5%, 12 failed
-[2/120] srv-old03.corp.example        NoPwsh       PowerShell 7 (pwsh) was not found. Looked in: ...
 [3/120] pc-1044.corp.example          Unreachable  WinRM cannot complete the operation ...
 ```
 
@@ -110,7 +114,7 @@ och en egen profilfil (`--profile minprofil.json`) packas automatiskt med och sk
 | `--throttle <n>` | Antal datorer som skannas samtidigt (standard 32) |
 | `--timeout <sek>` | Max skanningstid per dator, sedan avbryts den (standard 1800) |
 | `--use-ssl`, `--port`, `--authentication`, `--configuration-name` | WinRM-inställningar |
-| `--pwsh-path <sökväg>` | Var pwsh.exe finns på målen om den inte ligger på standardplats |
+| `--pwsh-path <sökväg>` | Vilken PowerShell som skannar på målen (`pwsh.exe` eller `powershell.exe`). Standard: pwsh om det finns, annars Windows PowerShell 5.1 |
 | `--keep-remote-files` | Behåll den tillfälliga mappen på målen (felsökning) |
 | `-f, --format` | Format för rapporten per dator (standard `json,html`; även `csv`, `sarif`) |
 | `-o, --output <mapp>` | Var resultatet sparas (standard `.\reports`) |
@@ -119,9 +123,9 @@ och en egen profilfil (`--profile minprofil.json`) packas automatiskt med och sk
 
 1. Administrationsdatorn packar verktyget (≈130 kB zip, utan tester och dokumentation) och skickar det
    tillsammans med `deploy/Invoke-WCHostScan.ps1` via `Invoke-Command`.
-2. På målet körs skriptet i Windows PowerShell 5.1. Det letar efter `pwsh.exe` (PATH,
-   `%ProgramFiles%\PowerShell\7`, `%ProgramData%\WinCompliance\pwsh`), packar upp verktyget i `%TEMP%` och startar
-   skanningen med tidsgräns.
+2. På målet körs skriptet i Windows PowerShell 5.1. Det packar upp verktyget i `%TEMP%` och startar skanningen
+   med tidsgräns: i `pwsh.exe` om PowerShell 7 finns (PATH, `%ProgramFiles%\PowerShell\7`,
+   `%ProgramData%\WinCompliance\pwsh`), annars i den inbyggda `powershell.exe` (Windows PowerShell 5.1).
 3. JSON-resultatet komprimeras och skickas tillbaka. Den tillfälliga mappen tas bort. Inget installeras och
    inga tjänster ändras.
 
@@ -156,7 +160,7 @@ Insamlingsstatus per dator:
 |---|---|---|
 | Completed (Scanned) | Skannad, resultat finns | – |
 | Unreachable | Gick inte att ansluta (nätverk, brandvägg, WinRM avstängt, behörighet) | Se felsökning nedan |
-| NoPwsh | Ansluten, men PowerShell 7 saknas | Installera PowerShell 7 |
+| NoPwsh | Ansluten, men ingen PowerShell hittades (bara om `--pwsh-path` pekar fel) | Rätta `--pwsh-path` |
 | Timeout | Skanningen tog längre än `--timeout` | Öka tidsgränsen eller kontrollera datorn |
 | Failed | Skanningen startade men gav inget resultat (meddelandet säger varför) | Läs meddelandet |
 | Missing | (merge) Datorn finns i listan men har aldrig levererat något | Kontrollera den schemalagda uppgiften |
@@ -170,7 +174,7 @@ körningar och pipelines.
 
 För datorer som inte nås med WinRM – eller om du hellre vill att datorerna rapporterar själva – låter du
 varje dator skanna sig själv med en schemalagd uppgift som körs som SYSTEM och lämnar resultatet på en
-filresurs eller i Azure Blob Storage. PowerShell 7 måste finnas på datorerna även här.
+filresurs eller i Azure Blob Storage. Även här räcker den inbyggda Windows PowerShell 5.1.
 
 ### 1. Förbered en filresurs (domänmiljö)
 
@@ -237,8 +241,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\Register-WCSche
 ```
 
 avinstallationskommandot `... Register-WCScheduledScan.ps1 -Unregister` och identifieringsregeln "fil finns:
-`%ProgramData%\WinCompliance\Invoke-WCHostScan.ps1`". PowerShell 7 distribueras som en egen app (MSI) och
-läggs som beroende.
+`%ProgramData%\WinCompliance\Invoke-WCHostScan.ps1`". PowerShell 7 behövs inte; vill ni ändå använda det kan
+det distribueras som en egen app (MSI) och läggas som beroende.
 
 **Azure Blob Storage** (för datorer utanför företagsnätet): skapa en container och en SAS-token med
 behörigheterna **Create** och **Write** (inte Read/List) och lång giltighetstid, och ange container-URL:en med
@@ -259,9 +263,10 @@ genom att ange flera mappar: `--input \\srv\WinCompliance$\results,C:\reports\fl
 
 Med `-f json,html` (standard är `html`) skrivs även rapporter per dator i `hosts\`.
 
-## Installera PowerShell 7 på målen
+## Installera PowerShell 7 på målen (valfritt)
 
-Rekommenderat är att distribuera PowerShell 7 (MSI) med det verktyg ni redan använder: Intune, SCCM/MECM,
+Det här behövs inte längre: skanningen fungerar i den inbyggda Windows PowerShell 5.1. Vill ni ändå skanna
+med PowerShell 7 (t.ex. för att det redan är standard hos er) är det rekommenderat att distribuera PowerShell 7 (MSI) med det verktyg ni redan använder: Intune, SCCM/MECM,
 GPO-programinstallation eller `winget install Microsoft.PowerShell`. För mindre miljöer finns `deploy-pwsh`,
 som kopierar paketet över WinRM och installerar det på de datorer som saknar PowerShell 7:
 
@@ -304,7 +309,7 @@ automatiskt (kör `deploy-pwsh` igen med ett nyare paket).
 | `Unreachable: WinRM cannot complete the operation` | WinRM är inte aktiverat, brandväggen blockerar 5985/5986, eller namnet går inte att slå upp. Testa med `Test-WSMan <dator>`. Aktivera med `Enable-PSRemoting -Force` eller GPO (*Windows Remote Management > Allow remote server management through WinRM*). |
 | `Unreachable: Access is denied` | Kontot är inte lokal administratör på målet, eller lokalt konto med UAC-filtrering (se Säkerhet). |
 | `Unreachable: ... Kerberos ... TrustedHosts` | Du använder IP-adress eller en dator utanför domänen. Använd FQDN, `--use-ssl`, eller lägg till just den datorn i TrustedHosts. |
-| `NoPwsh` | PowerShell 7 saknas. Installera (se ovan) eller ange `--pwsh-path` om det ligger på annan plats. |
+| `NoPwsh` | Ingen PowerShell hittades på målet. Händer bara om `--pwsh-path` pekar på en fil som inte finns – rätta sökvägen eller ta bort alternativet. |
 | `Timeout` | Datorn är långsam eller har många installerade program. Öka `--timeout`. |
 | `Failed: ... Cannot invoke method. Method invocation is supported only on core types in this language mode` | Målet kör PowerShell i *Constrained Language Mode* (AppLocker/WDAC). Tillåt WinCompliance-skripten i er policy (t.ex. signera dem), eller använd schemalagd självskanning med ett tillåtet skript. |
 | Många kontroller `Skipped` | Skanningen körde utan administratörsrättigheter (se *not elevated* i rapporten). |

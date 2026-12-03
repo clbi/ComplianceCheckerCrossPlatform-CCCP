@@ -35,7 +35,7 @@ function New-WCWindowsProvider {
 
     Add-WCProviderMethods $p @{
         IsElevated     = {
-            if (-not $IsWindows) { return $false }
+            if (-not $script:WCIsWindows) { return $false }
             $id = [Security.Principal.WindowsIdentity]::GetCurrent()
             return ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         }

@@ -63,8 +63,9 @@ sh unix/wincompliance.sh list --os macos --profile baseline
   brandväggsreglerna inte läsas, och de kontrollerna visas då som *Skipped*.
 - Skanningen använder sådant som redan finns i systemet (`systemctl`, `sysctl`, `dpkg`/`rpm`, `sshd -T`,
   `fdesetup`, `plutil` osv.) och hoppar över det som saknas.
-- PowerShell 7 behövs bara på **kontrollerdatorn** som startar SSH-skanningar eller bygger flottrapporten
-  (`remote`, `merge`, `package`), och den kan vara vilken dator som helst: Windows, Mac eller Linux.
+- PowerShell behövs bara på **kontrollerdatorn** som startar SSH-skanningar eller bygger flottrapporten
+  (`remote`, `merge`, `package`): en Windows-dator med den inbyggda Windows PowerShell 5.1, eller vilken dator som
+  helst (Windows, Mac, Linux) med PowerShell 7.
 
 ## Skanna en dator
 
@@ -86,7 +87,7 @@ inte kunde köras.
 ## A. Skanna många datorer över SSH
 
 `remote --transport ssh` skannar macOS- och Linuxdatorer från en kontrollerdator med vilket operativsystem som
-helst. Kontrollerdatorn behöver PowerShell 7 och OpenSSH-klienten (`ssh`), som redan finns i Windows 10/11,
+helst. Kontrollerdatorn behöver PowerShell (Windows PowerShell 5.1 eller PowerShell 7) och OpenSSH-klienten (`ssh`), som redan finns i Windows 10/11,
 macOS och Linux. Målen behöver bara en SSH-server med nyckelinloggning.
 
 ```bash

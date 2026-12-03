@@ -1,12 +1,12 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:root = Split-Path -Parent $PSScriptRoot
     $script:fixtures = Join-Path $PSScriptRoot 'fixtures'
     $script:now = [datetime]'2026-12-01T12:00:00'
     # macOS and Linux are scanned by the POSIX sh engine (unix/wincompliance.sh); these tests run it on the
     # machine descriptions and read its JSON results, exactly as "wincompliance.ps1 merge" does.
     $script:scan = @{}
-    if (-not $IsWindows) {
+    if (-not ($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
         $out = Join-Path $TestDrive 'unix'
         foreach ($n in 'linux-hardened', 'linux-weak', 'macos-hardened', 'macos-weak') {
             & sh (Join-Path $root 'unix/wincompliance.sh') scan --data "$fixtures/$n.json" --now '2026-12-01T12:00:00' --format json --output $out --name $n --silent
@@ -46,7 +46,7 @@ Describe 'Check catalog for macOS and Linux' {
     }
 }
 
-Describe 'Scanning a hardened Linux server' -Skip:($IsWindows) {
+Describe 'Scanning a hardened Linux server' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     It 'has no failures or errors' {
         $bad = @($scan['linux-hardened'].Results | Where-Object Status -In 'Fail', 'Error' | ForEach-Object { "$($_.Id): $($_.Message)" })
         $bad | Should -BeNullOrEmpty
@@ -66,7 +66,7 @@ Describe 'Scanning a hardened Linux server' -Skip:($IsWindows) {
     It 'returns exit code 0' { Get-WCExitCode -ScanResult $scan['linux-hardened'] | Should -Be 0 }
 }
 
-Describe 'Scanning a weak Linux desktop' -Skip:($IsWindows) {
+Describe 'Scanning a weak Linux desktop' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     It 'finds <Id>' -ForEach @(
         @{ Id = 'WC-LNX-SSH-001' }, @{ Id = 'WC-LNX-SSH-009' }, @{ Id = 'WC-LNX-KRN-001' }, @{ Id = 'WC-LNX-FS-001' }, @{ Id = 'WC-LNX-FS-009' }
         @{ Id = 'WC-LNX-FILE-001' }, @{ Id = 'WC-LNX-FILE-007' }, @{ Id = 'WC-LNX-ACC-001' }, @{ Id = 'WC-LNX-ACC-020' }, @{ Id = 'WC-LNX-ACC-021' }
@@ -92,7 +92,7 @@ Describe 'Scanning a weak Linux desktop' -Skip:($IsWindows) {
     }
 }
 
-Describe 'Scanning a hardened Mac' -Skip:($IsWindows) {
+Describe 'Scanning a hardened Mac' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     It 'has no failures or errors' {
         $bad = @($scan['macos-hardened'].Results | Where-Object Status -In 'Fail', 'Error' | ForEach-Object { "$($_.Id): $($_.Message)" })
         $bad | Should -BeNullOrEmpty
@@ -107,7 +107,7 @@ Describe 'Scanning a hardened Mac' -Skip:($IsWindows) {
     It 'detects applications in /Applications' { ($scan['macos-hardened'].Apps | Where-Object Name -EQ 'firefox').Detected | Should -BeTrue }
 }
 
-Describe 'Scanning a weak Mac' -Skip:($IsWindows) {
+Describe 'Scanning a weak Mac' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     It 'finds <Id>' -ForEach @(
         @{ Id = 'WC-MAC-CRY-001' }, @{ Id = 'WC-MAC-SYS-001' }, @{ Id = 'WC-MAC-SYS-002' }, @{ Id = 'WC-MAC-SYS-003' }, @{ Id = 'WC-MAC-ACC-001' }
         @{ Id = 'WC-MAC-ACC-002' }, @{ Id = 'WC-MAC-ACC-006' }, @{ Id = 'WC-MAC-ACC-009' }, @{ Id = 'WC-MAC-ACC-020' }, @{ Id = 'WC-MAC-ACC-025' }
@@ -148,9 +148,9 @@ Describe 'The PowerShell engine leaves macOS and Linux to the sh engine' {
     It 'refuses to scan a macOS or Linux machine description and points to unix/wincompliance.sh' {
         { Invoke-WCScan -Provider (New-WCMockProvider -Path "$fixtures/linux-weak.json") } | Should -Throw '*unix/wincompliance.sh*'
     }
-    It 'hands "wincompliance.ps1 scan --data" over to the sh engine' -Skip:($IsWindows) {
+    It 'hands "wincompliance.ps1 scan --data" over to the sh engine' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
         $o = Join-Path $TestDrive 'cli'
-        & pwsh -NoProfile -File (Join-Path $root 'wincompliance.ps1') scan --data "$fixtures/macos-weak.json" --format json --output $o --name m -q
+        & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'wincompliance.ps1') scan --data "$fixtures/macos-weak.json" --format json --output $o --name m -q
         $LASTEXITCODE | Should -Be 1
         (Get-Content -Raw "$o/m.json" | ConvertFrom-Json).Tool.Engine | Should -Be 'posix-sh'
     }
@@ -244,11 +244,11 @@ Describe 'Invoke-WCRemoteScan -Transport SSH (transport mocked)' {
         ($hosts | Where-Object Name -EQ 'mac1').Status | Should -Be 'Failed'
     }
     It 'shows the operating system family in the fleet summary' {
-        ($fleet.Hosts | Where-Object Name -EQ 'lnx1').Family | Should -Be $(if ($IsWindows) { 'Windows' } else { 'Linux' })
+        ($fleet.Hosts | Where-Object Name -EQ 'lnx1').Family | Should -Be $(if (($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) { 'Windows' } else { 'Linux' })
     }
 }
 
-Describe 'SSH scan end to end with a stand-in ssh client' -Skip:($IsWindows) {
+Describe 'SSH scan end to end with a stand-in ssh client' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     BeforeAll {
         # The stand-in runs the remote command locally, so everything except the network hop is exercised.
         $script:bin = Join-Path $TestDrive 'bin'
@@ -269,7 +269,7 @@ Describe 'SSH scan end to end with a stand-in ssh client' -Skip:($IsWindows) {
     }
 }
 
-Describe 'register-wincompliance-scan.sh and wincompliance-host-scan.sh' -Skip:($IsWindows) {
+Describe 'register-wincompliance-scan.sh and wincompliance-host-scan.sh' -Skip:(($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows)) {
     It '<File> is valid POSIX shell' -ForEach @(
         @{ File = 'deploy/register-wincompliance-scan.sh' }, @{ File = 'deploy/wincompliance-host-scan.sh' }
         @{ File = 'unix/wincompliance.sh' }, @{ File = 'unix/remote-scan.sh' }, @{ File = 'unix/lib/run.sh' }

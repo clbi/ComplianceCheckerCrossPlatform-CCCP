@@ -34,7 +34,7 @@ function Export-WCReport {
 
 function Export-WCReport_json {
     param($ScanResult, [string]$Path)
-    $ScanResult | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $Path -Encoding UTF8
+    Write-WCTextFile -Path $Path -Value ($ScanResult | ConvertTo-Json -Depth 12)
 }
 
 function Export-WCReport_csv {
@@ -91,7 +91,7 @@ function Export-WCReport_sarif {
             }
         )
     }
-    $sarif | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $Path -Encoding UTF8
+    Write-WCTextFile -Path $Path -Value ($sarif | ConvertTo-Json -Depth 15)
 }
 
 function ConvertTo-WCSarifLevel {
@@ -110,7 +110,7 @@ function Export-WCReport_html {
     $json = $json.Replace('</', '<\/').Replace('<!--', '<\!--')
     $title = [System.Net.WebUtility]::HtmlEncode("WinCompliance - $($ScanResult.Host.ComputerName)")
     $html = $template.Replace('__WC_TITLE__', $title).Replace('/*__WC_DATA__*/null', $json)
-    Set-Content -LiteralPath $Path -Value $html -Encoding UTF8 -NoNewline
+    Write-WCTextFile -Path $Path -Value $html -NoNewline
 }
 
 function Write-WCConsoleReport {

@@ -1,9 +1,10 @@
-# Remote scans over PowerShell remoting (WinRM) and installing PowerShell 7 on targets.
+# Remote scans over PowerShell remoting (WinRM) and (optionally) installing PowerShell 7 on targets.
 #
-# How a remote scan works: the controller (PowerShell 7) zips the tool, then runs
+# How a remote scan works: the controller (Windows PowerShell 5.1 or PowerShell 7) zips the tool, then runs
 # deploy/Invoke-WCHostScan.ps1 on every target with Invoke-Command (default endpoint = Windows PowerShell 5.1,
-# which every supported Windows version has). That script unpacks the tool, starts pwsh for the scan
-# with a time limit and returns the JSON result (gzip + base64). Nothing is installed or left behind.
+# which every supported Windows version has). That script unpacks the tool, starts the scan with a time limit
+# (in pwsh when PowerShell 7 is installed, otherwise in the built-in Windows PowerShell 5.1) and returns the
+# JSON result (gzip + base64). Nothing is installed or left behind.
 
 Add-Type -AssemblyName System.IO.Compression
 
@@ -82,9 +83,10 @@ function Invoke-WCRemoteScan {
     .SYNOPSIS
     Scans many computers over PowerShell remoting (WinRM) or SSH and collects the results centrally.
     .DESCRIPTION
-    Read-only. Requires PowerShell 7 on this (controller) computer. Windows targets need PowerShell 7 and WinRM
-    (-Transport WinRM; targets without PowerShell 7 are reported as 'NoPwsh'). macOS and Linux targets only need
-    an SSH server with key authentication (-Transport SSH): the scan runs in their own sh and awk.
+    Read-only. Runs in Windows PowerShell 5.1 or PowerShell 7 on this (controller) computer. Windows targets only
+    need WinRM (-Transport WinRM): the scan runs in their built-in Windows PowerShell 5.1, or in PowerShell 7 when it
+    is installed. macOS and Linux targets only need an SSH server with key authentication (-Transport SSH): the
+    scan runs in their own sh and awk.
 
     Writes into <OutputDirectory>/fleet-<timestamp>/:
       hosts/<computer>.json|.html|...   one report per computer (formats from -Format)
@@ -166,7 +168,7 @@ function Invoke-WCRemoteScan {
             Invoke-WCSshTransport @sshArgs
         }
         else {
-            $code = Get-Content -LiteralPath $script:WCHostScanScript -Raw
+            $code = Get-Content -LiteralPath $script:WCHostScanScript -Raw -Encoding UTF8
             Invoke-WCRemoteTransport -ComputerName $targets -ScriptBlock $script:WCRemoteRunner -ArgumentList @($code, $hostParams) `
                 -ConnectionParameters $conn -ThrottleLimit $ThrottleLimit -TimeoutSeconds $runTimeout
         }
@@ -213,7 +215,7 @@ function Save-WCRemoteResult {
             $json = if ($Result.JsonGzip) { ConvertFrom-WCGzipBase64 $Result.JsonGzip } else { [string]$Result.Json }
             $scan = $json | ConvertFrom-Json
             $base = Get-WCSafeFileName $Target
-            Set-Content -LiteralPath (Join-Path $HostDirectory "$base.json") -Value $json -Encoding UTF8
+            Write-WCTextFile -Path (Join-Path $HostDirectory "$base.json") -Value $json
             $other = @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $_ -notin 'json', 'console' })
             if ($other.Count) { $null = Export-WCReport -ScanResult $scan -Format $other -OutputDirectory $HostDirectory -BaseName $base }
             $report = if ($other -contains 'html') { "hosts/$base.html" } else { "hosts/$base.json" }
@@ -231,6 +233,7 @@ function Install-WCRemotePwsh {
     .SYNOPSIS
     Puts PowerShell 7 on remote computers that do not have it (explicit, changes the targets).
     .DESCRIPTION
+    Optional: scans run in the built-in Windows PowerShell 5.1 when PowerShell 7 is missing.
     -PackagePath is the official PowerShell 7 package from https://github.com/PowerShell/PowerShell/releases:
       *.msi  installed silently (msiexec /qn), like a normal installation
       *.zip  unpacked to %ProgramData%\WinCompliance\pwsh as a portable copy that only WinCompliance uses
@@ -276,11 +279,12 @@ function Install-WCRemotePwsh {
             else { [pscustomobject]@{ Session = $s; Temp = $st.Temp } }
         }
         $todo | Where-Object Status
-        @($todo | Where-Object Session) | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
-            $s = $_.Session
-            $pkgPath = $using:pkg
+        Invoke-WCParallel -InputObject @($todo | Where-Object Session) -ThrottleLimit $ThrottleLimit -Arguments @{ Package = $pkg } -ScriptBlock {
+            param($item, $a)
+            $s = $item.Session
+            $pkgPath = $a.Package
             try {
-                $remote = Join-Path $_.Temp ('WinCompliance-pwsh-' + [guid]::NewGuid().ToString('N') + [IO.Path]::GetExtension($pkgPath))
+                $remote = Join-Path $item.Temp ('WinCompliance-pwsh-' + [guid]::NewGuid().ToString('N') + [IO.Path]::GetExtension($pkgPath))
                 Copy-Item -LiteralPath $pkgPath -Destination $remote -ToSession $s -Force
                 $r = Invoke-Command -Session $s -ArgumentList $remote -ScriptBlock {
                     param($File)

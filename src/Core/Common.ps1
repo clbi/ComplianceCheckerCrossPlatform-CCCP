@@ -1,5 +1,12 @@
 # Common helpers shared by the engine, test types, providers and reporters.
 
+# The module runs in Windows PowerShell 5.1 (Desktop edition, Windows only) and in PowerShell 7 (Core).
+# $IsWindows / $IsLinux / $IsMacOS do not exist in 5.1, so use these instead.
+$script:WCIsDesktopEdition = $PSVersionTable.PSEdition -ne 'Core'
+$script:WCIsWindows = $script:WCIsDesktopEdition -or [bool](Get-Variable -Name IsWindows -ValueOnly -ErrorAction SilentlyContinue)
+$script:WCIsMacOS = (-not $script:WCIsDesktopEdition) -and [bool](Get-Variable -Name IsMacOS -ValueOnly -ErrorAction SilentlyContinue)
+$script:WCIsLinux = (-not $script:WCIsDesktopEdition) -and [bool](Get-Variable -Name IsLinux -ValueOnly -ErrorAction SilentlyContinue)
+
 $script:WCSeverityRank = [ordered]@{ Info = 0; Low = 1; Medium = 2; High = 3; Critical = 4 }
 $script:WCStatuses = @('Pass', 'Fail', 'Error', 'Skipped', 'NotApplicable', 'Manual')
 
@@ -56,14 +63,95 @@ function ConvertTo-WCCaseInsensitive {
     return $InputObject
 }
 
+function ConvertFrom-WCJson {
+    <#
+    .SYNOPSIS
+    Parses JSON text into case-insensitive ordered dictionaries and arrays (Windows PowerShell 5.1 and PowerShell 7).
+    .DESCRIPTION
+    PowerShell 7 parses straight to hashtables (-AsHashtable). Windows PowerShell 5.1 has no -AsHashtable, so the
+    PSCustomObjects it returns are converted instead. Either way the result has the same shape.
+    #>
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Json)
+    if ($script:WCIsDesktopEdition) {
+        # 5.1 returns a top-level array as one object (no enumeration), which is what we want here.
+        return ConvertTo-WCCaseInsensitive (ConvertFrom-Json -InputObject $Json)
+    }
+    return ConvertTo-WCCaseInsensitive (ConvertFrom-Json -InputObject $Json -AsHashtable -Depth 100)
+}
+
 function Read-WCJsonFile {
     param([Parameter(Mandatory)][string]$Path)
     try {
         $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-        return ConvertTo-WCCaseInsensitive ($raw | ConvertFrom-Json -AsHashtable -Depth 100)
+        return ConvertFrom-WCJson $raw
     }
     catch {
         throw "Invalid JSON in '$Path': $($_.Exception.Message)"
+    }
+}
+
+function Write-WCTextFile {
+    <#
+    .SYNOPSIS
+    Writes text as UTF-8 without a byte order mark, the same in Windows PowerShell 5.1 and PowerShell 7
+    (Set-Content -Encoding UTF8 adds a BOM in 5.1, which breaks some JSON readers).
+    #>
+    param([Parameter(Mandatory)][string]$Path, [AllowEmptyString()][AllowNull()][string]$Value, [switch]$NoNewline)
+    $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    $text = if ($NoNewline) { [string]$Value } else { [string]$Value + [Environment]::NewLine }
+    [IO.File]::WriteAllText($full, $text, [Text.UTF8Encoding]::new($false))
+}
+
+function Get-WCRelativePath {
+    <#
+    .SYNOPSIS
+    Path of $Path relative to the folder $Base (.NET Framework has no Path.GetRelativePath).
+    Returns $Path unchanged when it is not below $Base.
+    #>
+    param([Parameter(Mandatory)][string]$Base, [Parameter(Mandatory)][string]$Path)
+    $b = [IO.Path]::GetFullPath($Base).TrimEnd('\', '/')
+    $p = [IO.Path]::GetFullPath($Path)
+    $cmp = if ($script:WCIsWindows -or $script:WCIsMacOS) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    if ($p.Length -gt $b.Length -and $p.StartsWith($b, $cmp) -and $p[$b.Length] -in '\', '/') { return $p.Substring($b.Length + 1) }
+    if ([string]::Equals($p.TrimEnd('\', '/'), $b, $cmp)) { return '.' }
+    return $Path
+}
+
+function Invoke-WCParallel {
+    <#
+    .SYNOPSIS
+    Runs a script block for every input item, ThrottleLimit at a time, and streams the output as items finish.
+    .DESCRIPTION
+    Works in Windows PowerShell 5.1 and PowerShell 7 (the -Parallel switch of ForEach-Object is 7 only). The script block runs
+    in its own runspace and gets param($Item, $Arguments): it cannot see module functions or variables, so pass
+    what it needs in -Arguments.
+    #>
+    param([object[]]$InputObject, [Parameter(Mandatory)][scriptblock]$ScriptBlock, [hashtable]$Arguments = @{}, [int]$ThrottleLimit = 32)
+    $items = @($InputObject | Where-Object { $null -ne $_ })
+    if (-not $items.Count) { return }
+    $pool = [runspacefactory]::CreateRunspacePool(1, [math]::Max(1, [math]::Min($ThrottleLimit, $items.Count)))
+    $pool.Open()
+    $running = [System.Collections.Generic.List[object]]::new()
+    try {
+        foreach ($item in $items) {
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            $null = $ps.AddScript($ScriptBlock.ToString()).AddArgument($item).AddArgument($Arguments)
+            $running.Add([pscustomobject]@{ PowerShell = $ps; Handle = $ps.BeginInvoke() })
+        }
+        while ($running.Count) {
+            $done = @($running | Where-Object { $_.Handle.IsCompleted })
+            if (-not $done.Count) { Start-Sleep -Milliseconds 100; continue }
+            foreach ($r in $done) {
+                $null = $running.Remove($r)
+                try { foreach ($o in $r.PowerShell.EndInvoke($r.Handle)) { $o } }
+                finally { $r.PowerShell.Dispose() }
+            }
+        }
+    }
+    finally {
+        foreach ($r in $running) { try { $null = $r.PowerShell.Stop() } catch { Write-Verbose 'stop failed' }; $r.PowerShell.Dispose() }
+        $pool.Close(); $pool.Dispose()
     }
 }
 

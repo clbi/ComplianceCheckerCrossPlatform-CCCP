@@ -18,6 +18,8 @@ Exit codes:
 $Arguments = @($args | ForEach-Object { [string]$_ })
 
 $ErrorActionPreference = 'Stop'
+# Runs in Windows PowerShell 5.1 (powershell.exe, Windows only) and PowerShell 7 (pwsh); $IsWindows only exists in 7.
+$onWindows = $PSVersionTable.PSEdition -ne 'Core' -or $IsWindows
 Import-Module (Join-Path $PSScriptRoot 'WinCompliance.psd1') -Force
 
 $usage = @'
@@ -33,10 +35,10 @@ COMMANDS
   apps        List application modules (and whether they are installed, with --detect)
   profiles    List scan profiles
   controls    List ISO/IEC 27002:2022 controls and how they are assessed
-  remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux: nothing to install) and build a fleet report
+  remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report (nothing to install)
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
   package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
-  deploy-pwsh Install PowerShell 7 on remote computers that lack it (changes the targets)
+  deploy-pwsh Optional: install PowerShell 7 on remote computers (scans work without it; changes the targets)
   version     Show version
   help        Show this help
 
@@ -78,7 +80,8 @@ REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
       --ssh-key <file>        SSH private key file (default: ssh-agent / ~/.ssh config)
       --ssh-option <list>     Extra ssh -o options, comma separated (e.g. StrictHostKeyChecking=accept-new)
       --sudo                  Run the scan with "sudo -n" on the target (needs passwordless sudo for the account)
-      --pwsh-path <path>      WinRM: path to pwsh on the Windows targets (default: PATH and the usual install folders)
+      --pwsh-path <path>      WinRM: PowerShell to scan with on the Windows targets (default: pwsh if installed,
+                              otherwise the built-in Windows PowerShell 5.1)
       --keep-remote-files     Do not delete the temporary folder on the targets (troubleshooting)
       --input <dirs>          merge: folders or files with collected results
       --max-age <days>        merge: mark results older than this as stale
@@ -127,7 +130,7 @@ function Get-Options {
 
 function Test-WCUnixDataFile([string]$Path) {
     <# True when a --data machine description is a macOS or Linux computer. #>
-    try { $f = [string]((Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json).os.Family) } catch { return $false }
+    try { $f = [string]((Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json).os.Family) } catch { return $false }
     return $f -in 'macOS', 'Linux'
 }
 
@@ -142,7 +145,7 @@ function Invoke-WCUnixEngine {
     if (-not $sh) { throw 'Scanning a macOS or Linux machine description needs a POSIX shell (sh), for example from Git for Windows or WSL.' }
     # sh on Windows (Git for Windows, MSYS2) treats "\" as an ordinary character, so dirname and path joins
     # only work on paths with forward slashes ("D:/a/b" is understood).
-    $slash = { param([string]$p) if ($IsWindows) { $p -replace '\\', '/' } else { $p } }
+    $slash = { param([string]$p) if ($onWindows) { $p -replace '\\', '/' } else { $p } }
     $argv = [System.Collections.Generic.List[string]]::new()
     $argv.Add((& $slash (Join-Path $PSScriptRoot 'unix/wincompliance.sh'))); $argv.Add($Command)
     foreach ($k in 'profile', 'app', 'check', 'control', 'category', 'tag', 'severity', 'format', 'output', 'name', 'fail-on', 'checks-path', 'data', 'now') {
@@ -164,7 +167,7 @@ try {
     $command = if ($o._.Count) { $o._[0].ToLowerInvariant() } else { 'scan' }
     if ($o.help) { $command = 'help' }
     $contentPath = Split-List $o.'checks-path'
-    if ($command -in 'scan', 'apps' -and $(if ($o.data) { Test-WCUnixDataFile $o.data } else { -not $IsWindows })) {
+    if ($command -in 'scan', 'apps' -and $(if ($o.data) { Test-WCUnixDataFile $o.data } else { -not $onWindows })) {
         Invoke-WCUnixEngine -Command $command -Options $o
     }
     $provider = if ($o.data) { New-WCMockProvider -Path $o.data } else { $null }
@@ -284,7 +287,7 @@ try {
             if (-not $targets.Count) { throw 'Give the computers to scan with --computers <names|file> or --ad-searchbase <OU>.' }
             $transport = if ($o.transport) { $o.transport } else { 'winrm' }
             if ($transport -notin 'winrm', 'ssh') { throw "Unknown --transport '$transport' (winrm or ssh)." }
-            if ($transport -eq 'winrm' -and -not $IsWindows) { throw 'WinRM scans need a Windows computer as controller. Use --transport ssh for macOS and Linux targets.' }
+            if ($transport -eq 'winrm' -and -not $onWindows) { throw 'WinRM scans need a Windows computer as controller. Use --transport ssh for macOS and Linux targets.' }
             $remoteArgs = @{
                 ComputerName = $targets; ProfileName = $profileName; App = Split-List $o.app; CheckId = Split-List $o.check
                 Control = Split-List $o.control; Category = Split-List $o.category; SkipOS = [bool]$o.'skip-os'; NoManual = [bool]$o.'no-manual'
