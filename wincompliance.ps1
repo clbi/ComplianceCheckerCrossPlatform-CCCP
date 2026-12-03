@@ -140,10 +140,17 @@ function Invoke-WCUnixEngine {
     if ($Options.remediate) { throw 'Remediation (--remediate) is only available on Windows.' }
     $sh = Get-Command -Name sh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $sh) { throw 'Scanning a macOS or Linux machine description needs a POSIX shell (sh), for example from Git for Windows or WSL.' }
+    # sh on Windows (Git for Windows, MSYS2) treats "\" as an ordinary character, so dirname and path joins
+    # only work on paths with forward slashes ("D:/a/b" is understood).
+    $slash = { param([string]$p) if ($IsWindows) { $p -replace '\\', '/' } else { $p } }
     $argv = [System.Collections.Generic.List[string]]::new()
-    $argv.Add((Join-Path $PSScriptRoot 'unix/wincompliance.sh')); $argv.Add($Command)
+    $argv.Add((& $slash (Join-Path $PSScriptRoot 'unix/wincompliance.sh'))); $argv.Add($Command)
     foreach ($k in 'profile', 'app', 'check', 'control', 'category', 'tag', 'severity', 'format', 'output', 'name', 'fail-on', 'checks-path', 'data', 'now') {
-        if ($Options[$k]) { $argv.Add("--$k"); $argv.Add([string]$Options[$k]) }
+        if ($Options[$k]) {
+            $v = [string]$Options[$k]
+            if ($k -in 'output', 'checks-path', 'data') { $v = & $slash $v }
+            $argv.Add("--$k"); $argv.Add($v)
+        }
     }
     foreach ($k in 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet') { if ($Options[$k]) { $argv.Add("--$k") } }
     & $sh.Source @argv

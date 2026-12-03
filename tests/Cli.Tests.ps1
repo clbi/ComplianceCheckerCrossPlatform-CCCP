@@ -25,7 +25,7 @@ Describe 'wincompliance.ps1' {
     }
     It 'scans a captured Linux machine description' {
         $r = Invoke-Cli @('scan', '--data', "$fx/linux-weak.json", '--profile', 'baseline', '--format', 'console', '--no-color')
-        $r.Code | Should -Be 1
+        $r.Code | Should -Be 1 -Because $r.Out
         $r.Out | Should -Match 'WC-LNX-'
     }
     It 'rejects an unknown remote transport' {
