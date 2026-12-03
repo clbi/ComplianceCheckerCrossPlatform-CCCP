@@ -113,7 +113,7 @@ case "$FAILON" in [Ii]nfo|[Ll]ow|[Mm]edium|[Hh]igh|[Cc]ritical) ;; *) die "--fai
 # An awk that understands what the engine needs (functions, regular expressions, getline from commands).
 
 awk_ok() {
-    "$1" 'function f(x) { return x "b" } BEGIN { s = f("a"); if (s == "ab" && "x\ty" ~ "^x[ \t]y$" && "ab" ~ /^(a|c)b$/ && toupper("a") == "A") exit 0; exit 1 }' </dev/null >/dev/null 2>&1
+    $1 'function f(x) { return x "b" } BEGIN { s = f("a"); if (s == "ab" && "x\ty" ~ "^x[ \t]y$" && "ab" ~ /^(a|c)b$/ && toupper("a") == "A") exit 0; exit 1 }' </dev/null >/dev/null 2>&1
 }
 AWK=${WC_AWK:-}
 if [ -n "$AWK" ]; then
