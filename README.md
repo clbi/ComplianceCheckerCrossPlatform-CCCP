@@ -45,6 +45,10 @@ be verified from an endpoint are listed as **manual** items so the report covers
   or Ansible) and deliver to a file share or Azure Blob (`merge`).
   One fleet report shows every computer, the most common findings and ISO 27002 status across the estate.
   See [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md) and [docs/MAC-LINUX.md](docs/MAC-LINUX.md) (Swedish).
+- **SBOM**: `sbom` is a step of its own that writes a software bill of materials of the computer (operating
+  system and every installed program/package) as CycloneDX 1.6 JSON and/or SPDX 2.3 JSON, with Package URLs for
+  Linux packages (deb, rpm, apk, alpm). Also for whole fleets (`remote --format ...,cyclonedx`, scheduled
+  self-scans). See [docs/SBOM.md](docs/SBOM.md) (Swedish).
 - **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
   for confirmation and saves previous values to a rollback file.
 - **Nothing to install on Macs and Linux computers**: they are scanned by a POSIX sh + awk engine
@@ -87,6 +91,10 @@ sudo sh unix/wincompliance.sh scan --profile baseline
 # Only the checks for some ISO controls, high severity and above
 pwsh -File .\wincompliance.ps1 scan --control 8.5,8.7 --severity High
 
+# Software bill of materials (SBOM) of this computer, CycloneDX and SPDX (a separate step from the scan)
+pwsh -File .\wincompliance.ps1 sbom --format cyclonedx,spdx --output C:\Reports
+sudo sh unix/wincompliance.sh sbom --format all
+
 # Try it without Windows: offline scan of a machine description
 pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format console,html
 ```
@@ -100,6 +108,7 @@ pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format con
 | `apps` | List application modules (`--detect` shows which are installed) |
 | `profiles` | List profiles |
 | `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
+| `sbom` | Write an SBOM of this computer: CycloneDX 1.6 (default) and/or SPDX 2.3 JSON (`--format cyclonedx,spdx`, `--output`, `--name`) |
 | `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
 | `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
 | `package` | Create a .zip of the tool for file shares, GPO and Intune |
@@ -159,6 +168,9 @@ pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --comp
 
 # Macs and Linux computers that scan themselves (launchd / systemd timer / cron) and deliver to the same place
 sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
+
+# Also collect an SBOM of every computer (hosts/<computer>.cdx.json / .spdx.json)
+pwsh -File .\wincompliance.ps1 remote --computers servers.txt --format json,html,cyclonedx,spdx
 ```
 
 Windows targets only need WinRM (for `remote`): the scan runs in their built-in Windows PowerShell 5.1, or in
@@ -203,7 +215,8 @@ unix/wincompliance.sh        macOS / Linux engine in POSIX sh + awk (no PowerShe
                              operators, provider, test types (sysctl, configValue, fileLine, filePermission,
                              kernelModule, mount, sshd, preference, browserPolicy, command, package, service,
                              script, shell ...), engine and reports; remote-scan.sh is run by SSH scans
-src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html)
+src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html),
+                             Sbom.ps1 (CycloneDX / SPDX SBOM of Windows; unix/lib/sbom.awk on macOS and Linux)
 src/Fleet/                   Remote scans (WinRM, SSH), target lists, tool package, fleet summary and merge
 deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible),
                              Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune),

@@ -13,6 +13,7 @@
 # 5 = other failure (tool missing, delivery failed ...).
 #
 #   sudo sh wincompliance-host-scan.sh --tool /mnt/share/wincompliance-tool.tar.gz --result-path /mnt/share/results
+#   sudo sh wincompliance-host-scan.sh --tool /mnt/share/wincompliance-tool.tar.gz --result-path /mnt/share/results --format json,html,cyclonedx
 #   sudo sh wincompliance-host-scan.sh --upload-url 'https://acct.blob.core.windows.net/wincompliance?sv=...' --scan-args '--profile baseline'
 set -u
 
@@ -28,6 +29,7 @@ Usage: wincompliance-host-scan.sh [options]
   --upload-url URL     Azure Blob container URL with a SAS token (create/write permission only; needs curl).
   --scan-args "ARGS"   Options for the scan, e.g. "--profile baseline --app none".
   --format LIST        Report formats, comma separated (default json,html; json is always included).
+                       Add cyclonedx and/or spdx to also deliver an SBOM (<NAME>.cdx.json / <NAME>.spdx.json).
   --timeout SEC        Stop the scan after this many seconds (default 1800).
   --name NAME          File base name (default: the computer name).
 USAGE
@@ -105,11 +107,15 @@ if [ -z "$MESSAGE" ] && [ ! -f "$TOOLDIR/unix/wincompliance.sh" ]; then MESSAGE=
 # ---- the scan ----
 if [ -z "$MESSAGE" ]; then
     OUT=$WORK/out
-    FORMATS=json
+    FORMATS=json; SBOM_FORMATS=
     old_ifs=$IFS; IFS=,
     for f in $FORMAT; do
         f=$(echo "$f" | tr -d ' ' | tr 'A-Z' 'a-z')
-        case "$f" in ""|json|console) ;; *) FORMATS="$FORMATS,$f" ;; esac
+        case "$f" in
+            ""|json|console) ;;
+            cyclonedx|cdx|spdx) SBOM_FORMATS="${SBOM_FORMATS:+$SBOM_FORMATS,}$f" ;;
+            *) FORMATS="$FORMATS,$f" ;;
+        esac
     done
     IFS=$old_ifs
     # shellcheck disable=SC2086  # SCAN_ARGS holds several options on purpose
@@ -128,6 +134,11 @@ if [ -z "$MESSAGE" ]; then
         STATUS=Timeout; EXITCODE=; MESSAGE="The scan did not finish within $TIMEOUT seconds and was stopped."
     elif [ -s "$OUT/result.json" ]; then
         STATUS=Completed
+        if [ -n "$SBOM_FORMATS" ]; then
+            # The SBOM is a step of its own: a failure here does not change the scan result.
+            (cd "$TOOLDIR" && exec sh unix/wincompliance.sh sbom --format "$SBOM_FORMATS" --output "$OUT" --name result --silent) >> "$WORK/output" 2>&1 ||
+                MESSAGE="No SBOM was written: $(tail -c 500 "$WORK/output" | tr '\n' ' ')"
+        fi
         if [ -n "$RESULT_PATH$UPLOAD_URL" ]; then
             for f in "$OUT"/result.*; do
                 deliver "$f" "$NAME.${f##*/result.}" || { STATUS=Failed; MESSAGE="Delivery failed for ${f##*/}. $MESSAGE"; }

@@ -27,7 +27,9 @@ function New-WCSshRemoteCommand {
     .SYNOPSIS
     Builds the POSIX shell command run on a target: receive the .tar.gz on stdin, unpack it, scan.
     #>
-    param([string[]]$ScanArguments, [switch]$Sudo)
+    param([string[]]$ScanArguments, [switch]$Sudo, [string[]]$SbomFormat)
+    $sbom = (@($SbomFormat) | Where-Object { $_ -in 'cyclonedx', 'spdx' }) -join ','
+    if ($sbom) { $ScanArguments = @('--sbom', $sbom) + @($ScanArguments) }
     foreach ($a in @($ScanArguments)) {
         if ($a -and $a -notmatch '^[\w.,:*/@+=-]+$') { throw "Unsupported character in '$a' for an SSH scan (use letters, digits and . , : * / @ + = - _)." }
     }
@@ -52,11 +54,21 @@ function ConvertFrom-WCSshOutput {
     param([string]$Target, [int]$ExitCode, [string]$StdOut, [string]$StdErr, [double]$DurationSeconds)
     $lines = @($StdOut -split "`r?`n")
     $section = $null; $gzip = [Text.StringBuilder]::new(); $json = [Text.StringBuilder]::new()
+    $sboms = [System.Collections.Generic.List[object]]::new(); $sbomText = $null; $sbomExt = $null
     $scanExit = $null; $computer = $null; $remoteError = $null; $complete = $false
     foreach ($l in $lines) {
         if ($l -eq 'WINCOMPLIANCE-GZIP-BEGIN') { $section = 'gzip'; continue }
         if ($l -eq 'WINCOMPLIANCE-JSON-BEGIN') { $section = 'json'; continue }
         if ($l -match '^WINCOMPLIANCE-(GZIP|JSON)-END$') { $section = $null; $complete = $true; continue }
+        # SBOM files (remote-scan.sh --sbom): WINCOMPLIANCE-SBOM-GZIP-BEGIN:cdx.json ... WINCOMPLIANCE-SBOM-END
+        if ($l -match '^WINCOMPLIANCE-SBOM-(?<k>GZIP|JSON)-BEGIN:(?<e>[a-z.]+)$') { $section = 'sbom-' + $Matches.k.ToLowerInvariant(); $sbomExt = $Matches.e; $sbomText = [Text.StringBuilder]::new(); continue }
+        if ($l -eq 'WINCOMPLIANCE-SBOM-END' -and $sbomText) {
+            if ($section -eq 'sbom-gzip') { $sboms.Add([pscustomobject]@{ Extension = $sbomExt; Gzip = $sbomText.ToString() }) }
+            else { $sboms.Add([pscustomobject]@{ Extension = $sbomExt; Json = $sbomText.ToString() }) }
+            $section = $null; $sbomText = $null; continue
+        }
+        if ($section -eq 'sbom-gzip') { $null = $sbomText.Append($l.Trim()); continue }
+        if ($section -eq 'sbom-json') { $null = $sbomText.AppendLine($l); continue }
         if ($section -eq 'gzip') { $null = $gzip.Append($l.Trim()); continue }
         if ($section -eq 'json') { $null = $json.AppendLine($l); continue }
         if ($l.StartsWith($script:WCSshExitMarker)) { $scanExit = [int]($l.Substring($script:WCSshExitMarker.Length)) }
@@ -66,6 +78,7 @@ function ConvertFrom-WCSshOutput {
     if ($complete) {
         $r = [ordered]@{ Target = $Target; Status = 'Completed'; ExitCode = $scanExit; ComputerName = $computer; Message = ''; DurationSeconds = $DurationSeconds }
         if ($gzip.Length) { $r.JsonGzip = $gzip.ToString() } else { $r.Json = $json.ToString() }
+        $r.Sbom = $sboms.ToArray()
         return [pscustomobject]$r
     }
     $err = ($StdErr -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^(Warning: Permanently added|\*\*)' }) -join ' '

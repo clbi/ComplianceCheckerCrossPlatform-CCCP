@@ -8,7 +8,7 @@
     CompatiblePSEditions = @('Desktop', 'Core')
     FunctionsToExport    = @(
         'Invoke-WCScan', 'Get-WCCheck', 'Get-WCApp', 'Get-WCProfile', 'Get-WCControl',
-        'Export-WCReport', 'Write-WCConsoleReport', 'Invoke-WCRemediation', 'Get-WCExitCode',
+        'Export-WCReport', 'Write-WCConsoleReport', 'New-WCSbom', 'Export-WCSbom', 'Get-WCSoftwareInventory', 'Invoke-WCRemediation', 'Get-WCExitCode',
         'New-WCWindowsProvider', 'New-WCLocalProvider', 'New-WCMockProvider', 'New-WCTestResult', 'Invoke-WCTest',
         'Test-WCOperator', 'Get-WCParameter', 'Invoke-WCCheck',
         'Get-WCTargetList', 'New-WCToolPackage', 'Invoke-WCRemoteScan', 'Install-WCRemotePwsh',

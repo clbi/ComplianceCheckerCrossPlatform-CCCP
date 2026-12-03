@@ -12,6 +12,8 @@ nothing has to be installed on the computer:
   * to Azure Blob Storage        (-UploadUrl 'https://<account>.blob.core.windows.net/<container>?<SAS>')
   * back to the caller           (-PassThru, as gzip+base64 in JsonGzip; used by "wincompliance.ps1 remote")
 
+With -Format ...,cyclonedx,spdx an SBOM of the computer (installed software) is delivered as well.
+
 It is used in three ways:
   1. By "wincompliance.ps1 remote", which sends this script and the tool (as -PackageBase64) over WinRM.
   2. By a scheduled task created with Register-WCScheduledScan.ps1 (GPO, Intune, SCCM or by hand).
@@ -40,7 +42,8 @@ param(
     [string]$ResultPath,
     # Azure Blob container URL with a SAS token (needs create/write permission only).
     [string]$UploadUrl,
-    # Report formats to deliver (json is always included).
+    # Report formats to deliver (json is always included). Add cyclonedx and/or spdx to also deliver an SBOM
+    # of the computer (<NAME>.cdx.json / <NAME>.spdx.json), made by "wincompliance.ps1 sbom" after the scan.
     [string[]]$Format = @('json', 'html'),
     # Explicit path to the PowerShell to scan with (pwsh.exe or powershell.exe). Default: pwsh from PATH,
     # %ProgramFiles%\PowerShell\7 or %ProgramData%\WinCompliance\pwsh, otherwise Windows PowerShell 5.1.
@@ -76,6 +79,7 @@ $result = [ordered]@{
     PwshPath        = $null
     PwshVersion     = $null
     JsonGzip        = $null
+    Sbom            = @()
     Output          = $null
     DurationSeconds = $null
     Delivered       = @()
@@ -175,7 +179,9 @@ try {
         if (-not (Test-Path -LiteralPath $cli)) { throw "wincompliance.ps1 was not found in the tool package ($ToolPath)." }
 
         $out = Join-Path $work 'out'
-        $formats = @(@('json') + @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $_ -ne 'console' -and $_ -ne 'json' }))
+        $requested = @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() -replace '^cdx$', 'cyclonedx' } | Where-Object { $_ })
+        $sbomFormats = @($requested | Where-Object { $_ -in 'cyclonedx', 'spdx' } | Select-Object -Unique)
+        $formats = @(@('json') + @($requested | Where-Object { $_ -notin 'console', 'json', 'cyclonedx', 'spdx' }))
         if ($PassThru -and -not $ResultPath -and -not $UploadUrl) { $formats = @('json') }
         $argv = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $cli, 'scan') + @($ScanArguments) +
         @('--format', ($formats -join ','), '--output', $out, '--name', 'result', '--no-color', '--quiet')
@@ -221,8 +227,38 @@ try {
                     $gz.Write($bytes, 0, $bytes.Length); $gz.Close()
                     $result.JsonGzip = [Convert]::ToBase64String($ms.ToArray())
                 }
+                if ($sbomFormats.Count) {
+                    # The SBOM is a step of its own: a failure here does not change the scan result.
+                    $sbomArgv = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $cli, 'sbom', '--format', ($sbomFormats -join ','), '--output', $out, '--name', 'result')
+                    # An offline scan of a machine description (--data, for tests) gets the SBOM of the same description.
+                    $dataAt = [array]::IndexOf([string[]]$ScanArguments, '--data')
+                    if ($dataAt -ge 0 -and $dataAt + 1 -lt $ScanArguments.Count) { $sbomArgv += @('--data', $ScanArguments[$dataAt + 1]) }
+                    $psi.Arguments = (@($sbomArgv | ForEach-Object { ConvertTo-WCQuotedArgument $_ }) -join ' ')
+                    $sp = [System.Diagnostics.Process]::Start($psi)
+                    $sOut = $sp.StandardOutput.ReadToEndAsync(); $sErr = $sp.StandardError.ReadToEndAsync()
+                    if (-not $sp.WaitForExit(600000)) { try { $sp.Kill() } catch { Write-Verbose 'Could not stop the SBOM process' } }
+                    $null = $sOut.Wait(5000); $null = $sErr.Wait(5000)
+                    $sbomFiles = @(Get-ChildItem -LiteralPath $out -File -Filter 'result.*' | Where-Object { $_.Name -in 'result.cdx.json', 'result.spdx.json' })
+                    if (-not $sbomFiles.Count) {
+                        $sbomText = ''
+                        if ($sOut.IsCompleted) { $sbomText += $sOut.Result }
+                        if ($sErr.IsCompleted) { $sbomText += ' ' + $sErr.Result }
+                        $sbomText = $sbomText.Trim()
+                        $result.Message = ('No SBOM was written. ' + $sbomText).Trim()
+                    }
+                    if ($PassThru) {
+                        $result.Sbom = @(foreach ($sf in $sbomFiles) {
+                                $bytes = [IO.File]::ReadAllBytes($sf.FullName)
+                                $ms = New-Object System.IO.MemoryStream
+                                $gz = New-Object System.IO.Compression.GZipStream($ms, [System.IO.Compression.CompressionMode]::Compress)
+                                $gz.Write($bytes, 0, $bytes.Length); $gz.Close()
+                                [pscustomobject]@{ Extension = $sf.Name.Substring('result.'.Length); Gzip = [Convert]::ToBase64String($ms.ToArray()) }
+                            })
+                    }
+                }
                 foreach ($f in Get-ChildItem -LiteralPath $out -File) {
-                    if ($ResultPath -or $UploadUrl) { Save-WCDelivery -Source $f.FullName -FileName ($Name + $f.Extension) }
+                    # result.json -> <NAME>.json, result.cdx.json -> <NAME>.cdx.json
+                    if ($ResultPath -or $UploadUrl) { Save-WCDelivery -Source $f.FullName -FileName ($Name + $f.Name.Substring('result'.Length)) }
                 }
             }
             else {

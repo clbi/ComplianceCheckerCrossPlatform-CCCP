@@ -75,6 +75,16 @@ jobs:
           Write-Host "Exit code: $code (1 = findings, which is expected on a default runner image)"
           if ($code -notin 0, 1) { exit $code }
           exit 0
+      - name: SBOM of the runner (CycloneDX and SPDX)
+        shell: pwsh
+        run: |
+          ./wincompliance.ps1 sbom --format all --output reports --name runner
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bom = Get-Content -Raw reports/runner.cdx.json | ConvertFrom-Json
+          $spdx = Get-Content -Raw reports/runner.spdx.json | ConvertFrom-Json
+          Write-Host "$(@($bom.components).Count) CycloneDX components, $(@($spdx.packages).Count) SPDX packages"
+          if (@($bom.components).Count -lt 5) { throw 'Too few components in the SBOM' }
+          if ($bom.components[0].type -ne 'operating-system') { throw 'The operating system is missing' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -137,6 +147,18 @@ jobs:
           if ($auto.Count -lt 50) { throw "Only $($auto.Count) automated checks ran" }
           if (Select-String -Path reports/runner-ps51.json -Pattern '"value":\s*\[' -Quiet) { throw 'Arrays were serialised as {"value": [...]} objects' }
           exit 0
+      - name: SBOM of the runner with powershell.exe
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 sbom --format all --output reports --name runner-ps51
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $raw = [IO.File]::ReadAllBytes((Resolve-Path reports/runner-ps51.cdx.json))
+          if ($raw[0] -eq 0xEF) { throw 'The SBOM starts with a byte order mark' }
+          $bom = Get-Content -Raw -Encoding UTF8 reports/runner-ps51.cdx.json | ConvertFrom-Json
+          Write-Host "$(@($bom.components).Count) components"
+          if (@($bom.components).Count -lt 5) { throw 'Too few components in the SBOM' }
+          if (Select-String -Path reports/runner-ps51.cdx.json -Pattern '"value":\s*\[' -Quiet) { throw 'Arrays were serialised as {"value": [...]} objects' }
+          if (Select-String -Path reports/runner-ps51.cdx.json -Pattern '"properties":\s*\{' -Quiet) { throw 'properties was written as an object instead of an array' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -184,6 +206,15 @@ jobs:
             grep -o '"Id":"[^"]*","Title":[^}]*Check failed to run[^"]*' reports/runner.json | head -20
             exit 1
           fi
+      - name: SBOM of the runner
+        env:
+          WC_AWK: ${{ matrix.awk }}
+        run: |
+          sudo env WC_AWK="$WC_AWK" sh unix/wincompliance.sh sbom --format all --output reports --name runner
+          n=$(grep -c '"type":"application"' reports/runner.cdx.json)
+          echo "$n components"
+          [ "$n" -ge 5 ] || { echo "Too few components in the SBOM"; exit 1; }
+          if [ "$(uname -s)" = Linux ]; then grep -q '"purl":"pkg:deb/ubuntu/' reports/runner.cdx.json || { echo "No package URLs"; exit 1; }; fi
 
   unix-distributions:
     name: Linux distribution (${{ matrix.image }})
@@ -207,7 +238,10 @@ jobs:
             echo "scan exit code $code"
             [ "$code" -le 1 ] || [ -s /tmp/r/c.json ]
             awk -f unix/lib/json.awk -f unix/lib/core.awk -f tests/unix/results.awk /tmp/r/c.json | cut -f2 | sort | uniq -c
-            if grep -q "Check failed to run" /tmp/r/c.json; then echo "checks crashed"; exit 1; fi'
+            if grep -q "Check failed to run" /tmp/r/c.json; then echo "checks crashed"; exit 1; fi
+            sh unix/wincompliance.sh sbom --format all --output /tmp/r --name c
+            grep -o "purl...pkg:[a-z]*/[^/]*/" /tmp/r/c.cdx.json | sort | uniq -c
+            grep -q "purl...pkg:" /tmp/r/c.cdx.json || { echo "no package URLs in the SBOM"; exit 1; }'
 
   integration-unix:
     name: Integration (live scan on ${{ matrix.os }})
@@ -252,20 +286,23 @@ jobs:
           chmod 600 ~/.ssh/authorized_keys
           sudo systemctl start ssh || sudo service ssh start
           pwsh -NoProfile -File ./wincompliance.ps1 remote --transport ssh --computers "$USER@localhost" --ssh-key ~/.ssh/wc_test \
-            --ssh-option StrictHostKeyChecking=accept-new --sudo --profile baseline --output fleet --no-color
+            --ssh-option StrictHostKeyChecking=accept-new --sudo --profile baseline --output fleet --no-color --format json,html,cyclonedx,spdx
           code=$?
           echo "Exit code: $code"
           set -e
           pwsh -NoProfile -Command '$s = Get-Content -Raw (Get-ChildItem fleet -Recurse -Filter fleet-summary.json | Select-Object -First 1).FullName | ConvertFrom-Json; $h = @($s.Hosts)[0]; "Status: $($h.Status) $($h.Message)"; if ($h.Status -ne "Completed") { exit 3 }'
+          ls fleet/*/hosts
+          test -s fleet/*/hosts/localhost.cdx.json && test -s fleet/*/hosts/localhost.spdx.json
       - name: Scheduled self-scan from a .tar.gz package (register, run, unregister)
         run: |
           pwsh -NoProfile -File ./wincompliance.ps1 package --output "$RUNNER_TEMP/wincompliance-tool.tar.gz"
           mkdir -p "$RUNNER_TEMP/results"
           sudo sh deploy/register-wincompliance-scan.sh --tool "$RUNNER_TEMP/wincompliance-tool.tar.gz" --result-path "$RUNNER_TEMP/results" \
-            --scan-args "--profile baseline" --random-delay 0 --run-now
+            --scan-args "--profile baseline" --format json,html,cyclonedx --random-delay 0 --run-now
           ls -l "$RUNNER_TEMP/results"
           sudo sh -c "ls $RUNNER_TEMP/results/*.json"
           sudo grep -q '"Status": "Completed"' "$RUNNER_TEMP"/results/*.status.json
+          sudo sh -c "ls $RUNNER_TEMP/results/*.cdx.json"
           sudo sh deploy/register-wincompliance-scan.sh --unregister
       - uses: actions/upload-artifact@v4
         if: always()
@@ -274,3 +311,25 @@ jobs:
           path: |
             reports/
             fleet/
+
+  sbom-schema:
+    name: SBOM files match the CycloneDX 1.6 and SPDX 2.3 schemas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write SBOMs (live runner, machine descriptions, Windows and Unix engines)
+        run: |
+          mkdir -p sbom
+          sudo sh unix/wincompliance.sh sbom --format all --output sbom --name runner
+          for f in linux-weak linux-hardened macos-weak; do sh unix/wincompliance.sh sbom --data tests/fixtures/$f.json --format all --output sbom --name $f; done
+          sh unix/wincompliance.sh sbom --data tests/sbom/rocky.json --format all --output sbom --name rocky
+          pwsh -NoProfile -File ./wincompliance.ps1 sbom --data tests/fixtures/weak.json --format all --output sbom --name windows-weak
+          pwsh -NoProfile -File ./wincompliance.ps1 sbom --data tests/fixtures/hardened.json --format all --output sbom --name windows-hardened
+      - name: Validate against the official schemas
+        run: |
+          python3 -m pip install --quiet jsonschema referencing
+          mkdir -p schemas
+          base=https://raw.githubusercontent.com/CycloneDX/specification/1.6/schema
+          for f in bom-1.6.schema.json spdx.schema.json jsf-0.82.schema.json; do curl -fsSL -o "schemas/$f" "$base/$f"; done
+          curl -fsSL -o schemas/spdx-2.3.schema.json https://raw.githubusercontent.com/spdx/spdx-spec/v2.3/schemas/spdx-schema.json
+          python3 tests/sbom/validate.py schemas sbom/*.cdx.json sbom/*.spdx.json

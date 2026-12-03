@@ -43,6 +43,7 @@ Usage: register-wincompliance-scan.sh [options]
   --upload-url URL       Azure Blob container URL with a SAS token (create/write permission only).
   --scan-args "ARGS"     Scan options, e.g. "--profile baseline" (see: sh unix/wincompliance.sh help).
   --format LIST          Report formats, comma separated (default json,html; json is always included).
+                         Add cyclonedx and/or spdx to also deliver an SBOM of the computer.
   --schedule daily|weekly  (default weekly)
   --day N                Weekday for weekly scans, 1 = Monday ... 7 = Sunday (default 1).
   --at HH:MM             Start time (default 09:00).

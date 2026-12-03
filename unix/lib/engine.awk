@@ -3,7 +3,7 @@
 # which passes the content files in a manifest and the options as WC_* environment variables
 # (ENVIRON is used instead of -v because -v would interpret backslashes):
 #
-#   CMD        scan | list | apps | profiles
+#   CMD        scan | list | apps | profiles | sbom (sbom.awk)
 #   MANIFEST   tab-separated lines: kind, absolute path, relative path, extra (see wincompliance.sh)
 #   LIB TMP SH ROOT   library folder, private temporary folder, the shell, the tool folder
 #   DATA       machine description for an offline (mock) scan
@@ -36,6 +36,7 @@ BEGIN {
     }
     else PROVIDER_NAME = FAMILY
     if (FAMILY != "Linux" && FAMILY != "macOS") fatal("this engine scans macOS and Linux (the machine description says '" FAMILY "')")
+    if (CMD == "sbom") { sbom_run(); exit 0 }
     read_manifest()
     if (CMD == "profiles") { list_profiles(); exit 0 }
     load_apps()
