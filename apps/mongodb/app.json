@@ -1,0 +1,28 @@
+{
+  "name": "mongodb",
+  "displayName": "MongoDB",
+  "vendor": "MongoDB Inc.",
+  "os": [
+    "Linux"
+  ],
+  "description": "MongoDB hardening based on the CIS MongoDB Benchmark (/etc/mongod.conf): authorization, interfaces, TLS, JavaScript, logging and permissions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^mongodb-(org|org-server|server)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/mongod.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^mongodb-(org-server|org|server)$"
+  }
+}

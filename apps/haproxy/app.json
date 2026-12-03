@@ -1,0 +1,28 @@
+{
+  "name": "haproxy",
+  "displayName": "HAProxy",
+  "vendor": "HAProxy Technologies",
+  "os": [
+    "Linux"
+  ],
+  "description": "HAProxy load balancer hardening (haproxy.cfg): TLS, statistics page, chroot, privileges, logging and timeouts.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^haproxy$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^haproxy$"
+  }
+}

@@ -16,7 +16,27 @@
     "InstallationType": "Server"
   },
   "isElevated": true,
-  "fileContent": {},
+  "fileContent": {
+    "/etc/nginx/nginx.conf": "user www-data;\nworker_processes auto;\nhttp {\n    server_tokens off;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:!aNULL:!MD5;\n    access_log /var/log/nginx/access.log;\n    # autoindex on;\n    include /etc/nginx/conf.d/*.conf;\n    include /etc/nginx/sites-enabled/*;\n}",
+    "/etc/nginx/conf.d/security.conf": "add_header Strict-Transport-Security \"max-age=31536000\" always;\nadd_header X-Frame-Options \"SAMEORIGIN\" always;\nadd_header X-Content-Type-Options \"nosniff\" always;",
+    "/etc/nginx/sites-enabled/default": "server {\n    listen 443 ssl;\n    root /var/www/html;\n}",
+    "/etc/haproxy/haproxy.cfg": "global\n    log /dev/log local0\n    chroot /var/lib/haproxy\n    user haproxy\n    group haproxy\n    ssl-default-bind-ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256\n    ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets\ndefaults\n    timeout client 30s\n    timeout http-request 10s\nlisten stats\n    bind 127.0.0.1:8404\n    stats enable\n    stats uri /stats\n    stats auth admin:Xk29-long-secret",
+    "/etc/apache2/apache2.conf": "User ${APACHE_RUN_USER}\nTimeout 10\nKeepAliveTimeout 5\n<Directory /var/www/>\n    Options FollowSymLinks\n    AllowOverride None\n</Directory>\n<FilesMatch \"^\\.ht\">\n    Require all denied\n</FilesMatch>\nCustomLog ${APACHE_LOG_DIR}/access.log combined\nIncludeOptional conf-enabled/*.conf",
+    "/etc/apache2/conf-enabled/security.conf": "ServerTokens Prod\nServerSignature Off\nTraceEnable Off\nHeader always set X-Frame-Options \"SAMEORIGIN\"\nHeader always set X-Content-Type-Options \"nosniff\"",
+    "/etc/apache2/mods-enabled/ssl.conf": "SSLProtocol -all +TLSv1.2 +TLSv1.3\nSSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256",
+    "/etc/tomcat10/server.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Server port=\"-1\" shutdown=\"SHUTDOWN\">\n  <Service name=\"Catalina\">\n    <Connector port=\"8443\" protocol=\"HTTP/1.1\" SSLEnabled=\"true\" />\n    <Engine name=\"Catalina\" defaultHost=\"localhost\">\n      <Host name=\"localhost\" appBase=\"webapps\" unpackWARs=\"false\" autoDeploy=\"false\">\n        <Valve className=\"org.apache.catalina.valves.AccessLogValve\" directory=\"logs\" prefix=\"localhost_access_log\" />\n        <Valve className=\"org.apache.catalina.valves.ErrorReportValve\" showReport=\"false\" showServerInfo=\"false\" />\n      </Host>\n    </Engine>\n  </Service>\n</Server>",
+    "/etc/tomcat10/tomcat-users.xml": "<tomcat-users>\n</tomcat-users>",
+    "/opt/wildfly/standalone/configuration/standalone.xml": "<server xmlns=\"urn:jboss:domain:20.0\">\n  <management><audit-log><logger audit-log-handler=\"file\" enabled=\"true\"/></audit-log>\n    <management-interfaces><http-interface security-realm=\"ManagementRealm\"><socket-binding https=\"management-https\"/></http-interface></management-interfaces>\n    <http-interface secure-socket-binding=\"management-https\"/>\n  </management>\n  <interfaces><interface name=\"management\"><inet-address value=\"${jboss.bind.address.management:127.0.0.1}\"/></interface></interfaces>\n</server>",
+    "/etc/postgresql/16/main/pg_hba.conf": "# TYPE  DATABASE USER ADDRESS METHOD\nlocal   all      postgres        peer\nlocal   all      all             peer\nhostssl all      all      10.0.0.0/8  scram-sha-256",
+    "/etc/postgresql/16/main/postgresql.conf": "listen_addresses = 'localhost,10.0.0.5'\npassword_encryption = scram-sha-256\nssl = on\nssl_min_protocol_version = 'TLSv1.2'\nlog_connections = on\nlog_disconnections = on\nlog_statement = 'ddl'",
+    "/etc/mysql/my.cnf": "!includedir /etc/mysql/conf.d/\n!includedir /etc/mysql/mysql.conf.d/",
+    "/etc/mysql/mysql.conf.d/mysqld.cnf": "[mysqld]\nlocal_infile = 0\nrequire_secure_transport = ON\ntls_version = TLSv1.2,TLSv1.3\nsecure_file_priv = /var/lib/mysql-files\nlog_error = /var/log/mysql/error.log\nbind-address = 127.0.0.1",
+    "/etc/mysql/mariadb.conf.d/50-server.cnf": "[mysqld]\nlocal_infile = 0\nrequire_secure_transport = ON\ntls_version = TLSv1.2,TLSv1.3\nsecure_file_priv = /var/lib/mysql-files\nlog_error = /var/log/mysql/error.log\nbind-address = 127.0.0.1\nskip-symbolic-links",
+    "/etc/redis/redis.conf": "bind 127.0.0.1 -::1\nprotected-mode yes\nport 0\ntls-port 6379\naclfile /etc/redis/users.acl\nrename-command FLUSHALL \"\"\nrename-command CONFIG \"\"",
+    "/etc/mongod.conf": "storage:\n  dbPath: /var/lib/mongodb\nsystemLog:\n  destination: file\n  path: /var/log/mongodb/mongod.log\nnet:\n  port: 27017\n  bindIp: 127.0.0.1,10.0.0.5\n  tls:\n    mode: requireTLS\n    certificateKeyFile: /etc/ssl/mongodb.pem\nsecurity:\n  authorization: enabled\n  javascriptEnabled: false",
+    "/etc/elasticsearch/elasticsearch.yml": "cluster.name: logs\nnetwork.host: 10.0.0.5\nxpack.security.enabled: true\nxpack.security.http.ssl.enabled: true\nxpack.security.transport.ssl.enabled: true\nxpack.security.audit.enabled: true",
+    "/etc/opensearch/opensearch.yml": "network.host: 10.0.0.6\nplugins.security.ssl.http.enabled: true\nplugins.security.ssl.http.pemcert_filepath: certs/node1.pem\nplugins.security.audit.type: internal_opensearch"
+  },
   "files": {
     "/etc/rubrik": {
       "Mode": "0700",
@@ -28,6 +48,93 @@
       "Mode": "0600",
       "Owner": "root",
       "Group": "root"
+    },
+    "/etc/nginx/nginx.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/nginx/conf.d/security.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/haproxy/haproxy.cfg": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "haproxy"
+    },
+    "/etc/tomcat10/server.xml": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "tomcat"
+    },
+    "/etc/tomcat10/tomcat-users.xml": {
+      "Mode": "0640",
+      "Owner": "root",
+      "Group": "tomcat"
+    },
+    "/opt/wildfly/standalone/configuration/mgmt-users.properties": {
+      "Mode": "0600",
+      "Owner": "wildfly",
+      "Group": "wildfly"
+    },
+    "/etc/postgresql/16/main/pg_hba.conf": {
+      "Mode": "0640",
+      "Owner": "postgres",
+      "Group": "postgres"
+    },
+    "/etc/mysql/my.cnf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/mysql/mysql.conf.d/mysqld.cnf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/etc/mysql/mariadb.conf.d/50-server.cnf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/mysql": {
+      "Mode": "0750",
+      "Owner": "mysql",
+      "Group": "mysql",
+      "Type": "Directory"
+    },
+    "/etc/redis/redis.conf": {
+      "Mode": "0640",
+      "Owner": "redis",
+      "Group": "redis"
+    },
+    "/etc/mongod.conf": {
+      "Mode": "0644",
+      "Owner": "root",
+      "Group": "root"
+    },
+    "/var/lib/mongodb": {
+      "Mode": "0750",
+      "Owner": "mongodb",
+      "Group": "mongodb",
+      "Type": "Directory"
+    },
+    "/etc/elasticsearch/elasticsearch.yml": {
+      "Mode": "0660",
+      "Owner": "root",
+      "Group": "elasticsearch"
+    },
+    "/etc/elasticsearch/elasticsearch.keystore": {
+      "Mode": "0660",
+      "Owner": "root",
+      "Group": "elasticsearch"
+    },
+    "/etc/opensearch/opensearch.yml": {
+      "Mode": "0640",
+      "Owner": "opensearch",
+      "Group": "opensearch"
     }
   },
   "directories": {},
@@ -35,8 +142,108 @@
     "rubrikagents.service": {
       "Status": "Running",
       "StartType": "Enabled"
+    },
+    "nginx.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "haproxy.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "apache2.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "tomcat10.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "postgresql@16-main.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "mysql.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "mariadb.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "redis-server.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "mongod.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "elasticsearch.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    },
+    "opensearch.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
     }
   },
-  "software": [],
+  "software": [
+    {
+      "Name": "nginx",
+      "Version": "1.24.0-2ubuntu7",
+      "Publisher": ""
+    },
+    {
+      "Name": "haproxy",
+      "Version": "2.8.5-1ubuntu3",
+      "Publisher": ""
+    },
+    {
+      "Name": "apache2",
+      "Version": "2.4.58-1ubuntu8",
+      "Publisher": ""
+    },
+    {
+      "Name": "tomcat10",
+      "Version": "10.1.16-1",
+      "Publisher": ""
+    },
+    {
+      "Name": "postgresql-16",
+      "Version": "16.4-0ubuntu0.24.04.2",
+      "Publisher": ""
+    },
+    {
+      "Name": "mysql-server-8.0",
+      "Version": "8.0.40-0ubuntu0.24.04.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "mariadb-server",
+      "Version": "1:10.11.8-0ubuntu0.24.04.1",
+      "Publisher": ""
+    },
+    {
+      "Name": "redis-server",
+      "Version": "5:7.0.15-1build2",
+      "Publisher": ""
+    },
+    {
+      "Name": "mongodb-org-server",
+      "Version": "8.0.3",
+      "Publisher": ""
+    },
+    {
+      "Name": "elasticsearch",
+      "Version": "8.15.3",
+      "Publisher": ""
+    },
+    {
+      "Name": "opensearch",
+      "Version": "2.17.1",
+      "Publisher": ""
+    }
+  ],
   "commands": {}
 }

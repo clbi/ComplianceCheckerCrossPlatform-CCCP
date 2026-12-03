@@ -1,0 +1,409 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "PostgreSQL",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-PG-001",
+      "title": "PostgreSQL does not use trust authentication",
+      "severity": "Critical",
+      "description": "Checks pg_hba.conf for entries with the trust method.",
+      "rationale": "trust lets anyone who can connect log in as any database user, including the superuser, without a password.",
+      "remediation": {
+        "text": "Replace trust with scram-sha-256 (or peer for local administration) in pg_hba.conf and reload PostgreSQL.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.17"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2"
+        ],
+        "other": [
+          "CIS PostgreSQL Benchmark 4.x"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/postgresql/*/main/pg_hba.conf",
+          "/var/lib/pgsql/data/pg_hba.conf",
+          "/var/lib/pgsql/*/data/pg_hba.conf"
+        ],
+        "pattern": "^\\s*(local|host\\w*)\\s.*\\strust\\s*$",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-PG-002",
+      "title": "PostgreSQL does not accept password or md5 authentication",
+      "severity": "Medium",
+      "description": "Checks pg_hba.conf for the password and md5 methods.",
+      "rationale": "password sends the password in clear text; md5 hashes are weak and deprecated. scram-sha-256 resists replay and offline attacks.",
+      "remediation": {
+        "text": "Set password_encryption = scram-sha-256, have users reset their passwords, and change md5/password to scram-sha-256 in pg_hba.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/postgresql/*/main/pg_hba.conf",
+          "/var/lib/pgsql/data/pg_hba.conf",
+          "/var/lib/pgsql/*/data/pg_hba.conf"
+        ],
+        "pattern": "^\\s*(local|host\\w*)\\s.*\\s(password|md5)(\\s|$)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-PG-003",
+      "title": "PostgreSQL hashes new passwords with SCRAM-SHA-256",
+      "severity": "Medium",
+      "description": "Checks password_encryption is scram-sha-256 (the default since PostgreSQL 14).",
+      "rationale": "md5 password hashes can be replayed and cracked.",
+      "remediation": {
+        "text": "password_encryption = 'scram-sha-256' in postgresql.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": [
+          "IA-5(1)"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "key": "password_encryption",
+        "operator": "match",
+        "expected": "^'?scram-sha-256'?$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PG-004",
+      "title": "PostgreSQL accepts TLS connections",
+      "severity": "Medium",
+      "description": "Checks ssl = on in postgresql.conf.",
+      "rationale": "Without TLS queries, data and authentication exchanges cross the network in clear text.",
+      "remediation": {
+        "text": "ssl = on with ssl_cert_file/ssl_key_file, and use hostssl instead of host in pg_hba.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS PostgreSQL Benchmark 6.7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "key": "ssl",
+        "operator": "match",
+        "expected": "^'?(on|true|yes|1)'?$"
+      }
+    },
+    {
+      "id": "WC-PG-005",
+      "title": "PostgreSQL requires TLS 1.2 or later",
+      "severity": "Medium",
+      "description": "Checks ssl_min_protocol_version is TLSv1.2 or TLSv1.3 (default TLSv1.2).",
+      "rationale": "Old TLS versions have known weaknesses.",
+      "remediation": {
+        "text": "ssl_min_protocol_version = 'TLSv1.2'",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "key": "ssl_min_protocol_version",
+        "operator": "match",
+        "expected": "^'?TLSv1\\.[23]'?$",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PG-006",
+      "title": "PostgreSQL does not accept connections from any address",
+      "severity": "High",
+      "description": "Checks pg_hba.conf host entries for 0.0.0.0/0, ::/0 or \"all\" as the address.",
+      "rationale": "Allowing every address exposes the database to password guessing from anywhere the port is reachable.",
+      "remediation": {
+        "text": "Limit host/hostssl entries to the application servers' addresses or subnets.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "AC-3",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/postgresql/*/main/pg_hba.conf",
+          "/var/lib/pgsql/data/pg_hba.conf",
+          "/var/lib/pgsql/*/data/pg_hba.conf"
+        ],
+        "pattern": "^\\s*host\\w*\\s+\\S+\\s+\\S+\\s+(0\\.0\\.0\\.0/0|::/0|all)\\s",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-PG-007",
+      "title": "PostgreSQL only listens on the addresses it needs",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks listen_addresses is not '*' (default localhost).",
+      "rationale": "Listening on every interface exposes the database on networks that have no reason to reach it.",
+      "remediation": {
+        "text": "listen_addresses = 'localhost,10.0.0.5' (only the interfaces used by clients).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "key": "listen_addresses",
+        "operator": "notMatch",
+        "expected": "\\*",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-PG-008",
+      "title": "PostgreSQL logs connections and disconnections",
+      "severity": "Low",
+      "description": "Checks log_connections = on and log_disconnections = on.",
+      "rationale": "Connection logs show who logged in from where and are needed to investigate misuse.",
+      "remediation": {
+        "text": "log_connections = on and log_disconnections = on in postgresql.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ],
+        "other": [
+          "CIS PostgreSQL Benchmark 3.1.20-3.1.21"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/postgresql/*/main/postgresql.conf",
+              "/etc/postgresql/*/main/conf.d/*.conf",
+              "/var/lib/pgsql/data/postgresql.conf",
+              "/var/lib/pgsql/*/data/postgresql.conf",
+              "/var/lib/pgsql/data/postgresql.auto.conf",
+              "/var/lib/pgsql/*/data/postgresql.auto.conf",
+              "/var/lib/postgresql/*/main/postgresql.auto.conf"
+            ],
+            "key": "log_connections",
+            "operator": "match",
+            "expected": "^'?(on|true|yes|1)'?$"
+          },
+          {
+            "type": "configValue",
+            "paths": [
+              "/etc/postgresql/*/main/postgresql.conf",
+              "/etc/postgresql/*/main/conf.d/*.conf",
+              "/var/lib/pgsql/data/postgresql.conf",
+              "/var/lib/pgsql/*/data/postgresql.conf",
+              "/var/lib/pgsql/data/postgresql.auto.conf",
+              "/var/lib/pgsql/*/data/postgresql.auto.conf",
+              "/var/lib/postgresql/*/main/postgresql.auto.conf"
+            ],
+            "key": "log_disconnections",
+            "operator": "match",
+            "expected": "^'?(on|true|yes|1)'?$"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-PG-009",
+      "title": "PostgreSQL logs schema changes",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks log_statement is ddl, mod or all.",
+      "rationale": "DDL logging records who created, altered or dropped objects.",
+      "remediation": {
+        "text": "log_statement = 'ddl'",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ],
+        "other": [
+          "CIS PostgreSQL Benchmark 3.1.27"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "key": "log_statement",
+        "operator": "match",
+        "expected": "^'?(ddl|mod|all)'?$"
+      }
+    },
+    {
+      "id": "WC-PG-010",
+      "title": "pg_hba.conf is only accessible by its owner and group",
+      "severity": "Medium",
+      "description": "Checks pg_hba.conf: mode 0640 or stricter, owned by postgres or root.",
+      "rationale": "Whoever can change pg_hba.conf decides who may log in without a password.",
+      "remediation": {
+        "text": "chown postgres:postgres pg_hba.conf; chmod 640 pg_hba.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/postgresql/*/main/pg_hba.conf",
+          "/var/lib/pgsql/data/pg_hba.conf",
+          "/var/lib/pgsql/*/data/pg_hba.conf"
+        ],
+        "maxMode": "0640",
+        "owner": [
+          "postgres",
+          "root"
+        ]
+      }
+    }
+  ]
+}

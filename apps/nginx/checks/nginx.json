@@ -1,0 +1,350 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "nginx",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-NGX-001",
+      "title": "nginx does not disclose its version",
+      "severity": "Low",
+      "description": "Checks that server_tokens off is set (nginx.conf, conf.d, sites-enabled).",
+      "rationale": "The version in the Server header and error pages tells attackers which vulnerabilities to try.",
+      "remediation": {
+        "text": "Add \"server_tokens off;\" to the http block in /etc/nginx/nginx.conf and reload nginx.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 2.5.4"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*server_tokens\\s+off\\s*;",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NGX-002",
+      "title": "nginx does not enable SSLv3, TLS 1.0 or TLS 1.1",
+      "severity": "High",
+      "description": "Checks ssl_protocols lines for SSLv2, SSLv3, TLSv1 and TLSv1.1.",
+      "rationale": "Old protocol versions have known weaknesses (POODLE, BEAST) and are not allowed by current guidance.",
+      "remediation": {
+        "text": "ssl_protocols TLSv1.2 TLSv1.3; in the http block (and every server block that sets ssl_protocols).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-13"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 4.1.4"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*ssl_protocols\\s+([^;#]*\\s)?(SSLv2|SSLv3|TLSv1|TLSv1\\.1)(\\s|;)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NGX-003",
+      "title": "nginx does not offer weak TLS ciphers",
+      "severity": "Medium",
+      "description": "Checks ssl_ciphers lines for RC4, DES/3DES, EXPORT, NULL and MD5 cipher suites that are not excluded with \"!\".",
+      "rationale": "Weak ciphers allow decryption of captured traffic.",
+      "remediation": {
+        "text": "Use a current cipher list, e.g. the Mozilla \"intermediate\" configuration: ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:...;",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 4.1.5"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*ssl_ciphers\\s+[\"']?([^;]*:)?(RC4|3DES|DES-CBC3|DES-CBC|EXP-|EXPORT|NULL-|MD5|aNULL|eNULL)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NGX-004",
+      "title": "nginx directory listing is disabled",
+      "severity": "Medium",
+      "description": "Checks that no configuration enables autoindex.",
+      "rationale": "Directory listings reveal files that were never meant to be published.",
+      "remediation": {
+        "text": "Remove \"autoindex on;\" (or set autoindex off;) everywhere.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.26",
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 2.4.3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*autoindex\\s+on",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NGX-005",
+      "title": "nginx access logging is not turned off",
+      "severity": "Medium",
+      "description": "Checks that no configuration contains \"access_log off\".",
+      "rationale": "Access logs are the primary evidence when a site is attacked.",
+      "remediation": {
+        "text": "Remove \"access_log off;\" and log to a file or syslog that is collected centrally.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 3.2"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*access_log\\s+off",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NGX-006",
+      "title": "nginx worker processes do not run as root",
+      "severity": "Medium",
+      "description": "Checks that the user directive is not root.",
+      "rationale": "A compromised worker running as root controls the whole server.",
+      "remediation": {
+        "text": "user www-data; (Debian/Ubuntu) or user nginx; (RHEL) in nginx.conf.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 2.2.1"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*user\\s+root\\b",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-NGX-007",
+      "title": "nginx configuration files are owned by root and not writable by others",
+      "severity": "Medium",
+      "description": "Checks /etc/nginx/nginx.conf: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change the configuration can redirect traffic or read TLS keys.",
+      "remediation": {
+        "text": "chown root:root /etc/nginx/nginx.conf; chmod 644 /etc/nginx/nginx.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3",
+          "CM-5"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 2.3.1"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf"
+        ],
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-NGX-008",
+      "title": "nginx sends HTTP Strict Transport Security",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for an add_header Strict-Transport-Security directive.",
+      "rationale": "HSTS stops browsers from being downgraded to plain HTTP.",
+      "remediation": {
+        "text": "add_header Strict-Transport-Security \"max-age=31536000\" always; in HTTPS server blocks.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.26"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 4.1.8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/nginx/nginx.conf",
+          "/etc/nginx/conf.d/*.conf",
+          "/etc/nginx/sites-enabled/*"
+        ],
+        "pattern": "^\\s*add_header\\s+Strict-Transport-Security",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-NGX-009",
+      "title": "nginx sends basic security headers",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for add_header X-Frame-Options (or a Content-Security-Policy) and X-Content-Type-Options.",
+      "rationale": "These headers block clickjacking and MIME sniffing in browsers.",
+      "remediation": {
+        "text": "add_header X-Frame-Options \"SAMEORIGIN\" always; add_header X-Content-Type-Options \"nosniff\" always;",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SC-18"
+        ],
+        "other": [
+          "CIS NGINX Benchmark 5.3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/nginx/nginx.conf",
+              "/etc/nginx/conf.d/*.conf",
+              "/etc/nginx/sites-enabled/*"
+            ],
+            "pattern": "^\\s*add_header\\s+(X-Frame-Options|Content-Security-Policy)",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/nginx/nginx.conf",
+              "/etc/nginx/conf.d/*.conf",
+              "/etc/nginx/sites-enabled/*"
+            ],
+            "pattern": "^\\s*add_header\\s+X-Content-Type-Options",
+            "expected": true
+          }
+        ]
+      }
+    }
+  ]
+}

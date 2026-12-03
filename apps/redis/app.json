@@ -1,0 +1,38 @@
+{
+  "name": "redis",
+  "displayName": "Redis / Valkey",
+  "vendor": "Redis Ltd. / Linux Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "Redis and Valkey hardening (redis.conf / valkey.conf): authentication, protected mode, interfaces, dangerous commands, TLS and file permissions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^(redis|redis-server|valkey|valkey-server)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/redis/redis.conf",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/redis.conf",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/valkey/valkey.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(redis|redis-server|valkey|valkey-server)$"
+  }
+}

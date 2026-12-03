@@ -173,7 +173,8 @@ apps/notepadpp/
 **Server software** is added the same way as any other application: one module per product with a detection test
 that only passes when the software is installed (a service, a package, a registry key or a configuration file), so
 nothing is reported on computers without it. Examples: `apps/iis` (XML configuration), `apps/sql-server` (registry,
-CIM and T-SQL script checks), `apps/ad-ds` (LDAP queries), `apps/rubrik` (Windows and Linux checks in one module).
+CIM and T-SQL script checks), `apps/ad-ds` (LDAP queries), `apps/nginx` and `apps/postgresql` (Linux configuration files with
+wildcard paths), `apps/rubrik` (Windows and Linux checks in one module).
 Machine descriptions for them live in `tests/fixtures/server-*.json`, `dc-hardened.json` and
 `linux-server-*.json`: the hardened ones must pass every check and the weak ones must fail every check
 (`tests/ServerApps.Tests.ps1`, `tests/unix/run-tests.sh`).

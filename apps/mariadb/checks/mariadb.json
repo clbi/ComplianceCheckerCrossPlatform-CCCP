@@ -1,0 +1,361 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "MariaDB",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-MARIA-001",
+      "title": "MariaDB does not allow LOAD DATA LOCAL",
+      "severity": "Medium",
+      "description": "Checks local_infile in the configuration: it must not be enabled (MariaDB enables it by default, so it must be set to 0).",
+      "rationale": "LOAD DATA LOCAL lets a malicious server or a SQL injection read files from clients and the server.",
+      "remediation": {
+        "text": "local_infile = 0 in the [mysqld] section.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS MariaDB Benchmark 4.x local_infile"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*local[-_]infile\\s*=\\s*(0|OFF)\\s*$",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MARIA-002",
+      "title": "MariaDB never starts without privilege checks",
+      "severity": "Critical",
+      "description": "Checks that skip-grant-tables is not set.",
+      "rationale": "skip-grant-tables lets anyone log in as any user without a password.",
+      "remediation": {
+        "text": "Remove skip-grant-tables from the configuration and restart the server.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.2"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "AC-3",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*skip[-_]grant[-_]tables",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MARIA-003",
+      "title": "MariaDB requires encrypted connections",
+      "severity": "Medium",
+      "description": "Checks require_secure_transport = ON.",
+      "rationale": "Without it clients may send passwords and data in clear text.",
+      "remediation": {
+        "text": "require_secure_transport = ON in the [mysqld] section (with TLS certificates configured).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*require[-_]secure[-_]transport\\s*=\\s*(ON|1|TRUE)\\s*$",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MARIA-004",
+      "title": "MariaDB does not enable TLS 1.0 or 1.1",
+      "severity": "Medium",
+      "description": "Checks tls_version does not list TLSv1 or TLSv1.1.",
+      "rationale": "Old TLS versions have known weaknesses.",
+      "remediation": {
+        "text": "tls_version = TLSv1.2,TLSv1.3",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*tls[-_]version\\s*=.*TLSv1(\\.1)?\\s*(,|$)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MARIA-005",
+      "title": "MariaDB restricts file import and export (secure_file_priv)",
+      "severity": "Medium",
+      "description": "Checks that secure_file_priv is not set to an empty value.",
+      "rationale": "An empty secure_file_priv lets users with FILE privilege read and write any file the server can access.",
+      "remediation": {
+        "text": "secure_file_priv = /var/lib/mysql-files (or NULL to disable file operations).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.26"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*secure[-_]file[-_]priv\\s*=\\s*(\"\")?\\s*$",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MARIA-006",
+      "title": "MariaDB writes an error log",
+      "severity": "Low",
+      "description": "Checks that log_error is configured.",
+      "rationale": "The error log records failed connections, crashes and start-up problems.",
+      "remediation": {
+        "text": "log_error = /var/log/mysql/error.log",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*log[-_]error\\s*=\\s*\\S",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MARIA-007",
+      "title": "MariaDB only listens on the addresses it needs",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks bind-address is not 0.0.0.0, * or ::.",
+      "rationale": "Listening on every interface exposes the database on networks that have no reason to reach it.",
+      "remediation": {
+        "text": "bind-address = 127.0.0.1 (or the application network address).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*bind[-_]address\\s*=\\s*(0\\.0\\.0\\.0|\\*|::)\\s*$",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MARIA-008",
+      "title": "MariaDB configuration files are not writable by others",
+      "severity": "Medium",
+      "description": "Checks the configuration files: owner root, mode 0644 or stricter.",
+      "rationale": "Whoever can change the configuration can disable authentication (skip-grant-tables).",
+      "remediation": {
+        "text": "chown root:root the files under /etc/mysql; chmod 644 them.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "maxMode": "0644",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-MARIA-009",
+      "title": "The MariaDB data directory is only accessible by the service account",
+      "severity": "Medium",
+      "description": "Checks the data directory: mode 0750 or stricter, owned by mysql.",
+      "rationale": "Database files readable by other users expose all data and password hashes.",
+      "remediation": {
+        "text": "chown mysql:mysql /var/lib/mysql; chmod 750 /var/lib/mysql",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ],
+        "other": [
+          "CIS MariaDB Benchmark 3.1"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/var/lib/mysql"
+        ],
+        "maxMode": "0750",
+        "owner": "mysql"
+      }
+    },
+    {
+      "id": "WC-MARIA-010",
+      "title": "MariaDB does not follow symbolic links for tables",
+      "severity": "Low",
+      "description": "Checks that symbolic-links is disabled (skip-symbolic-links or symbolic-links = 0).",
+      "rationale": "Symbolic links let users with table privileges reach files outside the data directory.",
+      "remediation": {
+        "text": "skip-symbolic-links in the [mysqld] section.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/mysql/my.cnf",
+          "/etc/mysql/mariadb.conf.d/*.cnf",
+          "/etc/mysql/conf.d/*.cnf",
+          "/etc/my.cnf",
+          "/etc/my.cnf.d/*.cnf"
+        ],
+        "pattern": "^\\s*(skip[-_]symbolic[-_]links|symbolic[-_]links\\s*=\\s*0)\\s*$",
+        "expected": true
+      }
+    }
+  ]
+}

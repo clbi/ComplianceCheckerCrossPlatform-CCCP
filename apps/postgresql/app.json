@@ -1,0 +1,42 @@
+{
+  "name": "postgresql",
+  "displayName": "PostgreSQL",
+  "vendor": "PostgreSQL Global Development Group",
+  "os": [
+    "Linux"
+  ],
+  "description": "PostgreSQL hardening based on the CIS PostgreSQL Benchmark: pg_hba.conf authentication, TLS, listening addresses and logging (Debian/Ubuntu and RHEL layouts).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^postgresql(-[0-9]+)?$",
+        "installed": true
+      },
+      {
+        "type": "package",
+        "name": "^postgresql[0-9]*-server$",
+        "installed": true
+      },
+      {
+        "type": "fileLine",
+        "paths": [
+          "/etc/postgresql/*/main/postgresql.conf",
+          "/etc/postgresql/*/main/conf.d/*.conf",
+          "/var/lib/pgsql/data/postgresql.conf",
+          "/var/lib/pgsql/*/data/postgresql.conf",
+          "/var/lib/pgsql/data/postgresql.auto.conf",
+          "/var/lib/pgsql/*/data/postgresql.auto.conf",
+          "/var/lib/postgresql/*/main/postgresql.auto.conf"
+        ],
+        "pattern": "\\S",
+        "expected": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^postgresql(-[0-9]+|[0-9]*-server)$"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "apache",
+  "displayName": "Apache HTTP Server",
+  "vendor": "Apache Software Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "Apache httpd hardening based on the CIS Apache HTTP Server Benchmark (Debian /etc/apache2 and RHEL /etc/httpd layouts).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^(apache2|httpd)$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/apache2/apache2.conf",
+        "exists": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/httpd/conf/httpd.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(apache2|httpd)$"
+  }
+}

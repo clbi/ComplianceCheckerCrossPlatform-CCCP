@@ -1,0 +1,33 @@
+{
+  "name": "tomcat",
+  "displayName": "Apache Tomcat",
+  "vendor": "Apache Software Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "Apache Tomcat hardening (server.xml, tomcat-users.xml, installed web applications) based on the CIS Apache Tomcat Benchmark and Tomcat security guide.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^tomcat[0-9]*$",
+        "installed": true
+      },
+      {
+        "type": "fileLine",
+        "paths": [
+          "/etc/tomcat*/server.xml",
+          "/opt/tomcat*/conf/server.xml",
+          "/usr/share/tomcat*/conf/server.xml"
+        ],
+        "pattern": "<Server\\b",
+        "expected": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^tomcat[0-9]*$"
+  }
+}

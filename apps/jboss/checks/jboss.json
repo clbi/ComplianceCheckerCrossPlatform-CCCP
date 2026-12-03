@@ -1,0 +1,148 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "JBoss EAP / WildFly",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-JBS-001",
+      "title": "The JBoss/WildFly management interface listens on localhost only",
+      "severity": "High",
+      "description": "Checks that the management interface binds to 127.0.0.1 (inet-address ${jboss.bind.address.management:127.0.0.1}).",
+      "rationale": "The management console and API control deployments; exposed to the network they are a direct path to code execution.",
+      "remediation": {
+        "text": "Keep <interface name=\"management\"><inet-address value=\"${jboss.bind.address.management:127.0.0.1}\"/> and do not start with -bmanagement 0.0.0.0; use SSH tunnels or a management network.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "AC-17",
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/opt/wildfly*/standalone/configuration/standalone*.xml",
+          "/opt/jboss*/standalone/configuration/standalone*.xml",
+          "/usr/share/wildfly/standalone/configuration/standalone*.xml",
+          "/opt/rh/eap*/root/usr/share/wildfly/standalone/configuration/standalone*.xml"
+        ],
+        "pattern": "<inet-address\\s+value=\"\\$\\{jboss\\.bind\\.address\\.management:(127\\.0\\.0\\.1|localhost)\\}\"",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-JBS-002",
+      "title": "The JBoss/WildFly management interface uses HTTPS",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that the HTTP management interface has secure-socket-binding=\"management-https\".",
+      "rationale": "Management credentials and commands are otherwise sent in clear text.",
+      "remediation": {
+        "text": "Configure an SSL context and set secure-socket-binding=\"management-https\" on the http-interface (jboss-cli: /core-service=management/management-interface=http-interface:write-attribute(name=secure-socket-binding,value=management-https)).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/opt/wildfly*/standalone/configuration/standalone*.xml",
+          "/opt/jboss*/standalone/configuration/standalone*.xml",
+          "/usr/share/wildfly/standalone/configuration/standalone*.xml",
+          "/opt/rh/eap*/root/usr/share/wildfly/standalone/configuration/standalone*.xml"
+        ],
+        "pattern": "secure-socket-binding=\"management-https\"",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-JBS-003",
+      "title": "JBoss/WildFly management users are protected",
+      "severity": "Medium",
+      "description": "Checks mgmt-users.properties: mode 0600 or stricter.",
+      "rationale": "The file holds the password hashes of the management users.",
+      "remediation": {
+        "text": "chmod 600 standalone/configuration/mgmt-users.properties (owned by the service account).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/opt/wildfly*/standalone/configuration/mgmt-users.properties",
+          "/opt/jboss*/standalone/configuration/mgmt-users.properties",
+          "/usr/share/wildfly/standalone/configuration/mgmt-users.properties",
+          "/opt/rh/eap*/root/usr/share/wildfly/standalone/configuration/mgmt-users.properties"
+        ],
+        "maxMode": "0600"
+      }
+    },
+    {
+      "id": "WC-JBS-004",
+      "title": "JBoss/WildFly audits management operations",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the management audit logger is enabled (<logger ... enabled=\"true\"> under <audit-log>).",
+      "rationale": "Management changes (deployments, configuration) should leave an audit trail.",
+      "remediation": {
+        "text": "jboss-cli: /core-service=management/access=audit/logger=audit-log:write-attribute(name=enabled,value=true)",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/opt/wildfly*/standalone/configuration/standalone*.xml",
+          "/opt/jboss*/standalone/configuration/standalone*.xml",
+          "/usr/share/wildfly/standalone/configuration/standalone*.xml",
+          "/opt/rh/eap*/root/usr/share/wildfly/standalone/configuration/standalone*.xml"
+        ],
+        "pattern": "<logger\\s[^>]*audit-log[^>]*enabled=\"true\"|<logger\\s[^>]*enabled=\"true\"[^>]*audit",
+        "expected": true
+      }
+    }
+  ]
+}

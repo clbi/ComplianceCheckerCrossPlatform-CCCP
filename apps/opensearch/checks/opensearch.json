@@ -1,0 +1,209 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "OpenSearch",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-OSRCH-001",
+      "title": "The OpenSearch security plugin is enabled",
+      "severity": "Critical",
+      "description": "Checks that plugins.security.disabled is not true in opensearch.yml.",
+      "rationale": "Without the security plugin anyone who reaches the cluster can read, change and delete all indices.",
+      "remediation": {
+        "text": "Remove plugins.security.disabled: true and configure the security plugin (securityadmin.sh).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/opensearch/opensearch.yml",
+        "key": "plugins.security.disabled",
+        "separator": ":",
+        "operator": "ne",
+        "expected": true,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OSRCH-002",
+      "title": "OpenSearch HTTP uses TLS",
+      "severity": "High",
+      "description": "Checks plugins.security.ssl.http.enabled: true.",
+      "rationale": "Without TLS credentials and data cross the network in clear text.",
+      "remediation": {
+        "text": "plugins.security.ssl.http.enabled: true with your own certificates.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/opensearch/opensearch.yml",
+        "key": "plugins.security.ssl.http.enabled",
+        "separator": ":",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-OSRCH-003",
+      "title": "OpenSearch does not use the demo certificates",
+      "severity": "High",
+      "description": "Checks opensearch.yml for the demo certificates (esnode.pem, kirk.pem) and allow_unsafe_democertificates: true.",
+      "rationale": "The demo certificates and their private keys are public; anyone can impersonate nodes or the admin.",
+      "remediation": {
+        "text": "Generate your own CA, node and admin certificates, update opensearch.yml and remove the demo files.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-17"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/opensearch/opensearch.yml",
+            "pattern": "(esnode|kirk)(-key)?\\.pem",
+            "expected": false
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/opensearch/opensearch.yml",
+            "pattern": "allow_unsafe_democertificates:\\s*true",
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-OSRCH-004",
+      "title": "OpenSearch audit logging is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that plugins.security.audit.type is set.",
+      "rationale": "Audit logs record authentication failures and access to indices.",
+      "remediation": {
+        "text": "plugins.security.audit.type: internal_opensearch (or log4j / webhook).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/opensearch/opensearch.yml",
+        "key": "plugins.security.audit.type",
+        "separator": ":",
+        "operator": "notEmpty"
+      }
+    },
+    {
+      "id": "WC-OSRCH-005",
+      "title": "OpenSearch does not bind to all interfaces",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks network.host is not 0.0.0.0 or _global_.",
+      "rationale": "Binding to every interface exposes the cluster on networks that have no reason to reach it.",
+      "remediation": {
+        "text": "network.host: <the cluster network address>",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/opensearch/opensearch.yml",
+        "key": "network.host",
+        "separator": ":",
+        "operator": "notMatch",
+        "expected": "0\\.0\\.0\\.0|_global_",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-OSRCH-006",
+      "title": "The OpenSearch configuration is protected",
+      "severity": "Medium",
+      "description": "Checks opensearch.yml: mode 0640 or stricter, owner root or opensearch.",
+      "rationale": "A writable configuration can disable the security plugin.",
+      "remediation": {
+        "text": "chown root:opensearch /etc/opensearch/opensearch.yml; chmod 640 /etc/opensearch/opensearch.yml",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/opensearch/opensearch.yml",
+        "maxMode": "0640",
+        "owner": [
+          "root",
+          "opensearch"
+        ]
+      }
+    }
+  ]
+}
