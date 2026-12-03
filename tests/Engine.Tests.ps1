@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:fixtures = Join-Path $PSScriptRoot 'fixtures'
     $script:now = [datetime]'2026-12-01T12:00:00'
     $script:hardened = Invoke-WCScan -ProfileName iso27002 -Provider (New-WCMockProvider -Path "$fixtures/hardened.json") -Now $now
@@ -100,7 +100,7 @@ Describe 'Filters and profiles' {
     It 'applies profile parameters' {
         $prof = Join-Path $TestDrive 'strict.json'
         @{ name = 'strict'; levels = @('baseline', 'high'); parameters = (Get-WCProfile iso27002).parameters } | ConvertTo-Json -Depth 4 | Set-Content $prof
-        $j = Get-Content $prof -Raw | ConvertFrom-Json -AsHashtable; $j.parameters.MinPasswordLength = 20; $j | ConvertTo-Json -Depth 4 | Set-Content $prof
+        $j = Get-Content $prof -Raw | ConvertFrom-Json; $j.parameters.MinPasswordLength = 20; $j | ConvertTo-Json -Depth 4 | Set-Content $prof
         $r = Invoke-WCScan -ProfileName $prof -CheckId 'WC-ACC-001' -Provider $p -Now $now
         $r.Results[0].Status | Should -Be 'Fail'
     }

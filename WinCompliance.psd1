@@ -4,8 +4,8 @@
     GUID                 = '6f0c7a3e-4b8e-4d6a-9a43-2f1d5b7c9e10'
     Author               = 'WinCompliance contributors'
     Description          = 'Modular, read-only security compliance auditing of Windows 10/11, Windows Server 2019+, macOS, Linux and common applications, mapped to ISO/IEC 27002:2022.'
-    PowerShellVersion    = '7.2'
-    CompatiblePSEditions = @('Core')
+    PowerShellVersion    = '5.1'
+    CompatiblePSEditions = @('Desktop', 'Core')
     FunctionsToExport    = @(
         'Invoke-WCScan', 'Get-WCCheck', 'Get-WCApp', 'Get-WCProfile', 'Get-WCControl',
         'Export-WCReport', 'Write-WCConsoleReport', 'Invoke-WCRemediation', 'Get-WCExitCode',

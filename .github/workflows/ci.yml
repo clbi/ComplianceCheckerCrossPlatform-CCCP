@@ -81,6 +81,70 @@ jobs:
           name: runner-compliance-report
           path: reports/
 
+  windows-powershell:
+    name: Windows PowerShell 5.1 (unit, integration and live scan, no PowerShell 7)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester for Windows PowerShell
+        shell: powershell
+        run: |
+          $PSVersionTable | Format-Table -AutoSize | Out-String -Width 250 | Write-Host
+          [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+          if (-not (Get-PackageProvider -ListAvailable -Name NuGet -ErrorAction SilentlyContinue | Where-Object Version -GE '2.8.5.201')) {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+          }
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser -AllowClobber
+      - name: Pester unit tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSEdition -ne 'Desktop') { throw "Expected Windows PowerShell, got $($PSVersionTable.PSEdition)" }
+          Import-Module Pester -MinimumVersion 5.5.0
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = './tests'
+          $cfg.Run.Exit = $true
+          $cfg.Filter.ExcludeTag = 'Integration'
+          $cfg.Output.Verbosity = 'Detailed'
+          $cfg.TestResult.Enabled = $true
+          $cfg.TestResult.OutputPath = 'test-results-windows-powershell.xml'
+          Invoke-Pester -Configuration $cfg
+      - name: Pester integration tests (Windows PowerShell 5.1 controller and targets)
+        shell: powershell
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = './tests'
+          $cfg.Run.Exit = $true
+          $cfg.Filter.Tag = 'Integration'
+          $cfg.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $cfg
+      - name: Full scan of the runner with powershell.exe (all report formats)
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 scan --profile iso27002 --format all --output reports --name runner-ps51 --no-color
+          $code = $LASTEXITCODE
+          Write-Host "Exit code: $code (1 = findings, which is expected on a default runner image)"
+          if ($code -notin 0, 1) { exit $code }
+          $raw = [IO.File]::ReadAllBytes((Resolve-Path reports/runner-ps51.json))
+          if ($raw[0] -eq 0xEF) { throw 'The JSON report starts with a byte order mark' }
+          $r = Get-Content -Raw -Encoding UTF8 reports/runner-ps51.json | ConvertFrom-Json
+          $auto = @($r.Results | Where-Object Kind -EQ 'Automated')
+          Write-Host "$($auto.Count) automated checks: $(($auto | Group-Object Status | ForEach-Object { "$($_.Name) $($_.Count)" }) -join ', ')"
+          $auto | Where-Object Status -EQ 'Error' | ForEach-Object { Write-Host "::warning::$($_.Id): $($_.Message)" }
+          $crashed = @($auto | Where-Object { $_.Status -eq 'Error' -and $_.Message -like 'Check failed to run*' })
+          if ($crashed.Count) { throw "$($crashed.Count) check(s) crashed: $(($crashed | ForEach-Object Id) -join ', ')" }
+          if ($auto.Count -lt 50) { throw "Only $($auto.Count) automated checks ran" }
+          if (Select-String -Path reports/runner-ps51.json -Pattern '"value":\s*\[' -Quiet) { throw 'Arrays were serialised as {"value": [...]} objects' }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-powershell-results
+          path: |
+            test-results-*.xml
+            reports/
+
   unix-engine:
     name: macOS/Linux engine (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}

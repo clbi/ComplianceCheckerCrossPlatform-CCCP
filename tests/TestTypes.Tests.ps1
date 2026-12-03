@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     function Invoke-T([hashtable]$Test, [hashtable]$Data, $Context) {
         $p = New-WCMockProvider -Data $Data
         if (-not $Context) { $Context = [pscustomobject]@{ OS = $p.GetOSInfo(); Parameters = [ordered]@{}; Now = [datetime]'2026-12-01' } }

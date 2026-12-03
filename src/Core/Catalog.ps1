@@ -71,7 +71,7 @@ function Expand-WCMatrix {
             }
             else { $j = $j.Replace("{{$k}}", ([string]$v | ConvertTo-Json).Trim('"')) }
         }
-        ConvertTo-WCCaseInsensitive ($j | ConvertFrom-Json -AsHashtable -Depth 50)
+        ConvertFrom-WCJson $j
     }
     return , @($out)
 }
@@ -107,7 +107,7 @@ function ConvertTo-WCCheck {
 
 function Import-WCCheckFile {
     param([Parameter(Mandatory)][string]$Path, [string]$App, [string]$Root, [string[]]$DefaultOS = @('Windows'))
-    $rel = if ($Root) { [IO.Path]::GetRelativePath($Root, $Path) -replace '\\', '/' } else { $Path }
+    $rel = if ($Root) { (Get-WCRelativePath -Base $Root -Path $Path) -replace '\\', '/' } else { $Path }
     if ($rel -match '(^|/)checks/macos/') { $DefaultOS = @('macOS') }
     elseif ($rel -match '(^|/)checks/linux/') { $DefaultOS = @('Linux') }
     $defs = @()

@@ -72,7 +72,7 @@ function New-WCToolPackage {
     foreach ($dir in 'src', 'checks', 'apps', 'profiles', 'data', 'deploy', 'unix') {
         $full = Join-Path $root $dir
         foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
-            $entries.Add(@{ Source = $f.FullName; Name = ($dir + '/' + [IO.Path]::GetRelativePath($full, $f.FullName).Replace('\', '/')) })
+            $entries.Add(@{ Source = $f.FullName; Name = ($dir + '/' + (Get-WCRelativePath -Base $full -Path $f.FullName).Replace('\', '/')) })
         }
     }
     $extraArgs = [System.Collections.Generic.List[string]]::new()
@@ -82,7 +82,7 @@ function New-WCToolPackage {
         $i++
         $full = (Resolve-Path -LiteralPath $cp).Path
         foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }) {
-            $entries.Add(@{ Source = $f.FullName; Name = "content/$i/" + [IO.Path]::GetRelativePath($full, $f.FullName).Replace('\', '/') })
+            $entries.Add(@{ Source = $f.FullName; Name = "content/$i/" + (Get-WCRelativePath -Base $full -Path $f.FullName).Replace('\', '/') })
         }
         $contentDirs += "content/$i"
     }

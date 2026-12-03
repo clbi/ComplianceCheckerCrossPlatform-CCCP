@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..' 'WinCompliance.psd1') -Force
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'WinCompliance.psd1') -Force
     $script:result = Invoke-WCScan -Provider (New-WCMockProvider -Path (Join-Path $PSScriptRoot 'fixtures/weak.json')) -Now ([datetime]'2026-12-01')
     $script:out = Join-Path $TestDrive 'reports'
     $script:files = @(Export-WCReport -ScanResult $result -Format json, csv, html, sarif -OutputDirectory $out -BaseName 'r')

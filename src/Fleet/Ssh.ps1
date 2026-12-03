@@ -104,20 +104,32 @@ function Invoke-WCSshTransport {
         $argv.Add('-T'); $argv.Add($parsed.Host); $argv.Add($RemoteCommand)
         [pscustomobject]@{ Target = $t; Args = $argv.ToArray() }
     }
-    $jobs | ForEach-Object -ThrottleLimit $ThrottleLimit -Parallel {
-        $job = $_
-        $bytes = $using:Package
+    # ProcessStartInfo.ArgumentList (exact arguments, no quoting) exists in .NET Core / PowerShell 7 only. Windows
+    # PowerShell 5.1 builds one command line with the Windows quoting rules instead.
+    $runArgs = @{ Ssh = $ssh; Package = $Package; TimeoutSeconds = $TimeoutSeconds; HasArgumentList = [bool]([Diagnostics.ProcessStartInfo].GetProperty('ArgumentList')) }
+    Invoke-WCParallel -InputObject $jobs -ThrottleLimit $ThrottleLimit -Arguments $runArgs -ScriptBlock {
+        param($job, $a)
+        function ConvertTo-QuotedArgument([string]$Value) {
+            # CommandLineToArgvW rules: quote when needed, double the backslashes before a quote.
+            if ($Value -eq '') { return '""' }
+            if ($Value -notmatch '[\s"]') { return $Value }
+            $e = [regex]::Replace($Value, '(\\*)"', { param($m) ($m.Groups[1].Value * 2) + '\"' })
+            $e = [regex]::Replace($e, '(\\+)$', { param($m) $m.Groups[1].Value * 2 })
+            '"' + $e + '"'
+        }
+        $bytes = $a.Package
         $sw = [Diagnostics.Stopwatch]::StartNew()
-        $psi = [System.Diagnostics.ProcessStartInfo]::new($using:ssh)
-        foreach ($a in $job.Args) { $psi.ArgumentList.Add($a) }
+        $psi = New-Object System.Diagnostics.ProcessStartInfo $a.Ssh
+        if ($a.HasArgumentList) { foreach ($x in $job.Args) { $psi.ArgumentList.Add($x) } }
+        else { $psi.Arguments = (@($job.Args | ForEach-Object { ConvertTo-QuotedArgument $_ }) -join ' ') }
         $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
         try {
             $p = [System.Diagnostics.Process]::Start($psi)
             $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
             try { $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length); $p.StandardInput.Close() } catch { Write-Verbose "stdin closed early: $($_.Exception.Message)" }
-            if (-not $p.WaitForExit([int]$using:TimeoutSeconds * 1000)) {
-                try { $p.Kill($true) } catch { Write-Verbose 'kill failed' }
-                [pscustomobject]@{ Target = $job.Target; Status = 'Timeout'; Message = "No answer within $($using:TimeoutSeconds) s."; DurationSeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
+            if (-not $p.WaitForExit([int]$a.TimeoutSeconds * 1000)) {
+                try { $p.Kill() } catch { Write-Verbose 'kill failed' }
+                [pscustomobject]@{ Target = $job.Target; Status = 'Timeout'; Message = "No answer within $($a.TimeoutSeconds) s."; DurationSeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1) }
                 return
             }
             $p.WaitForExit()

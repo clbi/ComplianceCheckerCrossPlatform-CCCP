@@ -113,7 +113,7 @@ function Invoke-WCRemediation {
         catch { $item.Result = "Failed: $($_.Exception.Message)" }
     }
     if ($rollback.Count -and $BackupPath) {
-        $rollback | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $BackupPath -Encoding UTF8
+        Write-WCTextFile -Path $BackupPath -Value ($rollback | ConvertTo-Json -Depth 5)
     }
     return $plan
 }

@@ -21,7 +21,7 @@ function New-WCLocalProvider {
     #>
     [CmdletBinding()]
     param()
-    if ($IsMacOS -or $IsLinux) { throw $script:WCUnixEngineHint }
+    if ($script:WCIsMacOS -or $script:WCIsLinux) { throw $script:WCUnixEngineHint }
     return New-WCWindowsProvider
 }
 

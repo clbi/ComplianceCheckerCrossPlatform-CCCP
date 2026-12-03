@@ -1,7 +1,7 @@
 BeforeAll {
-    $script:cli = Join-Path $PSScriptRoot '..' 'wincompliance.ps1'
+    $script:cli = Join-Path (Split-Path -Parent $PSScriptRoot) 'wincompliance.ps1'
     $script:fx = Join-Path $PSScriptRoot 'fixtures'
-    function Invoke-Cli { param([string[]]$CliArgs) $out = & pwsh -NoProfile -File $cli @CliArgs 2>&1; [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($out -join "`n") } }
+    function Invoke-Cli { param([string[]]$CliArgs) $out = & (Get-Process -Id $PID).Path -NoProfile -File $cli @CliArgs 2>&1; [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($out -join "`n") } }
 }
 
 Describe 'wincompliance.ps1' {
@@ -37,7 +37,7 @@ Describe 'wincompliance.ps1' {
         (Invoke-Cli @('controls')).Out | Should -Match '8\.24'
         (Invoke-Cli @('profiles')).Out | Should -Match 'iso27002'
         # On macOS and Linux "apps" lists the applications for that system (from the sh engine).
-        (Invoke-Cli @('apps')).Out | Should -Match $(if ($IsWindows) { 'adobe-reader' } else { 'chrome' })
+        (Invoke-Cli @('apps')).Out | Should -Match $(if ($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows) { 'adobe-reader' } else { 'chrome' })
     }
     It 'exits 1 for a non-compliant machine and writes reports' {
         $o = Join-Path $TestDrive 'r1'
