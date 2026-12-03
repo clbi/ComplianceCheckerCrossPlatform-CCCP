@@ -14,8 +14,49 @@ be verified from an endpoint are listed as **manual** items so the report covers
 > leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
 > över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) utan att något
 > behöver installeras på dem: Mac/Linux-delen är skriven i POSIX sh och awk – se [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
+> **Installera med en rad:** `irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex` (Windows)
+> eller `curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh` (macOS/Linux).
+> `wincompliance targets` hämtar lämpliga servrar och klienter ur Active Directory till `servers.txt`.
 > Microsoft 365, Entra ID och Azure granskas över Microsofts API:er (bara läsning) och redovisas i samma rapporter
 > och fleet-rapport som datorerna – se [docs/M365-AZURE.md](docs/M365-AZURE.md).
+
+## Install with one line
+
+**Windows** (PowerShell 5.1 or 7; as administrator for all users, otherwise just for you):
+
+```powershell
+irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex
+```
+
+**macOS and Linux** (`sudo sh` installs for all users in `/opt/wincompliance`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh
+```
+
+Then run `wincompliance scan` (Windows, in an elevated terminal) or `sudo wincompliance scan` (macOS/Linux) for a
+console summary and an interactive HTML report in `./reports`. Run the same line again to update.
+
+The installers download the latest release from GitHub (the `main` branch while there is none), unpack it and add a
+`wincompliance` command; nothing is scanned or changed on the computer until you run it.
+
+| | Windows (`install.ps1`) | macOS / Linux (`install.sh`) |
+|---|---|---|
+| Folder | `%ProgramFiles%\WinCompliance` (administrator) or `%LOCALAPPDATA%\Programs\WinCompliance` | `/opt/wincompliance` (root) or `~/.local/share/wincompliance` |
+| Command | `wincompliance.cmd` in the folder, folder added to PATH | `/usr/local/bin/wincompliance` (root) or `~/.local/bin/wincompliance` |
+| Other folder | `$env:WINCOMPLIANCE_DIR = 'D:\Tools\WinCompliance'` before the line | `... \| sudo sh -s -- --dir /srv/wincompliance` |
+| Version | `$env:WINCOMPLIANCE_REF = 'v1.2.0'` (tag, branch or commit) | `--ref v1.2.0` |
+| Offline / own mirror | `$env:WINCOMPLIANCE_SOURCE = '\\srv\share\WinCompliance.zip'` | `--source /mnt/share/WinCompliance.tar.gz` |
+| No PATH change | `$env:WINCOMPLIANCE_NO_PATH = 1` | `--no-link` |
+| Uninstall | `$env:WINCOMPLIANCE_UNINSTALL = 1` before the line | `... \| sudo sh -s -- --uninstall` |
+
+Prefer to read a script before running it? Download it first (`irm <url> -OutFile install.ps1`, `curl -fsSLO <url>`),
+read it and run `.\install.ps1 -InstallDir ...` or `sh install.sh --dir ...`. If PowerShell 5.1 reports *Could not
+create SSL/TLS secure channel*, run `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'` first. `git clone` works
+as well (see *Quick start*).
+
+Scanning many computers? `wincompliance targets` builds the computer list (`servers.txt`) from Active Directory, see
+[Scanning many computers](#scanning-many-computers).
 
 ## Features
 
@@ -89,6 +130,9 @@ be verified from an endpoint are listed as **manual** items so the report covers
 
 ## Quick start
 
+With the one-line installer, `wincompliance <command>` replaces `powershell.exe ... -File .\wincompliance.ps1 <command>`
+(Windows) and `sh unix/wincompliance.sh <command>` (macOS/Linux) in the examples below.
+
 ```powershell
 git clone https://github.com/clbi/WinCompliance.git
 cd WinCompliance
@@ -136,6 +180,7 @@ pwsh -File ./wincompliance.ps1 tenant --data tests/fixtures/tenant-weak.json --f
 | `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
 | `tenant` | Scan a Microsoft 365 / Entra ID / Azure tenant over its APIs (`--tenant`, `--client-id`, `--certificate`, `--client-secret-env`, `--device-code`, `--subscriptions`) |
 | `sbom` | Write an SBOM of this computer: CycloneDX 1.6 (default) and/or SPDX 2.3 JSON (`--format cyclonedx,spdx`, `--output`, `--name`) |
+| `targets` | Build the computer list for `remote`/`merge` (`servers.txt`) from Active Directory: enabled, recently active servers and/or clients, filtered by OU, platform and OS; no RSAT needed (`--kind`, `--platform`, `--active-days`, `--ad-searchbase`, `--os`, `--exclude` ...) |
 | `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
 | `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
 | `package` | Create a .zip of the tool for file shares, GPO and Intune |
@@ -183,6 +228,13 @@ Get-WCCheck | Where-Object { $_.references.iso27002 -contains '8.24' }
 ### Scanning many computers
 
 ```powershell
+# Build the computer list from Active Directory (ADSI, no RSAT needed; on a domain-joined Windows computer):
+# enabled Windows servers that were active during the last 90 days -> servers.txt
+pwsh -File .\wincompliance.ps1 targets --kind servers --output servers.txt
+# Clients in one OU active in the last 30 days, without test machines; Linux and Macs in a separate list (SSH)
+pwsh -File .\wincompliance.ps1 targets --kind clients --active-days 30 --ad-searchbase "OU=Clients,DC=corp,DC=example" --exclude "TEST*" --output clients.txt
+pwsh -File .\wincompliance.ps1 targets --platform linux,macos --output unix.txt
+
 # Push over WinRM: 32 computers at a time, one report per computer plus fleet-report.html
 pwsh -File .\wincompliance.ps1 remote --computers servers.txt --profile baseline
 

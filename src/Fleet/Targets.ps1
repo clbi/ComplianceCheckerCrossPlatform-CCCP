@@ -7,14 +7,15 @@ function Get-WCTargetList {
     .DESCRIPTION
     -ComputerName accepts names and file paths. A text file has one name per line ('#' starts a comment).
     A CSV file needs a ComputerName, DNSHostName, Name or Computer column. -SearchBase / -LdapFilter query
-    Active Directory (needs the ActiveDirectory module from RSAT) and return enabled computer accounts.
+    Active Directory over ADSI (no RSAT needed) and return enabled computer accounts; several OUs are separated
+    with ';'. See Get-WCADComputer for filters on activity, servers/clients and operating system.
     .EXAMPLE
     Get-WCTargetList -ComputerName servers.txt, extra01
     .EXAMPLE
     Get-WCTargetList -SearchBase 'OU=Servers,DC=corp,DC=example' -LdapFilter '(operatingSystem=*Server*)'
     #>
     [CmdletBinding()]
-    param([string[]]$ComputerName, [string]$SearchBase, [string]$LdapFilter)
+    param([string[]]$ComputerName, [string]$SearchBase, [string]$LdapFilter, [string]$Server, [pscredential]$Credential)
     $names = [System.Collections.Generic.List[string]]::new()
     foreach ($entry in @($ComputerName | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
         $file = $entry.TrimStart('@')
@@ -37,13 +38,12 @@ function Get-WCTargetList {
         else { $names.Add($entry) }
     }
     if ($SearchBase -or $LdapFilter) {
-        if (-not (Get-Command Get-ADComputer -ErrorAction SilentlyContinue)) {
-            throw 'Active Directory lookup needs the ActiveDirectory module (RSAT: "Add-WindowsCapability -Online -Name Rsat.ActiveDirectory*").'
-        }
-        $filter = '(&(objectCategory=computer)(!(userAccountControl:1.2.840.113556.1.4.803:=2))' + $LdapFilter + ')'
-        $adArgs = @{ LDAPFilter = $filter; Properties = 'DNSHostName' }
-        if ($SearchBase) { $adArgs.SearchBase = $SearchBase }
-        foreach ($c in Get-ADComputer @adArgs) { $names.Add($(if ($c.DNSHostName) { $c.DNSHostName } else { $c.Name })) }
+        # ADSI lookup (no RSAT needed): every enabled computer account below the OU. Use the "targets" command /
+        # Get-WCADComputer for filters on activity, servers/clients and operating system.
+        $adArgs = @{ SearchBase = @($SearchBase -split ';' | Where-Object { $_ }); LdapFilter = $LdapFilter; ActiveDays = 0; IncludeUnknownOS = $true }
+        if ($Server) { $adArgs.Server = $Server }
+        if ($Credential) { $adArgs.Credential = $Credential }
+        foreach ($c in Get-WCADComputer @adArgs) { $names.Add($c.Target) }
     }
     $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($n in $names) { if ($seen.Add($n)) { $n } }
