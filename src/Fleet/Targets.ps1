@@ -52,7 +52,8 @@ function Get-WCTargetList {
 function New-WCToolPackage {
     <#
     .SYNOPSIS
-    Creates a .zip with what a target needs to run a scan (CLI, module, checks, apps, profiles, data).
+    Creates a .zip (or .tar.gz) with what a target needs to run a scan (CLI, module, checks, apps, profiles, data,
+    and unix/ - the POSIX sh engine for macOS and Linux).
     .DESCRIPTION
     Extra content folders (--checks-path) are added under content/1, content/2 ... and a custom profile file
     under content/profile/. Returns the zip bytes plus the scan arguments that point to the packaged copies.
@@ -60,11 +61,15 @@ function New-WCToolPackage {
     metadata are not included.
     #>
     [CmdletBinding()]
-    param([string[]]$ContentPath, [string]$ProfileFile, [string]$Path)
+    param(
+        [string[]]$ContentPath, [string]$ProfileFile, [string]$Path,
+        # Zip (default; Windows) or TarGz (macOS / Linux: unpacks with "gzip -dc | tar -xf -").
+        [ValidateSet('Zip', 'TarGz')][string]$Format = 'Zip'
+    )
     $root = $script:WCModuleRoot
     $entries = [System.Collections.Generic.List[object]]::new()
     foreach ($item in 'wincompliance.ps1', 'WinCompliance.psd1', 'WinCompliance.psm1') { $entries.Add(@{ Source = (Join-Path $root $item); Name = $item }) }
-    foreach ($dir in 'src', 'checks', 'apps', 'profiles', 'data', 'deploy') {
+    foreach ($dir in 'src', 'checks', 'apps', 'profiles', 'data', 'deploy', 'unix') {
         $full = Join-Path $root $dir
         foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
             $entries.Add(@{ Source = $f.FullName; Name = ($dir + '/' + [IO.Path]::GetRelativePath($full, $f.FullName).Replace('\', '/')) })
@@ -88,24 +93,92 @@ function New-WCToolPackage {
         $extraArgs.Add('--profile'); $extraArgs.Add('content/profile/' + (Split-Path -Leaf $pf))
     }
 
-    $ms = [IO.MemoryStream]::new()
-    $zip = [IO.Compression.ZipArchive]::new($ms, [IO.Compression.ZipArchiveMode]::Create, $true)
-    try {
-        foreach ($e in $entries) {
-            # Entry names always use '/', which both .NET Framework (Windows PowerShell 5.1) and .NET extract correctly.
-            $z = $zip.CreateEntry($e.Name, [IO.Compression.CompressionLevel]::Optimal)
-            $w = $z.Open()
-            try { $bytes = [IO.File]::ReadAllBytes($e.Source); $w.Write($bytes, 0, $bytes.Length) } finally { $w.Dispose() }
+    if ($Format -eq 'TarGz') { $bytes = ConvertTo-WCTarGz -Entries $entries }
+    else {
+        $ms = [IO.MemoryStream]::new()
+        $zip = [IO.Compression.ZipArchive]::new($ms, [IO.Compression.ZipArchiveMode]::Create, $true)
+        try {
+            foreach ($e in $entries) {
+                # Entry names always use '/', which both .NET Framework (Windows PowerShell 5.1) and .NET extract correctly.
+                $z = $zip.CreateEntry($e.Name, [IO.Compression.CompressionLevel]::Optimal)
+                $w = $z.Open()
+                try { $bytes = [IO.File]::ReadAllBytes($e.Source); $w.Write($bytes, 0, $bytes.Length) } finally { $w.Dispose() }
+            }
         }
+        finally { $zip.Dispose() }
+        $bytes = $ms.ToArray()
     }
-    finally { $zip.Dispose() }
-    $bytes = $ms.ToArray()
     if ($Path) {
         $dir = Split-Path -Parent $Path
         if ($dir -and -not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
         [IO.File]::WriteAllBytes($Path, $bytes)
     }
     [pscustomobject]@{ Bytes = $bytes; ScanArguments = @($extraArgs); Files = $entries.Count; Path = $Path }
+}
+
+function ConvertTo-WCTarGz {
+    <#
+    .SYNOPSIS
+    Packs files into a gzip-compressed POSIX (ustar) tar archive, readable by GNU tar, bsdtar (macOS) and busybox.
+    .DESCRIPTION
+    Written out by hand so it works on every PowerShell 7 version (System.Formats.Tar needs .NET 7).
+    Entries: @{ Source = <file path>; Name = <path in the archive, '/' separated> }.
+    #>
+    param([Parameter(Mandatory)][object[]]$Entries)
+    $enc = [Text.Encoding]::UTF8
+    $mtime = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $out = [IO.MemoryStream]::new()
+    $gz = [IO.Compression.GZipStream]::new($out, [IO.Compression.CompressionLevel]::Optimal, $true)
+    $writeHeader = {
+        param([string]$Name, [long]$Size, [char]$Type, [string]$Mode)
+        $h = [byte[]]::new(512)
+        $put = { param([int]$Offset, [int]$Length, [string]$Text) $b = $enc.GetBytes($Text); [Array]::Copy($b, 0, $h, $Offset, [math]::Min($b.Length, $Length)) }
+        $prefix = ''
+        if ($enc.GetByteCount($Name) -gt 100) {
+            $cut = $Name.LastIndexOf('/', [math]::Min($Name.Length - 1, 155))
+            if ($cut -le 0 -or $enc.GetByteCount($Name.Substring($cut + 1)) -gt 100) { throw "Path too long for a tar archive: $Name" }
+            $prefix = $Name.Substring(0, $cut); $Name = $Name.Substring($cut + 1)
+        }
+        & $put 0 100 $Name
+        & $put 100 8 ($Mode + [char]0)
+        & $put 108 8 "0000000$([char]0)"
+        & $put 116 8 "0000000$([char]0)"
+        & $put 124 12 ([Convert]::ToString($Size, 8).PadLeft(11, '0') + [char]0)
+        & $put 136 12 ([Convert]::ToString($mtime, 8).PadLeft(11, '0') + [char]0)
+        & $put 148 8 '        '
+        $h[156] = [byte]$Type
+        & $put 257 6 "ustar$([char]0)"
+        & $put 263 2 '00'
+        & $put 265 32 'root'
+        & $put 297 32 'root'
+        & $put 345 155 $prefix
+        $sum = 0; foreach ($x in $h) { $sum += $x }
+        & $put 148 8 ([Convert]::ToString($sum, 8).PadLeft(6, '0') + [char]0 + ' ')
+        $gz.Write($h, 0, 512)
+    }
+    try {
+        $dirs = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($e in $Entries) {
+            $parts = $e.Name.Split('/')
+            for ($i = 1; $i -lt $parts.Count; $i++) { $null = $dirs.Add((($parts[0..($i - 1)]) -join '/') + '/') }
+        }
+        foreach ($d in $dirs) { & $writeHeader $d 0 '5' '0000755' }
+        foreach ($e in $Entries) {
+            $bytes = [IO.File]::ReadAllBytes($e.Source)
+            # Shell and awk scripts must have Unix line ends, also when the package is built from a Windows checkout.
+            if ($e.Name -match '\.(sh|awk)$' -and [Array]::IndexOf($bytes, [byte]13) -ge 0) {
+                $bytes = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($bytes).Replace("`r", ''))
+            }
+            $mode = if ($e.Name -like '*.sh') { '0000755' } else { '0000644' }
+            & $writeHeader $e.Name $bytes.Length '0' $mode
+            $gz.Write($bytes, 0, $bytes.Length)
+            $pad = (512 - ($bytes.Length % 512)) % 512
+            if ($pad) { $gz.Write([byte[]]::new($pad), 0, $pad) }
+        }
+        $gz.Write([byte[]]::new(1024), 0, 1024)
+    }
+    finally { $gz.Dispose() }
+    $out.ToArray()
 }
 
 function ConvertTo-WCScanArgument {

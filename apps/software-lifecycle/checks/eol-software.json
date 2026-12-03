@@ -1,0 +1,21 @@
+{
+  "$comment": "macOS and Linux version of WC-EOL-001 (the Windows version is eol-software.ps1). The logic is script_eol_001 in eol-software.awk; the rules are in data/software-lifecycle.json.",
+  "checks": [
+    {
+      "id": "WC-EOL-001",
+      "title": "No end-of-life or known-vulnerable software is installed",
+      "severity": "High",
+      "category": "Software lifecycle",
+      "os": ["macOS", "Linux"],
+      "description": "Matches installed programs (Windows), applications (macOS) and packages (Linux) against the rules in data/software-lifecycle.json (end-of-life products and minimum secure versions).",
+      "rationale": "Unsupported software receives no security fixes; outdated versions of common tools have publicly known, often exploited vulnerabilities.",
+      "remediation": "Uninstall end-of-life products or upgrade to a supported version. Keep data/software-lifecycle.json current and add products used in your organisation.",
+      "references": {
+        "iso27002": ["8.8", "8.19", "5.9"],
+        "cisControls": ["2.2", "7.4"],
+        "nist": ["SA-22", "SI-2", "CM-8"]
+      },
+      "test": { "type": "script", "function": "eol_001" }
+    }
+  ]
+}

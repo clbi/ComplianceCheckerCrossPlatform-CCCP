@@ -1,13 +1,16 @@
-# Remote scans of macOS and Linux computers (or Windows with OpenSSH) over plain SSH.
+# Remote scans of macOS and Linux computers over plain SSH. Nothing needs to be installed on the targets:
+# the scan runs in POSIX sh and awk (unix/wincompliance.sh), which every Mac and Linux computer has.
 #
 # How it works: the controller starts one "ssh" process per target (OpenSSH client: built into Windows 10+,
-# macOS and Linux) with key-based, non-interactive authentication. The tool .zip is streamed over the SSH
-# connection's standard input into a private temporary folder; PowerShell 7 on the target unpacks it and runs
-# deploy/Invoke-WCHostScan.ps1, which prints one result line (gzip+base64 JSON, same as the WinRM path).
+# macOS and Linux) with key-based, non-interactive authentication. The tool is streamed as a .tar.gz over the
+# SSH connection's standard input into a private temporary folder, unpacked with gzip and tar, and
+# unix/remote-scan.sh runs the scan and prints the JSON result (gzip + base64) between marker lines.
 # The temporary folder is removed when the connection ends. Nothing is installed or left behind.
+# Windows computers are scanned over WinRM (they do not need sh).
 
-$script:WCSshResultMarker = 'WINCOMPLIANCE-RESULT:'
-$script:WCSshNoPwshMarker = 'WINCOMPLIANCE-NOPWSH'
+$script:WCSshExitMarker = 'WINCOMPLIANCE-EXIT:'
+$script:WCSshHostMarker = 'WINCOMPLIANCE-HOST:'
+$script:WCSshErrorMarker = 'WINCOMPLIANCE-ERROR:'
 
 function ConvertTo-WCSshTarget {
     <# Splits "user@host:port" / "host" into User, Host, Port and a display Name (the host). #>
@@ -22,26 +25,21 @@ function ConvertTo-WCSshTarget {
 function New-WCSshRemoteCommand {
     <#
     .SYNOPSIS
-    Builds the POSIX shell command run on a target: receive the zip on stdin, find pwsh, unpack, scan.
+    Builds the POSIX shell command run on a target: receive the .tar.gz on stdin, unpack it, scan.
     #>
-    param([string[]]$ScanArguments, [int]$TimeoutSeconds = 1800, [switch]$Sudo, [string]$PwshPath)
-    foreach ($a in @($ScanArguments) + @($PwshPath)) {
+    param([string[]]$ScanArguments, [switch]$Sudo)
+    foreach ($a in @($ScanArguments)) {
         if ($a -and $a -notmatch '^[\w.,:*/@+=-]+$') { throw "Unsupported character in '$a' for an SSH scan (use letters, digits and . , : * / @ + = - _)." }
     }
     $sudoPrefix = if ($Sudo) { 'sudo -n ' } else { '' }
     $scan = (@($ScanArguments) | Where-Object { $_ }) -join ' '
-    $scanPart = if ($scan) { ' -ScanArguments "' + $scan + '"' } else { '' }
-    $candidates = 'pwsh /usr/local/bin/pwsh /usr/bin/pwsh /opt/microsoft/powershell/7/pwsh /usr/local/microsoft/powershell/7/pwsh /opt/homebrew/bin/pwsh /snap/bin/pwsh'
     $lines = @(
         'umask 077'
         'd=$(mktemp -d 2>/dev/null || mktemp -d -t wincompliance) || exit 5'
-        'trap "rm -rf $d" EXIT'
-        'cat > "$d/tool.zip" || exit 5'
-        "P=`"$PwshPath`""
-        "if [ -z `"`$P`" ]; then for c in $candidates; do if command -v `$c >/dev/null 2>&1; then P=`$(command -v `$c); break; fi; done; fi"
-        "if [ -z `"`$P`" ]; then echo $($script:WCSshNoPwshMarker); exit 3; fi"
-        '"$P" -NoProfile -NonInteractive -Command "& { Expand-Archive -LiteralPath \$args[0] -DestinationPath \$args[1] }" "$d/tool.zip" "$d/tool" || exit 5'
-        "$sudoPrefix`"`$P`" -NoProfile -NonInteractive -File `"`$d/tool/deploy/Invoke-WCHostScan.ps1`" -ToolPath `"`$d/tool`" -TimeoutSeconds $TimeoutSeconds -PassThruJson$scanPart"
+        'trap "rm -rf \"$d\"" EXIT'
+        'cd "$d" || exit 5'
+        'gzip -dc | tar -xf - || { echo "WINCOMPLIANCE-ERROR:the tool could not be unpacked (gzip and tar are needed)"; exit 5; }'
+        "${sudoPrefix}/bin/sh unix/remote-scan.sh $scan".TrimEnd()
     )
     # Run through sh so the login shell of the account (bash, zsh, fish ...) does not matter.
     $script = $lines -join '; '
@@ -50,28 +48,35 @@ function New-WCSshRemoteCommand {
 }
 
 function ConvertFrom-WCSshOutput {
-    <# Turns the exit code and output of one ssh run into a host result (Status, Message, JsonGzip ...). #>
+    <# Turns the exit code and output of one ssh run into a host result (Status, Message, JsonGzip / Json ...). #>
     param([string]$Target, [int]$ExitCode, [string]$StdOut, [string]$StdErr, [double]$DurationSeconds)
-    $line = @($StdOut -split "`r?`n" | Where-Object { $_.StartsWith($script:WCSshResultMarker) }) | Select-Object -Last 1
-    if ($line) {
-        try {
-            $o = $line.Substring($script:WCSshResultMarker.Length) | ConvertFrom-Json
-            $r = [ordered]@{ Target = $Target }
-            foreach ($p in $o.PSObject.Properties) { $r[$p.Name] = $p.Value }
-            if (-not $r.DurationSeconds) { $r.DurationSeconds = $DurationSeconds }
-            return [pscustomobject]$r
-        }
-        catch { return [pscustomobject]@{ Target = $Target; Status = 'Failed'; Message = "Unreadable result: $($_.Exception.Message)"; DurationSeconds = $DurationSeconds } }
+    $lines = @($StdOut -split "`r?`n")
+    $section = $null; $gzip = [Text.StringBuilder]::new(); $json = [Text.StringBuilder]::new()
+    $scanExit = $null; $computer = $null; $remoteError = $null; $complete = $false
+    foreach ($l in $lines) {
+        if ($l -eq 'WINCOMPLIANCE-GZIP-BEGIN') { $section = 'gzip'; continue }
+        if ($l -eq 'WINCOMPLIANCE-JSON-BEGIN') { $section = 'json'; continue }
+        if ($l -match '^WINCOMPLIANCE-(GZIP|JSON)-END$') { $section = $null; $complete = $true; continue }
+        if ($section -eq 'gzip') { $null = $gzip.Append($l.Trim()); continue }
+        if ($section -eq 'json') { $null = $json.AppendLine($l); continue }
+        if ($l.StartsWith($script:WCSshExitMarker)) { $scanExit = [int]($l.Substring($script:WCSshExitMarker.Length)) }
+        elseif ($l.StartsWith($script:WCSshHostMarker)) { $computer = $l.Substring($script:WCSshHostMarker.Length).Trim() }
+        elseif ($l.StartsWith($script:WCSshErrorMarker)) { $remoteError = $l.Substring($script:WCSshErrorMarker.Length).Trim() }
+    }
+    if ($complete) {
+        $r = [ordered]@{ Target = $Target; Status = 'Completed'; ExitCode = $scanExit; ComputerName = $computer; Message = ''; DurationSeconds = $DurationSeconds }
+        if ($gzip.Length) { $r.JsonGzip = $gzip.ToString() } else { $r.Json = $json.ToString() }
+        return [pscustomobject]$r
     }
     $err = ($StdErr -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^(Warning: Permanently added|\*\*)' }) -join ' '
-    if ($StdOut -match $script:WCSshNoPwshMarker) {
-        return [pscustomobject]@{ Target = $Target; Status = 'NoPwsh'; ExitCode = 3; Message = 'PowerShell 7 (pwsh) was not found on the target.'; DurationSeconds = $DurationSeconds }
-    }
-    if ($ExitCode -eq 255) {
+    if ($ExitCode -eq 255 -and $null -eq $scanExit -and -not $remoteError) {
         return [pscustomobject]@{ Target = $Target; Status = 'Unreachable'; ExitCode = $ExitCode; Message = $(if ($err) { $err } else { 'SSH connection failed.' }); DurationSeconds = $DurationSeconds }
     }
-    $msg = if ($err -match 'sudo: .*password') { "sudo needs a password on the target (passwordless sudo is required for --sudo): $err" } elseif ($err) { $err } else { "The remote scan ended with exit code $ExitCode and no result." }
-    [pscustomobject]@{ Target = $Target; Status = 'Failed'; ExitCode = $ExitCode; Message = $msg.Trim(); Output = $StdOut.Trim(); DurationSeconds = $DurationSeconds }
+    $msg = if ($err -match 'sudo: .*password') { "sudo needs a password on the target (passwordless sudo is required for --sudo): $err" }
+    elseif ($remoteError) { "The scan failed on the target: $remoteError" }
+    elseif ($err) { $err }
+    else { "The remote scan ended with exit code $ExitCode and no result." }
+    [pscustomobject]@{ Target = $Target; Status = 'Failed'; ExitCode = $(if ($null -ne $scanExit) { $scanExit } else { $ExitCode }); Message = $msg.Trim(); DurationSeconds = $DurationSeconds }
 }
 
 function Invoke-WCSshTransport {

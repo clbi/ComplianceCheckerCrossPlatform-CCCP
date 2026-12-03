@@ -187,8 +187,14 @@ function Get-WCCheck {
     $all = [System.Collections.Generic.List[object]]::new()
     $add = {
         param($chk)
-        if ($seen.ContainsKey($chk.id)) { throw "Duplicate check id '$($chk.id)' in '$($chk.source)' (already defined in '$($seen[$chk.id])')." }
-        $seen[$chk.id] = $chk.source
+        # The same id may be used once per operating system (e.g. WC-EOL-001: a PowerShell check for Windows
+        # and an awk check for macOS and Linux), but never twice for the same system.
+        foreach ($prev in @($seen[$chk.id])) {
+            if ($prev -and @($prev.os | Where-Object { $_ -in @($chk.os) }).Count) {
+                throw "Duplicate check id '$($chk.id)' in '$($chk.source)' (already defined in '$($prev.source)')."
+            }
+        }
+        $seen[$chk.id] = @(@($seen[$chk.id]) + [pscustomobject]@{ source = $chk.source; os = @($chk.os) } | Where-Object { $_ })
         $all.Add($chk)
     }
     foreach ($root in Get-WCContentRoot -ContentPath $ContentPath) {

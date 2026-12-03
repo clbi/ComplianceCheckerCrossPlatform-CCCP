@@ -5,10 +5,10 @@ WinCompliance is built so that extending it means adding files, not changing the
 | You want to add… | Add this file |
 |---|---|
 | An OS check | a JSON entry in `checks/os/<area>.json`, a new JSON file in `checks/os/`, or a `.ps1` script check in `checks/os/scripts/` |
-| A Linux or macOS check | the same in `checks/linux/` or `checks/macos/` (the folder sets `os`) |
+| A Linux or macOS check | the same in `checks/linux/` or `checks/macos/` (the folder sets `os`); logic that does not fit JSON goes in an awk function or a sh script (section 5), never PowerShell |
 | An application | `apps/<name>/app.json` + `apps/<name>/checks/*.json` (or `.ps1`) |
 | A profile | `profiles/<name>.json` |
-| A new kind of data test | a function `Invoke-WCTestType_<type>` in a new `src/TestTypes/<Name>.ps1` |
+| A new kind of data test | Windows: a function `Invoke-WCTestType_<type>` in a new `src/TestTypes/<Name>.ps1`; macOS/Linux: a function `t_<type>(T)` in `unix/lib/types.awk` |
 | A report format | a function `Export-WCReport_<format>` in `src/Reporters/` |
 | Your own content outside the repo | a folder with `checks/`, `apps/`, `profiles/`, `data/` passed with `--checks-path` or `WINCOMPLIANCE_PATH` |
 
@@ -69,7 +69,8 @@ Profile parameters can be referenced in `expected` as `"$param:Name"`; every pro
 | `all` / `any` | `tests: [...]` | All must pass / at least one must pass |
 | `not` | `test: {...}` | Inverts pass/fail |
 
-macOS and Linux test types:
+macOS and Linux test types (implemented in `unix/lib/types.awk`; macOS and Linux are scanned by the POSIX sh/awk
+engine in `unix/`, which reads the same JSON):
 
 | type | Fields | Notes |
 |---|---|---|
@@ -157,7 +158,46 @@ apps/notepadpp/
 - `version` (optional) is shown in reports.
 - Checks in `checks/` automatically get `app = <name>`; `--app notepadpp` selects them.
 
-## 5. Profiles
+## 5. macOS and Linux script checks (awk or sh)
+
+macOS and Linux are scanned without PowerShell, so their script checks are written in awk (preferred: fast, and
+it can be tested with machine descriptions) or as a small sh script. The metadata stays JSON.
+
+**awk function.** `"test": { "type": "script", "function": "lnx_acc_099" }` in the JSON, and in an `.awk` file
+anywhere under the same `checks/` (or `apps/<name>/checks/`) folder:
+
+```awk
+function script_lnx_acc_099(    max, mem, n, i, k, all) {
+    max = int(param("MaxLocalAdmins", 3))
+    n = group_members("sudo", mem)
+    if (ERR != "") return                      # a read error makes the check "Error"
+    for (i = 1; i <= n; i++) if (mem[i] != "root") all[++k] = mem[i]
+    return res(k <= max ? "Pass" : "Fail", tv_n(k), tv_s("<= " max), k " administrator(s)")
+}
+```
+
+- Return with `res(status, actual, expected, message)`. Values are tagged: `tv_s("text")`, `tv_n(42)`,
+  `tv_b(1)`, `tv_slist(arr, n)` for a list, or `"z"` for none.
+- Read the computer **only through the provider functions** (`p_lines`, `p_stat`, `p_dir_into`, `p_cmd`,
+  `p_service`, `p_software`, `p_pref`, `p_sysctl` …) or the helpers in `unix/lib/api.awk` (`unix_accounts`,
+  `unix_shadow`, `group_members`, `login_defs`, `packages_matching`, `active_services`, `linux_family`,
+  `linux_firewall`, `mac_password_policy`, `data_json` …). Then the check also works with machine descriptions
+  (`--data`), which is how it is tested.
+- Regular expressions in JSON and in `re_match(text, pattern)` use the same .NET/Perl syntax as on Windows
+  (`\s`, `\d`, `\b`, `{n,m}`, `(?:...)`) and match case-insensitively; they are translated to POSIX for awk.
+- Keep to POSIX awk: no `gensub`, `asort`, `systime`, `strftime` or `**`. The tests run on mawk, gawk, busybox
+  and the BWK awk that macOS uses.
+
+**sh script.** `"test": { "type": "shell", "script": "probe.sh", "arguments": ["x"] }` runs `probe.sh` (path
+relative to the JSON file) with `/bin/sh`. It prints `status: Pass|Fail|NotApplicable|Error|Skipped` and,
+optionally, `actual: ...`, `expected: ...` and `message: ...` lines. Without a status line exit code 0 means
+Pass, 1 Fail and anything else Error. In a machine description the output is taken from
+`"commands": { "shell probe.sh x": "status: Pass" }`.
+
+The same check id may exist once per operating system, e.g. a `.ps1` check with `OS = @('Windows')` and a JSON
+check with `"os": ["macOS", "Linux"]` (see `apps/software-lifecycle/checks/`).
+
+## 6. Profiles
 
 ```json
 {
@@ -173,7 +213,7 @@ apps/notepadpp/
 }
 ```
 
-## 6. Remediation
+## 7. Remediation
 
 Automatic remediation is derived for simple tests (registry `eq`/`in`, auditpol, service `StartType = Disabled`).
 Give an explicit action when the expected value is a range or a parameter, or set `"action": null` to disable it:
@@ -189,9 +229,12 @@ Supported action types: `registry` (`path`, `name`, `value`, `valueType`), `audi
 `success`, `failure`), `service` (`name`, `startType`). Prefer GPO/Intune for fleet-wide fixes; local remediation
 is meant for standalone machines and labs.
 
-## 7. Tests for new content
+## 8. Tests for new content
 
 The catalogue tests (`tests/Catalog.Tests.ps1`) validate every check automatically. For new logic:
 
 - add the compliant value to `tests/fixtures/hardened.json` (the hardened machine must have zero failures), and
 - add a non-compliant value to `tests/fixtures/weak.json` and the check id to the list in `tests/Engine.Tests.ps1`.
+- macOS and Linux: add the values to `tests/fixtures/{linux,macos}-{hardened,weak}.json`, then run
+  `sh tests/unix/run-tests.sh --update` and check the changes in `tests/unix/expected/*.tsv` (one line per check
+  and fixture), and `sh tests/unix/run-tests.sh` to run all Unix tests (any awk: `WC_AWK=gawk sh tests/unix/run-tests.sh`).

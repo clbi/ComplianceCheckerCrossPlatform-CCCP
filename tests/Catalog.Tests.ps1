@@ -34,7 +34,9 @@ Describe 'ISO/IEC 27002:2022 control catalogue' {
 
 Describe 'Check catalogue' {
     It 'loads more than 200 checks' { $checks.Count | Should -BeGreaterThan 200 }
-    It 'has unique ids' { ($checks.id | Group-Object | Where-Object Count -GT 1) | Should -BeNullOrEmpty }
+    It 'has unique ids per operating system' {
+        @($checks | ForEach-Object { $c = $_; @($c.os) | ForEach-Object { "$($c.id)/$_" } } | Group-Object | Where-Object Count -GT 1).Name | Should -BeNullOrEmpty
+    }
 
     It '<Id> is well-formed' -ForEach $checkCases {
         $Check.id | Should -Match '^WC-[A-Z]+(-[A-Za-z]+)?-\d{3}$'

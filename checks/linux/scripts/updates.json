@@ -1,0 +1,156 @@
+{
+  "$comment": "Script checks: the logic is the awk function script_<function> in the .awk file next to this file (see docs/ADDING-CHECKS.md).",
+  "checks": [
+    {
+      "id": "WC-LNX-UPD-001",
+      "title": "Linux distribution release is still supported",
+      "severity": "Critical",
+      "category": "System configuration and updates",
+      "description": "Compares ID and VERSION_ID from /etc/os-release with the lifecycle table in data/unix-lifecycle.json.",
+      "rationale": "Releases without security support receive no fixes, so new vulnerabilities stay open forever.",
+      "remediation": "Upgrade to a supported release (do-release-upgrade, leapp, dnf system-upgrade ...), or buy extended support and exclude this check in your profile.",
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.2",
+          "7.3"
+        ],
+        "nist": [
+          "SA-22",
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_001"
+      }
+    },
+    {
+      "id": "WC-LNX-UPD-002",
+      "title": "No security updates are waiting to be installed",
+      "severity": "High",
+      "category": "System configuration and updates",
+      "description": "Asks the package manager (apt, dnf/yum or zypper, from the local cache, no network access) for pending security updates and checks that the package lists are recent.",
+      "rationale": "Published security fixes are quickly turned into exploits; unpatched systems are the most common way in.",
+      "remediation": "Install the updates (apt-get update && apt-get upgrade, dnf upgrade --security, zypper patch --category security) and enable automatic security updates.",
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.19"
+        ],
+        "cisControls": [
+          "7.3",
+          "7.4"
+        ],
+        "nist": [
+          "SI-2",
+          "RA-5"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_002"
+      }
+    },
+    {
+      "id": "WC-LNX-UPD-003",
+      "title": "Security updates are installed automatically",
+      "severity": "Medium",
+      "category": "System configuration and updates",
+      "description": "Checks unattended-upgrades (Debian/Ubuntu) or dnf-automatic (RHEL family) is installed and enabled.",
+      "rationale": "Automatic security updates close the window between a fix being published and installed.",
+      "remediation": "Debian/Ubuntu: apt install unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades. RHEL: dnf install dnf-automatic, set apply_updates = yes (upgrade_type = security) in /etc/dnf/automatic.conf and \"systemctl enable --now dnf-automatic.timer\". If patching is done by a central tool (Ansible, Satellite, Landscape ...) exclude this check in your profile.",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_003"
+      }
+    },
+    {
+      "id": "WC-LNX-UPD-004",
+      "title": "Package signatures are verified",
+      "severity": "High",
+      "category": "System configuration and updates",
+      "description": "Checks that APT repositories are not marked trusted=yes and do not allow unauthenticated packages, or that dnf/yum gpgcheck is on for the main configuration and every repository.",
+      "rationale": "Without signature checks a compromised mirror or a man in the middle can install malicious packages as root.",
+      "remediation": "Remove [trusted=yes] / \"Trusted: yes\" and APT::Get::AllowUnauthenticated, or set gpgcheck=1 in /etc/dnf/dnf.conf (/etc/yum.conf) and in every file in /etc/yum.repos.d.",
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.8"
+        ],
+        "cisControls": [
+          "2.5"
+        ],
+        "nist": [
+          "CM-14",
+          "SI-7"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_004"
+      }
+    },
+    {
+      "id": "WC-LNX-UPD-005",
+      "title": "No restart is pending after updates",
+      "severity": "Medium",
+      "category": "System configuration and updates",
+      "description": "Checks /var/run/reboot-required (Debian/Ubuntu) or \"needs-restarting -r\" (RHEL family).",
+      "rationale": "Kernel and core library fixes only take effect after a restart.",
+      "remediation": "Restart the system in the next maintenance window (or use live patching).",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_005"
+      }
+    },
+    {
+      "id": "WC-LNX-UPD-006",
+      "title": "System file systems have enough free space",
+      "severity": "Low",
+      "category": "System configuration and updates",
+      "description": "Checks free space on /, /var, /var/log and /tmp (df) against the profile parameter MinFreeDiskPercent.",
+      "rationale": "Full disks stop logging, updates and services (availability).",
+      "remediation": "Free up or add disk space; rotate and archive logs.",
+      "references": {
+        "iso27002": [
+          "8.6",
+          "8.14"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_upd_006"
+      }
+    }
+  ]
+}

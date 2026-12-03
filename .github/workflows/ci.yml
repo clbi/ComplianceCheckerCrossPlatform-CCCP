@@ -81,6 +81,70 @@ jobs:
           name: runner-compliance-report
           path: reports/
 
+  unix-engine:
+    name: macOS/Linux engine (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mawk, runner: ubuntu-latest, awk: mawk }
+          - { name: gawk, runner: ubuntu-latest, awk: gawk, apt: gawk }
+          - { name: busybox awk, runner: ubuntu-latest, awk: busybox awk, apt: busybox }
+          - { name: BWK awk (one-true-awk), runner: ubuntu-latest, awk: original-awk, apt: original-awk }
+          - { name: macOS awk, runner: macos-latest, awk: awk }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ${{ matrix.awk }}
+        if: matrix.apt
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ${{ matrix.apt }}
+      - name: Unit and fixture tests
+        env:
+          WC_AWK: ${{ matrix.awk }}
+        run: sh tests/unix/run-tests.sh
+      - name: Live scan of the runner as root
+        env:
+          WC_AWK: ${{ matrix.awk }}
+        run: |
+          set +e
+          sudo env WC_AWK="$WC_AWK" sh unix/wincompliance.sh scan --format console,json --output reports --name runner --no-color -q
+          code=$?
+          echo "Exit code: $code (1 = findings, which is expected on a default runner image)"
+          [ "$code" -le 1 ] || exit "$code"
+          set -e
+          awk -f unix/lib/json.awk -f unix/lib/core.awk -f tests/unix/results.awk reports/runner.json > reports/statuses.tsv
+          echo "$(wc -l < reports/statuses.tsv) automated checks"
+          cut -f2 reports/statuses.tsv | sort | uniq -c
+          [ "$(wc -l < reports/statuses.tsv)" -ge 50 ] || { echo "Too few checks ran"; exit 1; }
+          if grep -c 'Check failed to run' reports/runner.json; then
+            grep -o '"Id":"[^"]*","Title":[^}]*Check failed to run[^"]*' reports/runner.json | head -20
+            exit 1
+          fi
+
+  unix-distributions:
+    name: Linux distribution (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Older releases have older awks (Debian 11 / Ubuntu 22.04: mawk 1.3.4 2020; Alpine: busybox; EL: gawk).
+        image: [debian:11, ubuntu:22.04, ubuntu:24.04, alpine:3.20, rockylinux:9, opensuse/leap:15.6]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests and a live scan inside the container (as root, nothing installed)
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w "${{ matrix.image }}" sh -c '
+            set -e
+            sh tests/unix/run-tests.sh
+            set +e
+            sh unix/wincompliance.sh scan --format json --output /tmp/r --name c --silent
+            code=$?
+            set -e
+            echo "scan exit code $code"
+            [ "$code" -le 1 ] || [ -s /tmp/r/c.json ]
+            awk -f unix/lib/json.awk -f unix/lib/core.awk -f tests/unix/results.awk /tmp/r/c.json | cut -f2 | sort | uniq -c
+            if grep -q "Check failed to run" /tmp/r/c.json; then echo "checks crashed"; exit 1; fi'
+
   integration-unix:
     name: Integration (live scan on ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -90,13 +154,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
-      - name: Install PowerShell 7 (macOS)
-        if: runner.os == 'macOS'
-        run: command -v pwsh || brew install --cask powershell
-      - name: Full scan of the runner as root (all report formats)
+      - name: Full scan of the runner as root with sh (all report formats, no PowerShell)
         run: |
           set +e
-          sudo "$(command -v pwsh)" -NoProfile -File ./wincompliance.ps1 scan --profile iso27002 --format all --output reports --name runner --no-color
+          sudo sh unix/wincompliance.sh scan --profile iso27002 --format all --output reports --name runner --no-color
           code=$?
           echo "Exit code: $code (1 = findings, which is expected on a default runner image)"
           [ "$code" -le 1 ] || exit "$code"
@@ -113,7 +174,11 @@ jobs:
           $crashed = @($errors | Where-Object Message -Like 'Check failed to run*')
           if ($crashed.Count) { throw "$($crashed.Count) check(s) crashed: $(($crashed.Id) -join ', ')" }
           if ($auto.Count -lt 50) { throw "Only $($auto.Count) automated checks ran" }
-      - name: SSH fleet scan of localhost
+          # The result merges into a fleet report like any Windows result.
+          Import-Module ./WinCompliance.psd1
+          $fleet = Invoke-WCFleetMerge -Path reports/runner.json -OutputDirectory fleet-merge -Quiet
+          if (@($fleet.Hosts)[0].Status -ne 'Completed') { throw 'The result did not merge' }
+      - name: SSH fleet scan of localhost (pwsh controller, sh on the target)
         if: runner.os == 'Linux'
         run: |
           set +e
@@ -128,12 +193,15 @@ jobs:
           echo "Exit code: $code"
           set -e
           pwsh -NoProfile -Command '$s = Get-Content -Raw (Get-ChildItem fleet -Recurse -Filter fleet-summary.json | Select-Object -First 1).FullName | ConvertFrom-Json; $h = @($s.Hosts)[0]; "Status: $($h.Status) $($h.Message)"; if ($h.Status -ne "Completed") { exit 3 }'
-      - name: Scheduled self-scan (register, run, unregister)
+      - name: Scheduled self-scan from a .tar.gz package (register, run, unregister)
         run: |
+          pwsh -NoProfile -File ./wincompliance.ps1 package --output "$RUNNER_TEMP/wincompliance-tool.tar.gz"
           mkdir -p "$RUNNER_TEMP/results"
-          sudo sh deploy/register-wincompliance-scan.sh --tool . --result-path "$RUNNER_TEMP/results" --scan-args "--profile baseline" --run-now
+          sudo sh deploy/register-wincompliance-scan.sh --tool "$RUNNER_TEMP/wincompliance-tool.tar.gz" --result-path "$RUNNER_TEMP/results" \
+            --scan-args "--profile baseline" --random-delay 0 --run-now
           ls -l "$RUNNER_TEMP/results"
           sudo sh -c "ls $RUNNER_TEMP/results/*.json"
+          sudo grep -q '"Status": "Completed"' "$RUNNER_TEMP"/results/*.status.json
           sudo sh deploy/register-wincompliance-scan.sh --unregister
       - uses: actions/upload-artifact@v4
         if: always()

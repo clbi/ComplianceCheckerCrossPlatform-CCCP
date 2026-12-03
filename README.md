@@ -11,8 +11,8 @@ be verified from an endpoint are listed as **manual** items so the report covers
 > Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
 > Många servrar och klienter kan skannas på en gång över WinRM, eller skanna sig själva via GPO/Intune och
 > leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
-> över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) – se
-> [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
+> över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) utan att något
+> behöver installeras på dem: Mac/Linux-delen är skriven i POSIX sh och awk – se [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
 
 ## Features
 
@@ -46,16 +46,19 @@ be verified from an endpoint are listed as **manual** items so the report covers
   See [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md) and [docs/MAC-LINUX.md](docs/MAC-LINUX.md) (Swedish).
 - **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
   for confirmation and saves previous values to a rollback file.
-- **Testable**: all system access goes through a provider object (Windows, Linux, macOS). A mock provider (and JSON machine descriptions
-  in `tests/fixtures`) lets the engine and every check run in Pester on any OS.
+- **Nothing to install on Macs and Linux computers**: they are scanned by a POSIX sh + awk engine
+  (`unix/wincompliance.sh`) that reads the same checks and writes the same results, using only what every macOS
+  and Linux system already has (tested with mawk, gawk, busybox and the macOS awk).
+- **Testable**: all system access goes through a provider (PowerShell on Windows, `unix/lib/provider.awk` on macOS
+  and Linux). JSON machine descriptions in `tests/fixtures` let the engines and every check run in tests on any OS.
 
 ## Requirements
 
-- PowerShell 7.2 or later (`winget install Microsoft.PowerShell`, `brew install --cask powershell`, or the
-  Microsoft package repository on Linux)
-- For live scans: Windows 10/11 or Windows Server 2019/2022/2025, macOS 11+, or a current Linux distribution
-- Run as administrator / root (`sudo pwsh ...`) for full coverage (security policy, audit policy, BitLocker, TPM,
-  `/etc/shadow`, `sshd -T` ...). Without elevation those checks are reported as *Skipped*.
+- Windows: PowerShell 7.2 or later (`winget install Microsoft.PowerShell`); Windows 10/11 or Windows Server 2019+
+- macOS 11+ and Linux: nothing beyond the base system (`sh` and `awk`). PowerShell 7 is only needed on the computer
+  that runs `remote`, `merge` or `package` (any OS)
+- Run as administrator / root for full coverage (security policy, audit policy, BitLocker, TPM, `/etc/shadow`,
+  `sshd -T` ...). Without elevation those checks are reported as *Skipped*.
 
 ## Quick start
 
@@ -72,8 +75,8 @@ pwsh -File .\wincompliance.ps1 scan --profile baseline --format all --output C:\
 # Only browsers, no OS checks
 pwsh -File .\wincompliance.ps1 scan --app chrome,edge,firefox --skip-os
 
-# macOS or Linux (as root for full coverage)
-sudo pwsh ./wincompliance.ps1 scan --profile baseline
+# macOS or Linux (as root for full coverage; no PowerShell needed)
+sudo sh unix/wincompliance.sh scan --profile baseline
 
 # Only the checks for some ISO controls, high severity and above
 pwsh -File .\wincompliance.ps1 scan --control 8.5,8.7 --severity High
@@ -141,7 +144,7 @@ Get-WCCheck | Where-Object { $_.references.iso27002 -contains '8.24' }
 # Push over WinRM: 32 computers at a time, one report per computer plus fleet-report.html
 pwsh -File .\wincompliance.ps1 remote --computers servers.txt --profile baseline
 
-# macOS and Linux over SSH (key-based login, passwordless sudo for pwsh)
+# macOS and Linux over SSH (key-based login; nothing is installed on the targets)
 pwsh -File ./wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user wcaudit --sudo
 
 # Computers that scan themselves (scheduled task as SYSTEM) and deliver to a share
@@ -149,13 +152,13 @@ pwsh -File ./wincompliance.ps1 remote --transport ssh --computers linux.txt --ss
 pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
 
 # Macs and Linux computers that scan themselves (launchd / systemd timer / cron) and deliver to the same place
-sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.zip --result-path /mnt/wincompliance/results
+sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
 ```
 
 Targets need WinRM (for `remote`) and PowerShell 7; the connection itself uses Windows PowerShell 5.1, so
 computers without PowerShell 7 are reported as *NoPwsh* instead of failing silently. Full guide, including
 permissions, Intune, Azure Blob upload, security and troubleshooting: [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md).
-SSH scans need only the OpenSSH client on the controller (any OS) and PowerShell 7 on the targets; see
+SSH scans need only the OpenSSH client on the controller (any OS) and an SSH server on the targets; see
 [docs/MAC-LINUX.md](docs/MAC-LINUX.md) for SSH, launchd, systemd, cron, Ansible and Jamf/Intune.
 
 ## Result statuses
@@ -188,24 +191,28 @@ wincompliance.ps1            CLI (argument parsing, exit codes)
 WinCompliance.psd1/.psm1     Module
 src/Core/                    Engine, catalogue loader, operators, remediation
 src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
-                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not;
-                             macOS/Linux: sysctl, configValue, fileLine, filePermission, kernelModule, mount, sshd,
-                             preference, browserPolicy, command, package
-src/Providers/               WindowsProvider, LinuxProvider, MacProvider (the only code that touches the system)
-                             and MockProvider
+                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not
+src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
+unix/wincompliance.sh        macOS / Linux engine in POSIX sh + awk (no PowerShell): unix/lib/ has the JSON reader,
+                             operators, provider, test types (sysctl, configValue, fileLine, filePermission,
+                             kernelModule, mount, sshd, preference, browserPolicy, command, package, service,
+                             script, shell ...), engine and reports; remote-scan.sh is run by SSH scans
 src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html)
 src/Fleet/                   Remote scans (WinRM, SSH), target lists, tool package, fleet summary and merge
 deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible),
                              Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune),
-                             register-wincompliance-scan.sh (launchd/systemd/cron) and ansible/
+                             register-wincompliance-scan.sh + wincompliance-host-scan.sh (launchd/systemd/cron,
+                             POSIX sh) and ansible/
 checks/os/, checks/linux/,   Data-driven checks per OS family, grouped by area (the folder sets the "os" field)
   checks/macos/
-checks/*/scripts/*.ps1       Script checks for logic that does not fit a data test
+checks/*/scripts/            Script checks for logic that does not fit a data test (.ps1 on Windows, .awk with
+                             JSON metadata on macOS/Linux)
 apps/<name>/app.json         Application module: detection + version rule
 apps/<name>/checks/*         Application checks (JSON or .ps1)
 profiles/*.json              Scan profiles and their parameters
 data/                        ISO 27002 catalogue, Windows / macOS / Linux lifecycle, software lifecycle rules
-tests/                       Pester tests and fixtures (hardened/weak machine descriptions per OS)
+tests/                       Pester tests, sh tests for unix/ (tests/unix) and fixtures (hardened/weak machine
+                             descriptions per OS)
 ```
 
 ## Adding checks and applications
@@ -245,11 +252,14 @@ To keep your own checks outside this repository, put them in a folder with the s
 Install-Module Pester -MinimumVersion 5.5 -Scope CurrentUser
 Invoke-Pester ./tests -ExcludeTag Integration      # unit tests, any OS (mock provider)
 Invoke-Pester ./tests -Tag Integration             # live scan, Windows only (elevated)
+sh tests/unix/run-tests.sh                         # macOS/Linux engine (WC_AWK=gawk|mawk|"busybox awk" ...)
 ```
 
 GitHub Actions runs the unit tests on Windows, Linux and macOS, the integration tests plus a full scan (all report
-formats uploaded as a build artifact) on `windows-latest`, and a live root scan, an SSH fleet scan of localhost and
-the scheduled self-scan on `ubuntu-latest` and `macos-latest`.
+formats uploaded as a build artifact) on `windows-latest`, the macOS/Linux engine tests with mawk, gawk, busybox
+awk, BWK awk and the macOS awk and inside Debian 11, Ubuntu 22.04/24.04, Alpine, Rocky Linux 9 and openSUSE
+containers, and a live root scan with sh, an SSH fleet scan of localhost and the scheduled self-scan on
+`ubuntu-latest` and `macos-latest`.
 
 ## Keeping data current
 

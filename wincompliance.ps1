@@ -27,14 +27,15 @@ USAGE
   wincompliance.ps1 <command> [options]
 
 COMMANDS
-  scan        Run a compliance scan of this computer (Windows, macOS or Linux; default command)
+  scan        Run a compliance scan of this computer (default command). On macOS and Linux the scan
+              runs in unix/wincompliance.sh (POSIX sh + awk, no PowerShell needed on those computers)
   list        List checks (honours --profile, --app, --control, --category, --severity, --os)
   apps        List application modules (and whether they are installed, with --detect)
   profiles    List scan profiles
   controls    List ISO/IEC 27002:2022 controls and how they are assessed
-  remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report
+  remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux: nothing to install) and build a fleet report
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
-  package     Create a .zip of the tool for file shares, GPO and Intune
+  package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
   deploy-pwsh Install PowerShell 7 on remote computers that lack it (changes the targets)
   version     Show version
   help        Show this help
@@ -48,7 +49,7 @@ SCAN OPTIONS
       --control <ids>         Only checks mapped to these ISO 27002 controls (e.g. 8.5,8.7)
       --category <names>      Only these categories
   -s, --severity <level>      Minimum severity: Info, Low, Medium, High, Critical
-  -f, --format <list>         console,json,csv,html,sarif or "all" (default: console,html)
+  -f, --format <list>         console,json,csv,html,sarif or "all" (default: console,html; no sarif on macOS/Linux)
   -o, --output <dir>          Output directory for report files (default: ./reports)
       --name <basename>       Report file base name
       --fail-on <level>       Lowest failed severity that gives exit code 1 (default: Low)
@@ -77,7 +78,7 @@ REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
       --ssh-key <file>        SSH private key file (default: ssh-agent / ~/.ssh config)
       --ssh-option <list>     Extra ssh -o options, comma separated (e.g. StrictHostKeyChecking=accept-new)
       --sudo                  Run the scan with "sudo -n" on the target (needs passwordless sudo for the account)
-      --pwsh-path <path>      Path to pwsh on the targets (default: PATH and the usual install folders)
+      --pwsh-path <path>      WinRM: path to pwsh on the Windows targets (default: PATH and the usual install folders)
       --keep-remote-files     Do not delete the temporary folder on the targets (troubleshooting)
       --input <dirs>          merge: folders or files with collected results
       --max-age <days>        merge: mark results older than this as stale
@@ -97,6 +98,7 @@ EXAMPLES
   wincompliance.ps1 remote --ad-searchbase "OU=Servers,DC=corp,DC=example" --credential
   wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
   wincompliance.ps1 package --output \\srv\WinCompliance$\wincompliance.zip
+  wincompliance.ps1 package --output ./wincompliance-tool.tar.gz
 '@
 
 function Get-Options {
@@ -123,6 +125,38 @@ function Get-Options {
     return $opts
 }
 
+function Test-WCUnixDataFile([string]$Path) {
+    <# True when a --data machine description is a macOS or Linux computer. #>
+    try { $f = [string]((Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json).os.Family) } catch { return $false }
+    return $f -in 'macOS', 'Linux'
+}
+
+function Invoke-WCUnixEngine {
+    <#
+    Hands a scan over to the POSIX sh engine (unix/wincompliance.sh): macOS and Linux are scanned without
+    PowerShell, so the same command line works on every system.
+    #>
+    param([string]$Command, $Options)
+    if ($Options.remediate) { throw 'Remediation (--remediate) is only available on Windows.' }
+    $sh = Get-Command -Name sh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $sh) { throw 'Scanning a macOS or Linux machine description needs a POSIX shell (sh), for example from Git for Windows or WSL.' }
+    # sh on Windows (Git for Windows, MSYS2) treats "\" as an ordinary character, so dirname and path joins
+    # only work on paths with forward slashes ("D:/a/b" is understood).
+    $slash = { param([string]$p) if ($IsWindows) { $p -replace '\\', '/' } else { $p } }
+    $argv = [System.Collections.Generic.List[string]]::new()
+    $argv.Add((& $slash (Join-Path $PSScriptRoot 'unix/wincompliance.sh'))); $argv.Add($Command)
+    foreach ($k in 'profile', 'app', 'check', 'control', 'category', 'tag', 'severity', 'format', 'output', 'name', 'fail-on', 'checks-path', 'data', 'now') {
+        if ($Options[$k]) {
+            $v = [string]$Options[$k]
+            if ($k -in 'output', 'checks-path', 'data') { $v = & $slash $v }
+            $argv.Add("--$k"); $argv.Add($v)
+        }
+    }
+    foreach ($k in 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet') { if ($Options[$k]) { $argv.Add("--$k") } }
+    & $sh.Source @argv
+    exit $LASTEXITCODE
+}
+
 function Split-List([string]$Value) { if ($Value) { @($Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) } else { @() } }
 
 try {
@@ -130,6 +164,9 @@ try {
     $command = if ($o._.Count) { $o._[0].ToLowerInvariant() } else { 'scan' }
     if ($o.help) { $command = 'help' }
     $contentPath = Split-List $o.'checks-path'
+    if ($command -in 'scan', 'apps' -and $(if ($o.data) { Test-WCUnixDataFile $o.data } else { -not $IsWindows })) {
+        Invoke-WCUnixEngine -Command $command -Options $o
+    }
     $provider = if ($o.data) { New-WCMockProvider -Path $o.data } else { $null }
     $profileName = if ($o.profile) { $o.profile } else { 'iso27002' }
 
@@ -292,9 +329,10 @@ try {
 
         'package' {
             $target = if ($o.output) { $o.output } else { Join-Path (Get-Location) 'wincompliance-tool.zip' }
-            if ((Test-Path -LiteralPath $target -PathType Container) -or $target -notmatch '\.zip$') { $target = Join-Path $target 'wincompliance-tool.zip' }
+            if ((Test-Path -LiteralPath $target -PathType Container) -or $target -notmatch '\.(zip|tar\.gz|tgz)$') { $target = Join-Path $target 'wincompliance-tool.zip' }
             $profileFile = if ($o.profile -and $o.profile -match '\.json$' -and (Test-Path -LiteralPath $o.profile)) { $o.profile } else { $null }
-            $pkg = New-WCToolPackage -ContentPath $contentPath -ProfileFile $profileFile -Path $target
+            $pkgFormat = if ($target -match '\.(tar\.gz|tgz)$') { 'TarGz' } else { 'Zip' }
+            $pkg = New-WCToolPackage -ContentPath $contentPath -ProfileFile $profileFile -Path $target -Format $pkgFormat
             Write-Host "Package written: $((Resolve-Path -LiteralPath $target).Path) ($($pkg.Files) files, $([math]::Round($pkg.Bytes.Length / 1KB)) KB)"
             if ($pkg.ScanArguments.Count) { Write-Host "Pass these scan options to Invoke-WCHostScan.ps1 -ScanArguments: $($pkg.ScanArguments -join ' ')" }
             exit 0

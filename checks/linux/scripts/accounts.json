@@ -1,0 +1,306 @@
+{
+  "$comment": "Script checks: the logic is the awk function script_<function> in the .awk file next to this file (see docs/ADDING-CHECKS.md).",
+  "checks": [
+    {
+      "id": "WC-LNX-ACC-020",
+      "title": "No account has an empty password",
+      "severity": "Critical",
+      "category": "Accounts and password policy",
+      "description": "Checks /etc/shadow (and /etc/passwd) for accounts with an empty password field.",
+      "rationale": "An account without a password can be used by anyone who can reach a login prompt.",
+      "remediation": "Lock the account (\"passwd -l <user>\") or set a password.",
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_020"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-021",
+      "title": "Only root has user id 0",
+      "severity": "Critical",
+      "category": "Accounts and password policy",
+      "description": "Checks /etc/passwd for accounts other than root with UID 0.",
+      "rationale": "Extra UID 0 accounts are full administrators that are easy to overlook (a classic backdoor).",
+      "remediation": "Remove the account or give it a unique, non-zero UID.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.16"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_021"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-022",
+      "title": "User and group ids and names are unique",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Checks /etc/passwd and /etc/group for duplicate UIDs, GIDs, user names and group names.",
+      "rationale": "Shared ids mix up file ownership and audit trails: actions cannot be tied to one person.",
+      "remediation": "Give every account and group a unique id (usermod -u / groupmod -g) and fix file ownership.",
+      "references": {
+        "iso27002": [
+          "5.16",
+          "8.15"
+        ],
+        "cisControls": [
+          "5.1"
+        ],
+        "nist": [
+          "IA-2",
+          "AC-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_022"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-023",
+      "title": "System accounts cannot log in",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Checks that accounts with a UID below UID_MIN (except root, sync, shutdown and halt) have nologin or false as shell.",
+      "rationale": "Service accounts with a shell can be used interactively if their password or key leaks.",
+      "remediation": "Run \"usermod -s $(command -v nologin) <account>\" for each listed account.",
+      "references": {
+        "iso27002": [
+          "5.16",
+          "8.2"
+        ],
+        "cisControls": [
+          "5.3",
+          "4.7"
+        ],
+        "nist": [
+          "AC-2",
+          "CM-6"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_023"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-024",
+      "title": "Default umask is 027 or stricter",
+      "severity": "Low",
+      "level": "high",
+      "category": "Accounts and password policy",
+      "description": "Checks UMASK in /etc/login.defs and umask lines in /etc/profile, /etc/profile.d/*.sh and /etc/bash.bashrc (bashrc).",
+      "rationale": "A permissive umask makes new files readable by every user on the system.",
+      "remediation": "Set \"UMASK 027\" in /etc/login.defs and \"umask 027\" in /etc/profile.d/50-umask.sh.",
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_024"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-025",
+      "title": "Idle shell sessions time out",
+      "severity": "Low",
+      "category": "Accounts and password policy",
+      "description": "Checks for TMOUT (1 .. profile InactivityTimeoutSeconds) in /etc/profile, /etc/profile.d/*.sh or /etc/bash.bashrc.",
+      "rationale": "Unattended shells, especially root shells, can be taken over.",
+      "remediation": "Create /etc/profile.d/50-tmout.sh with \"readonly TMOUT=900; export TMOUT\".",
+      "references": {
+        "iso27002": [
+          "7.7",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-12"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_025"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-026",
+      "title": "Existing passwords expire within the maximum password age",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Checks the maximum password age of every account with a password in /etc/shadow (profile MaxPasswordAgeDays).",
+      "rationale": "login.defs only applies to new accounts; existing accounts keep the old setting.",
+      "remediation": "Run \"chage --maxdays 365 <user>\" for each listed account.",
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_026"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-027",
+      "title": "Stored password hashes use strong algorithms",
+      "severity": "High",
+      "category": "Accounts and password policy",
+      "description": "Checks that no password in /etc/shadow uses DES or MD5 ($1$) hashing.",
+      "rationale": "DES and MD5-crypt hashes are cracked in minutes once the shadow file leaks.",
+      "remediation": "Make sure ENCRYPT_METHOD is SHA512 or YESCRYPT and have the listed users change their password (passwd -e <user>).",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.11"
+        ],
+        "nist": []
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_027"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-028",
+      "title": "Locked accounts stay locked long enough",
+      "severity": "Low",
+      "category": "Accounts and password policy",
+      "description": "Checks unlock_time in /etc/security/faillock.conf (0 = until an administrator unlocks, otherwise >= profile LockoutDurationMinutes).",
+      "rationale": "A short lockout only slows password guessing down a little.",
+      "remediation": "Set \"unlock_time = 900\" (seconds) in /etc/security/faillock.conf.",
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "4.10"
+        ],
+        "nist": [
+          "AC-7"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_028"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-029",
+      "title": "Password reuse is prevented",
+      "severity": "Low",
+      "category": "Accounts and password policy",
+      "description": "Checks remember in /etc/security/pwhistory.conf or on the pam_pwhistory / pam_unix line (>= profile PasswordHistory).",
+      "rationale": "Without history users can switch back to a password that has leaked.",
+      "remediation": "Add \"password requisite pam_pwhistory.so remember=24 use_authtok\" before pam_unix in the PAM password stack, or set \"remember = 24\" in /etc/security/pwhistory.conf.",
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_029"
+      }
+    },
+    {
+      "id": "WC-LNX-ACC-030",
+      "title": "The desktop locks the screen when idle",
+      "severity": "Medium",
+      "platforms": [
+        "Client"
+      ],
+      "category": "Accounts and password policy",
+      "description": "Checks GNOME system settings (dconf databases in /etc/dconf/db) for lock-enabled=true and idle-delay between 1 and the profile inactivity limit. Not applicable without GNOME.",
+      "rationale": "An unlocked, unattended desktop gives anyone nearby the user's access.",
+      "remediation": "Create /etc/dconf/db/local.d/00-screensaver with [org/gnome/desktop/session] idle-delay=uint32 900 and [org/gnome/desktop/screensaver] lock-enabled=true lock-delay=uint32 0, lock the keys in /etc/dconf/db/local.d/locks and run \"dconf update\".",
+      "references": {
+        "iso27002": [
+          "7.7",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-11"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_acc_030"
+      }
+    },
+    {
+      "id": "WC-LNX-PRIV-010",
+      "title": "Few accounts have administrator (sudo) rights",
+      "severity": "Medium",
+      "category": "Privileged access",
+      "description": "Counts the members of the sudo, wheel and admin groups (profile MaxLocalAdmins).",
+      "rationale": "Every administrator account is a path to full control; keep the number small and reviewed.",
+      "remediation": "Remove accounts that do not need administrator rights from the sudo/wheel/admin groups (gpasswd -d <user> sudo).",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_priv_010"
+      }
+    }
+  ]
+}

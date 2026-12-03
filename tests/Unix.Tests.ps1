@@ -3,9 +3,15 @@ BeforeAll {
     $script:root = Split-Path -Parent $PSScriptRoot
     $script:fixtures = Join-Path $PSScriptRoot 'fixtures'
     $script:now = [datetime]'2026-12-01T12:00:00'
+    # macOS and Linux are scanned by the POSIX sh engine (unix/wincompliance.sh); these tests run it on the
+    # machine descriptions and read its JSON results, exactly as "wincompliance.ps1 merge" does.
     $script:scan = @{}
-    foreach ($n in 'linux-hardened', 'linux-weak', 'macos-hardened', 'macos-weak') {
-        $script:scan[$n] = Invoke-WCScan -ProfileName iso27002 -Provider (New-WCMockProvider -Path "$fixtures/$n.json") -Now $now
+    if (-not $IsWindows) {
+        $out = Join-Path $TestDrive 'unix'
+        foreach ($n in 'linux-hardened', 'linux-weak', 'macos-hardened', 'macos-weak') {
+            & sh (Join-Path $root 'unix/wincompliance.sh') scan --data "$fixtures/$n.json" --now '2026-12-01T12:00:00' --format json --output $out --name $n --silent
+            $script:scan[$n] = Get-Content -Raw -LiteralPath (Join-Path $out "$n.json") | ConvertFrom-Json
+        }
     }
     function script:Get-Status($Scan, [string]$Id) { ($Scan.Results | Where-Object Id -EQ $Id).Status }
 }
@@ -40,7 +46,7 @@ Describe 'Check catalog for macOS and Linux' {
     }
 }
 
-Describe 'Scanning a hardened Linux server' {
+Describe 'Scanning a hardened Linux server' -Skip:($IsWindows) {
     It 'has no failures or errors' {
         $bad = @($scan['linux-hardened'].Results | Where-Object Status -In 'Fail', 'Error' | ForEach-Object { "$($_.Id): $($_.Message)" })
         $bad | Should -BeNullOrEmpty
@@ -60,7 +66,7 @@ Describe 'Scanning a hardened Linux server' {
     It 'returns exit code 0' { Get-WCExitCode -ScanResult $scan['linux-hardened'] | Should -Be 0 }
 }
 
-Describe 'Scanning a weak Linux desktop' {
+Describe 'Scanning a weak Linux desktop' -Skip:($IsWindows) {
     It 'finds <Id>' -ForEach @(
         @{ Id = 'WC-LNX-SSH-001' }, @{ Id = 'WC-LNX-SSH-009' }, @{ Id = 'WC-LNX-KRN-001' }, @{ Id = 'WC-LNX-FS-001' }, @{ Id = 'WC-LNX-FS-009' }
         @{ Id = 'WC-LNX-FILE-001' }, @{ Id = 'WC-LNX-FILE-007' }, @{ Id = 'WC-LNX-ACC-001' }, @{ Id = 'WC-LNX-ACC-020' }, @{ Id = 'WC-LNX-ACC-021' }
@@ -86,7 +92,7 @@ Describe 'Scanning a weak Linux desktop' {
     }
 }
 
-Describe 'Scanning a hardened Mac' {
+Describe 'Scanning a hardened Mac' -Skip:($IsWindows) {
     It 'has no failures or errors' {
         $bad = @($scan['macos-hardened'].Results | Where-Object Status -In 'Fail', 'Error' | ForEach-Object { "$($_.Id): $($_.Message)" })
         $bad | Should -BeNullOrEmpty
@@ -101,7 +107,7 @@ Describe 'Scanning a hardened Mac' {
     It 'detects applications in /Applications' { ($scan['macos-hardened'].Apps | Where-Object Name -EQ 'firefox').Detected | Should -BeTrue }
 }
 
-Describe 'Scanning a weak Mac' {
+Describe 'Scanning a weak Mac' -Skip:($IsWindows) {
     It 'finds <Id>' -ForEach @(
         @{ Id = 'WC-MAC-CRY-001' }, @{ Id = 'WC-MAC-SYS-001' }, @{ Id = 'WC-MAC-SYS-002' }, @{ Id = 'WC-MAC-SYS-003' }, @{ Id = 'WC-MAC-ACC-001' }
         @{ Id = 'WC-MAC-ACC-002' }, @{ Id = 'WC-MAC-ACC-006' }, @{ Id = 'WC-MAC-ACC-009' }, @{ Id = 'WC-MAC-ACC-020' }, @{ Id = 'WC-MAC-ACC-025' }
@@ -138,92 +144,20 @@ Describe 'File mode operator' {
     }
 }
 
-Describe 'Unix parsers' {
-    It 'parses sshd -T output' {
-        InModuleScope WinCompliance {
-            $h = ConvertFrom-WCSshdConfig -Lines @('PermitRootLogin no', 'ciphers aes256-gcm@openssh.com', 'Subsystem sftp internal', 'subsystem x y')
-            $h.permitrootlogin | Should -Be 'no'
-            $h.subsystem | Should -Be 'sftp internal, x y'
-        }
+Describe 'The PowerShell engine leaves macOS and Linux to the sh engine' {
+    It 'refuses to scan a macOS or Linux machine description and points to unix/wincompliance.sh' {
+        { Invoke-WCScan -Provider (New-WCMockProvider -Path "$fixtures/linux-weak.json") } | Should -Throw '*unix/wincompliance.sh*'
     }
-    It 'parses Linux and macOS mount tables' {
-        InModuleScope WinCompliance {
-            $m = @(ConvertFrom-WCMountTable -Lines @('tmpfs /tmp tmpfs rw,nosuid,nodev 0 0', '/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)', '/dev/sdb1 /mnt/my\040disk ext4 rw 0 0'))
-            $m[0].Options | Should -Contain 'nosuid'
-            $m[1].Target | Should -Be '/'
-            $m[1].Options | Should -Contain 'read-only'
-            $m[2].Target | Should -Be '/mnt/my disk'
-        }
+    It 'hands "wincompliance.ps1 scan --data" over to the sh engine' -Skip:($IsWindows) {
+        $o = Join-Path $TestDrive 'cli'
+        & pwsh -NoProfile -File (Join-Path $root 'wincompliance.ps1') scan --data "$fixtures/macos-weak.json" --format json --output $o --name m -q
+        $LASTEXITCODE | Should -Be 1
+        (Get-Content -Raw "$o/m.json" | ConvertFrom-Json).Tool.Engine | Should -Be 'posix-sh'
     }
-    It 'turns systemctl show output into a service record' {
-        InModuleScope WinCompliance {
-            $s = ConvertFrom-WCSystemdService -Name 'ssh.service' -Lines @('LoadState=loaded', 'UnitFileState=enabled', 'ActiveState=active')
-            $s.Enabled | Should -BeTrue; $s.InUse | Should -BeTrue; $s.Status | Should -Be 'Running'
-            $m = ConvertFrom-WCSystemdService -Name 'x.socket' -Lines @('LoadState=masked', 'UnitFileState=masked', 'ActiveState=inactive')
-            $m.StartType | Should -Be 'Masked'; $m.InUse | Should -BeFalse
-            ConvertFrom-WCSystemdService -Name 'none' -Lines @('LoadState=not-found') | Should -BeNullOrEmpty
-        }
-    }
-    It 'reads config values the way daemons do (last one wins, comments ignored)' {
-        InModuleScope WinCompliance {
-            Get-WCConfigValue -Lines @('PASS_MAX_DAYS 99999', '# PASS_MAX_DAYS 1', 'PASS_MAX_DAYS   90  # policy') -Key PASS_MAX_DAYS | Should -Be '90'
-            Get-WCConfigValue -Lines @('minlen = 14') -Key minlen | Should -Be '14'
-            Get-WCConfigValue -Lines @('Storage="persistent"') -Key Storage -Separator '=' | Should -Be 'persistent'
-        }
-    }
-    It 'reads accounts and group members' {
-        InModuleScope WinCompliance -Parameters @{ fx = $fixtures } {
-            $p = New-WCMockProvider -Path "$fx/linux-weak.json"
-            @(Get-WCUnixAccount $p | Where-Object Uid -EQ 0).Name | Should -Be @('root', 'toor')
-            @(Get-WCUnixGroupMember $p 'sudo' | ForEach-Object { $_ }) | Should -Contain 'svc'
-        }
-    }
-}
-
-Describe 'Unix test types' {
-    BeforeAll {
-        $script:p = New-WCMockProvider -Data @{
-            os          = @{ Family = 'Linux' }
-            sysctl      = @{ 'kernel.randomize_va_space' = '2' }
-            fileContent = @{ '/etc/ssh/sshd_config.d/10-a.conf' = 'PermitRootLogin no'; '/etc/ssh/sshd_config.d/20-b.conf' = "X11Forwarding yes`nMaxAuthTries 3" }
-            files       = @{ '/etc/shadow' = @{ Mode = '0640'; Owner = 'root'; Group = 'shadow' }; '/etc/passwd' = @{ Mode = '0666'; Owner = 'root'; Group = 'root' } }
-            mounts      = @(@{ Target = '/tmp'; FsType = 'tmpfs'; Options = @('rw', 'nosuid', 'nodev') })
-            kernelModules = @{ cramfs = @{ InstallDisabled = $true }; usb_storage = @{ Loaded = $true } }
-            software    = @(@{ Name = 'openssh-server'; Version = '9.6' })
-            commands    = @{ 'mokutil --sb-state' = 'SecureBoot enabled'; 'pgrep -x ARDAgent' = @{ exitCode = 1; output = @() } }
-            policies    = @{ chrome = @{ SafeBrowsingProtectionLevel = 1; ExtensionSettings = @{ '*' = @{ installation_mode = 'blocked' } } } }
-            preferences = @{ 'com.apple.screensaver' = @{ idleTime = 600 } }
-        }
-    }
-    It '<Name>' -ForEach @(
-        @{ Name = 'sysctl matches'; Test = @{ type = 'sysctl'; name = 'kernel.randomize_va_space'; expected = 2 }; Status = 'Pass' }
-        @{ Name = 'sysctl missing uses the default'; Test = @{ type = 'sysctl'; name = 'net.ipv4.ip_forward'; expected = 0; onMissing = 'pass' }; Status = 'Pass' }
-        @{ Name = 'fileLine finds a line in a wildcard path'; Test = @{ type = 'fileLine'; path = '/etc/ssh/sshd_config.d/*.conf'; pattern = '^X11Forwarding\s+yes'; expected = $false }; Status = 'Fail' }
-        @{ Name = 'configValue across files'; Test = @{ type = 'configValue'; path = '/etc/ssh/sshd_config.d/*.conf'; key = 'MaxAuthTries'; operator = 'le'; expected = 4 }; Status = 'Pass' }
-        @{ Name = 'filePermission accepts a stricter mode'; Test = @{ type = 'filePermission'; path = '/etc/shadow'; maxMode = '0640'; owner = 'root'; group = @('root', 'shadow') }; Status = 'Pass' }
-        @{ Name = 'filePermission rejects a looser mode'; Test = @{ type = 'filePermission'; path = '/etc/passwd'; maxMode = '0644' }; Status = 'Fail' }
-        @{ Name = 'filePermission on a missing file'; Test = @{ type = 'filePermission'; path = '/etc/nothing'; maxMode = '0644' }; Status = 'NotApplicable' }
-        @{ Name = 'mount options present'; Test = @{ type = 'mount'; target = '/tmp'; options = @('nosuid', 'nodev') }; Status = 'Pass' }
-        @{ Name = 'mount option missing'; Test = @{ type = 'mount'; target = '/tmp'; options = @('noexec') }; Status = 'Fail' }
-        @{ Name = 'separate mount missing'; Test = @{ type = 'mount'; target = '/var/log'; separate = $true }; Status = 'Fail' }
-        @{ Name = 'kernel module disabled'; Test = @{ type = 'kernelModule'; name = 'cramfs' }; Status = 'Pass' }
-        @{ Name = 'kernel module loaded'; Test = @{ type = 'kernelModule'; name = 'usb_storage' }; Status = 'Fail' }
-        @{ Name = 'kernel module not present'; Test = @{ type = 'kernelModule'; name = 'hfs' }; Status = 'Pass' }
-        @{ Name = 'package installed'; Test = @{ type = 'package'; name = '^openssh-server$'; installed = $true }; Status = 'Pass' }
-        @{ Name = 'package must not be installed'; Test = @{ type = 'package'; name = '^telnetd$'; installed = $false }; Status = 'Pass' }
-        @{ Name = 'command output'; Test = @{ type = 'command'; command = 'mokutil'; arguments = @('--sb-state'); operator = 'match'; expected = 'SecureBoot enabled' }; Status = 'Pass' }
-        @{ Name = 'command exit code'; Test = @{ type = 'command'; command = 'pgrep'; arguments = @('-x', 'ARDAgent'); property = 'ExitCode'; expected = 1 }; Status = 'Pass' }
-        @{ Name = 'command not available'; Test = @{ type = 'command'; command = 'nothing'; operator = 'match'; expected = 'x'; onMissing = 'notApplicable' }; Status = 'NotApplicable' }
-        @{ Name = 'browser policy value'; Test = @{ type = 'browserPolicy'; product = 'chrome'; name = 'SafeBrowsingProtectionLevel'; expected = 1 }; Status = 'Pass' }
-        @{ Name = 'browser policy nested value'; Test = @{ type = 'browserPolicy'; product = 'chrome'; name = 'ExtensionSettings/*/installation_mode'; expected = 'blocked' }; Status = 'Pass' }
-        @{ Name = 'browser policy missing'; Test = @{ type = 'browserPolicy'; product = 'chrome'; name = 'PasswordManagerEnabled'; expected = $false }; Status = 'Fail' }
-        @{ Name = 'macOS preference'; Test = @{ type = 'preference'; domain = 'com.apple.screensaver'; key = 'idleTime'; operator = 'between'; expected = @(1, 900) }; Status = 'Pass' }
-    ) {
-        (Invoke-WCTest -Test $Test -Provider $p -Context @{ Parameters = @{} }).Status | Should -Be $Status
-    }
-    It 'reports sshd settings as not applicable when OpenSSH server is missing' {
-        $none = New-WCMockProvider -Data @{ os = @{ Family = 'Linux' }; sshd = $null }
-        (Invoke-WCTest -Test @{ type = 'sshd'; key = 'permitrootlogin'; expected = 'no' } -Provider $none -Context @{}).Status | Should -Be 'NotApplicable'
+    It 'loads the same check id once per operating system' {
+        $eol = @(Get-WCCheck | Where-Object Id -EQ 'WC-EOL-001')
+        $eol.Count | Should -Be 2
+        ($eol | ForEach-Object { $_.os -join ',' } | Sort-Object) -join ' ' | Should -Be 'macOS,Linux Windows'
     }
 }
 
@@ -241,31 +175,40 @@ Describe 'SSH fleet scanning' {
     }
     It 'builds a POSIX remote command that streams the tool and cleans up' {
         InModuleScope WinCompliance {
-            $c = New-WCSshRemoteCommand -ScanArguments '--profile', 'baseline' -TimeoutSeconds 600 -Sudo
+            $c = New-WCSshRemoteCommand -ScanArguments '--profile', 'baseline' -Sudo
             $c | Should -BeLike "sh -c '*'"
-            $c | Should -Match 'trap "rm -rf \$d" EXIT'
-            $c | Should -Match 'sudo -n "\$P" .*Invoke-WCHostScan\.ps1'
-            $c | Should -Match '-PassThruJson -ScanArguments "--profile baseline"'
+            $c | Should -Match 'trap "rm -rf \\"\$d\\"" EXIT'
+            $c | Should -Match 'gzip -dc \| tar -xf -'
+            $c | Should -Match "sudo -n /bin/sh unix/remote-scan\.sh --profile baseline'$"
+            $c | Should -Not -Match 'pwsh'
             $c.Substring(7, $c.Length - 8) | Should -Not -Match "'"
-            New-WCSshRemoteCommand -ScanArguments @() | Should -Not -Match 'ScanArguments'
+            New-WCSshRemoteCommand -ScanArguments @() | Should -Match "/bin/sh unix/remote-scan\.sh'$"
         }
     }
     It 'refuses arguments that could break out of the remote shell' {
         InModuleScope WinCompliance {
             { New-WCSshRemoteCommand -ScanArguments '--check', 'x;rm -rf /' } | Should -Throw '*Unsupported character*'
             { New-WCSshRemoteCommand -ScanArguments '--app', "a'b" } | Should -Throw '*Unsupported character*'
-            { New-WCSshRemoteCommand -PwshPath '/opt/$(id)/pwsh' } | Should -Throw '*Unsupported character*'
         }
     }
-    It 'reads the result line and maps failures to statuses' {
+    It 'reads the result and maps failures to statuses' {
         InModuleScope WinCompliance {
-            $ok = ConvertFrom-WCSshOutput -Target 'a' -ExitCode 1 -StdOut "noise`nWINCOMPLIANCE-RESULT:{`"Status`":`"Completed`",`"ExitCode`":1,`"ComputerName`":`"a`"}`n" -StdErr '' -DurationSeconds 3
-            $ok.Status | Should -Be 'Completed'; $ok.ExitCode | Should -Be 1; $ok.DurationSeconds | Should -Be 3
-            (ConvertFrom-WCSshOutput -Target 'a' -ExitCode 3 -StdOut 'WINCOMPLIANCE-NOPWSH' -StdErr '').Status | Should -Be 'NoPwsh'
+            $json = '{"Tool":{"Name":"WinCompliance"}}'
+            $ms = [IO.MemoryStream]::new(); $gz = [IO.Compression.GZipStream]::new($ms, [IO.Compression.CompressionMode]::Compress)
+            $b = [Text.Encoding]::UTF8.GetBytes($json); $gz.Write($b, 0, $b.Length); $gz.Close()
+            $b64 = [Convert]::ToBase64String($ms.ToArray())
+            $stdout = "noise`nWINCOMPLIANCE-EXIT:1`nWINCOMPLIANCE-HOST:web1`nWINCOMPLIANCE-GZIP-BEGIN`n$($b64.Substring(0, 10))`n$($b64.Substring(10))`nWINCOMPLIANCE-GZIP-END`n"
+            $ok = ConvertFrom-WCSshOutput -Target 'a' -ExitCode 1 -StdOut $stdout -StdErr '' -DurationSeconds 3
+            $ok.Status | Should -Be 'Completed'; $ok.ExitCode | Should -Be 1; $ok.ComputerName | Should -Be 'web1'; $ok.DurationSeconds | Should -Be 3
+            ConvertFrom-WCGzipBase64 $ok.JsonGzip | Should -Be $json
+            $plain = ConvertFrom-WCSshOutput -Target 'a' -ExitCode 0 -StdOut "WINCOMPLIANCE-EXIT:0`nWINCOMPLIANCE-JSON-BEGIN`n$json`nWINCOMPLIANCE-JSON-END" -StdErr ''
+            $plain.Status | Should -Be 'Completed'; ($plain.Json | ConvertFrom-Json).Tool.Name | Should -Be 'WinCompliance'
             $u = ConvertFrom-WCSshOutput -Target 'a' -ExitCode 255 -StdOut '' -StdErr 'ssh: connect to host a port 22: Connection refused'
             $u.Status | Should -Be 'Unreachable'; $u.Message | Should -Match 'refused'
             (ConvertFrom-WCSshOutput -Target 'a' -ExitCode 1 -StdOut '' -StdErr 'sudo: a password is required').Message | Should -Match 'passwordless sudo'
-            (ConvertFrom-WCSshOutput -Target 'a' -ExitCode 1 -StdOut 'WINCOMPLIANCE-RESULT:{bad' -StdErr '').Status | Should -Be 'Failed'
+            $e = ConvertFrom-WCSshOutput -Target 'a' -ExitCode 2 -StdOut "WINCOMPLIANCE-EXIT:2`nWINCOMPLIANCE-ERROR:wincompliance: unknown profile" -StdErr ''
+            $e.Status | Should -Be 'Failed'; $e.Message | Should -Match 'unknown profile'
+            (ConvertFrom-WCSshOutput -Target 'a' -ExitCode 1 -StdOut "WINCOMPLIANCE-GZIP-BEGIN`nabc" -StdErr '').Status | Should -Be 'Failed'
         }
     }
 }
@@ -273,7 +216,7 @@ Describe 'SSH fleet scanning' {
 Describe 'Invoke-WCRemoteScan -Transport SSH (transport mocked)' {
     BeforeAll {
         $script:out = Join-Path $TestDrive 'ssh-fleet'
-        $text = $scan['linux-weak'] | ConvertTo-Json -Depth 12
+        $text = if ($scan['linux-weak']) { $scan['linux-weak'] | ConvertTo-Json -Depth 12 } else { Invoke-WCScan -Provider (New-WCMockProvider -Path "$fixtures/weak.json") -Now $now | ConvertTo-Json -Depth 12 }
         $bytes = [Text.Encoding]::UTF8.GetBytes($text)
         $ms = [IO.MemoryStream]::new()
         $gz = [IO.Compression.GZipStream]::new($ms, [IO.Compression.CompressionMode]::Compress)
@@ -282,7 +225,7 @@ Describe 'Invoke-WCRemoteScan -Transport SSH (transport mocked)' {
         Mock -ModuleName WinCompliance Invoke-WCSshTransport {
             [pscustomobject]@{ Target = 'root@lnx1:2222'; Status = 'Completed'; ExitCode = 1; JsonGzip = $weakJson; DurationSeconds = 12 }
             [pscustomobject]@{ Target = 'lnx2'; Status = 'Unreachable'; Message = 'Connection timed out'; DurationSeconds = 20 }
-            [pscustomobject]@{ Target = 'mac1'; Status = 'NoPwsh'; ExitCode = 3; Message = 'PowerShell 7 (pwsh) was not found on the target.'; DurationSeconds = 2 }
+            [pscustomobject]@{ Target = 'mac1'; Status = 'Failed'; ExitCode = 2; Message = 'The scan failed on the target: unknown profile'; DurationSeconds = 2 }
         }.GetNewClosure()
         $script:fleet = Invoke-WCRemoteScan -ComputerName 'root@lnx1:2222', 'lnx2', 'mac1' -Transport SSH -SshUser ops -SshKey '~/.ssh/id_ed25519' `
             -SshOption 'StrictHostKeyChecking=accept-new' -Sudo -ProfileName baseline -OutputDirectory $out -Quiet
@@ -290,17 +233,18 @@ Describe 'Invoke-WCRemoteScan -Transport SSH (transport mocked)' {
     It 'passes the SSH settings and a remote command to the transport' {
         Should -Invoke -ModuleName WinCompliance Invoke-WCSshTransport -Times 1 -Exactly -Scope Describe -ParameterFilter {
             $User -eq 'ops' -and $IdentityFile -eq '~/.ssh/id_ed25519' -and $SshOption -contains 'StrictHostKeyChecking=accept-new' -and
-            $RemoteCommand -match 'sudo -n' -and $RemoteCommand -match '--profile baseline' -and $Package.Length -gt 1000 -and $Target.Count -eq 3
+            $RemoteCommand -match 'sudo -n' -and $RemoteCommand -match '--profile baseline' -and $Package.Length -gt 1000 -and $Target.Count -eq 3 -and
+            $Package[0] -eq 0x1f -and $Package[1] -eq 0x8b
         }
     }
     It 'records each computer by host name with its status' {
         $hosts = @($fleet.Hosts)
         ($hosts | Where-Object Name -EQ 'lnx1').Status | Should -Be 'Completed'
         ($hosts | Where-Object Name -EQ 'lnx2').Status | Should -Be 'Unreachable'
-        ($hosts | Where-Object Name -EQ 'mac1').Status | Should -Be 'NoPwsh'
+        ($hosts | Where-Object Name -EQ 'mac1').Status | Should -Be 'Failed'
     }
     It 'shows the operating system family in the fleet summary' {
-        ($fleet.Hosts | Where-Object Name -EQ 'lnx1').Family | Should -Be 'Linux'
+        ($fleet.Hosts | Where-Object Name -EQ 'lnx1').Family | Should -Be $(if ($IsWindows) { 'Windows' } else { 'Linux' })
     }
 }
 
@@ -325,10 +269,24 @@ Describe 'SSH scan end to end with a stand-in ssh client' -Skip:($IsWindows) {
     }
 }
 
-Describe 'register-wincompliance-scan.sh' -Skip:($IsWindows) {
-    It 'is valid POSIX shell' {
-        & sh -n (Join-Path $root 'deploy/register-wincompliance-scan.sh')
+Describe 'register-wincompliance-scan.sh and wincompliance-host-scan.sh' -Skip:($IsWindows) {
+    It '<File> is valid POSIX shell' -ForEach @(
+        @{ File = 'deploy/register-wincompliance-scan.sh' }, @{ File = 'deploy/wincompliance-host-scan.sh' }
+        @{ File = 'unix/wincompliance.sh' }, @{ File = 'unix/remote-scan.sh' }, @{ File = 'unix/lib/run.sh' }
+    ) {
+        & sh -n (Join-Path $root $File)
         $LASTEXITCODE | Should -Be 0
+    }
+    It 'delivers a result and a status file from a .tar.gz package' {
+        $pkg = Join-Path $TestDrive 'tool.tar.gz'
+        $null = New-WCToolPackage -Format TarGz -Path $pkg
+        $res = Join-Path $TestDrive 'delivered'
+        $out = & sh (Join-Path $root 'deploy/wincompliance-host-scan.sh') --tool $pkg --result-path $res --name pc1 --scan-args '--check WC-LNX-SSH-001,WC-MAC-SYS-001'
+        $LASTEXITCODE | Should -BeIn 0, 1 -Because ($out -join ' ')
+        Test-Path "$res/pc1.json" | Should -BeTrue
+        Test-Path "$res/pc1.html" | Should -BeTrue
+        (Get-Content -Raw "$res/pc1.status.json" | ConvertFrom-Json).HostStatus.Status | Should -Be 'Completed'
+        @(Import-WCFleetResult -Path $res).Count | Should -Be 1
     }
     It 'prints its usage' {
         $text = & sh (Join-Path $root 'deploy/register-wincompliance-scan.sh') --help

@@ -1,8 +1,13 @@
 # macOS och Linux
 
-WinCompliance granskar även Mac-datorer och Linux-servrar/-klienter med samma motor, samma ISO/IEC 27002:2022-
+WinCompliance granskar även Mac-datorer och Linux-servrar/-klienter med samma kontroller, samma ISO/IEC 27002:2022-
 koppling och samma rapporter som för Windows. En flottrapport kan blanda Windows, macOS och Linux; varje dator
 visas med sitt operativsystem och rapporten kan filtreras per OS.
+
+**Ingenting behöver installeras på Mac- och Linuxdatorerna.** Skanningen är skriven i POSIX `sh` och `awk`
+(`unix/wincompliance.sh`), som finns i varje macOS- och Linuxsystem från början, också i minimala
+serverinstallationer och containrar (Alpine/busybox). Varken PowerShell eller Python behövs. Resultatet är
+samma JSON-format som från Windows, så `wincompliance.ps1 merge` bygger en gemensam flottrapport.
 
 Allt är **läsande**: skanningen ändrar ingenting på datorn. `--remediate` gäller bara Windows-kontroller.
 
@@ -45,39 +50,44 @@ konfigurationsprofiler (macOS) och från de hanterade policyfilerna (Linux, t.ex
 Lista kontrollerna:
 
 ```bash
-pwsh ./wincompliance.ps1 list --os linux
-pwsh ./wincompliance.ps1 list --os macos --profile baseline
+sh unix/wincompliance.sh list                        # kontrollerna för det här systemet
+sh unix/wincompliance.sh list --os macos --profile baseline
 ```
 
 ## Förutsättningar
 
-- **PowerShell 7.2 eller senare** på datorn som skannas.
-  - macOS: `brew install --cask powershell`, eller pkg-filen från
-    https://github.com/PowerShell/PowerShell/releases (kan delas ut med Jamf/Intune).
-  - Ubuntu/Debian: Microsofts paketförråd (`packages-microsoft-prod.deb`) och `apt-get install powershell`.
-  - RHEL/Rocky/Alma: `dnf install https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell-7.4.6-1.rh.x86_64.rpm`
-    (eller Microsofts paketförråd).
-  - SUSE, Alpine m.fl.: se https://learn.microsoft.com/powershell/scripting/install/install-other-linux.
+- **Inga extra program.** `sh`, `awk` och vanliga systemverktyg räcker. Motorn fungerar med alla vanliga
+  awk-varianter: mawk (Debian/Ubuntu), gawk (RHEL-familjen, SUSE), awk i macOS och busybox (Alpine). CI testar
+  dem alla, plus äldre utgåvor som Debian 11 och Ubuntu 22.04.
 - **root** (sudo) för full täckning. Utan root kan bland annat `/etc/shadow`, sudoers, `sshd -T` och
-  brandväggsreglerna inte läsas, och de kontrollerna visas då som *Skipped* eller *Error*.
-- Inga andra verktyg behövs. Skanningen använder sådant som redan finns i systemet (`systemctl`, `sysctl`,
-  `dpkg`/`rpm`, `sshd -T`, `fdesetup`, `plutil` osv.) och hoppar över det som saknas.
+  brandväggsreglerna inte läsas, och de kontrollerna visas då som *Skipped*.
+- Skanningen använder sådant som redan finns i systemet (`systemctl`, `sysctl`, `dpkg`/`rpm`, `sshd -T`,
+  `fdesetup`, `plutil` osv.) och hoppar över det som saknas.
+- PowerShell 7 behövs bara på **kontrollerdatorn** som startar SSH-skanningar eller bygger flottrapporten
+  (`remote`, `merge`, `package`), och den kan vara vilken dator som helst: Windows, Mac eller Linux.
 
 ## Skanna en dator
 
 ```bash
 git clone https://github.com/clbi/WinCompliance.git && cd WinCompliance
-sudo pwsh ./wincompliance.ps1 scan                       # ISO 27002-profilen, konsol + HTML i ./reports
-sudo pwsh ./wincompliance.ps1 scan --profile baseline --format all --output /tmp/wc
+sudo sh unix/wincompliance.sh scan                        # ISO 27002-profilen, konsol + HTML i ./reports
+sudo sh unix/wincompliance.sh scan --profile baseline --format all --output /tmp/wc
+sh unix/wincompliance.sh help                             # alla alternativ
 ```
 
-Exitkoderna är desamma som på Windows: 0 = godkänd, 1 = avvikelser, 2 = fel i anropet.
+Alternativen är desamma som för `wincompliance.ps1 scan` (`--profile`, `--app`, `--check`, `--control`,
+`--category`, `--severity`, `--format`, `--output`, `--name`, `--fail-on`, `--checks-path`, `--data` …).
+Rapportformaten är `console`, `json`, `html` och `csv` (SARIF finns bara på Windows). Har datorn PowerShell
+ändå fungerar `pwsh ./wincompliance.ps1 scan` också; den lämnar då över till sh-motorn.
+
+Exitkoderna är desamma som på Windows: 0 = godkänd, 1 = avvikelser, 2 = fel i anropet eller kontroller som
+inte kunde köras.
 
 ## A. Skanna många datorer över SSH
 
-`remote --transport ssh` skannar macOS- och Linuxdatorer (och Windows med OpenSSH-server och PowerShell 7)
-från en kontrollerdator med vilket operativsystem som helst. Kontrollerdatorn behöver PowerShell 7 och
-OpenSSH-klienten (`ssh`), som redan finns i Windows 10/11, macOS och Linux.
+`remote --transport ssh` skannar macOS- och Linuxdatorer från en kontrollerdator med vilket operativsystem som
+helst. Kontrollerdatorn behöver PowerShell 7 och OpenSSH-klienten (`ssh`), som redan finns i Windows 10/11,
+macOS och Linux. Målen behöver bara en SSH-server med nyckelinloggning.
 
 ```bash
 # linux.txt: en dator per rad, valfritt med användare och port: web1, root@db1, audit@10.0.0.5:2222
@@ -94,19 +104,21 @@ pwsh ./wincompliance.ps1 remote --transport ssh --computers macs.txt --ssh-key ~
 | `--ssh-user <namn>` | Användare (annars den i `~/.ssh/config` eller ditt eget namn). `user@host` i listan går före |
 | `--ssh-key <fil>` | Privat nyckel. Annars används ssh-agent och `~/.ssh/config` |
 | `--ssh-option <a=b,...>` | Extra `-o`-inställningar till ssh, t.ex. `ProxyJump=bastion` |
-| `--sudo` | Kör skanningen med `sudo -n` (kräver lösenordsfri sudo för kontot, se nedan) |
+| `--sudo` | Kör skanningen med `sudo -n /bin/sh` (kräver lösenordsfri sudo för kontot, se nedan) |
 | `--port` | Standardport för SSH (annars 22 eller `host:port` i listan) |
-| `--pwsh-path` | Sökväg till pwsh på målen om den ligger på ett ovanligt ställe |
 
 Övriga alternativ (`--profile`, `--app`, `--check`, `--throttle`, `--timeout`, `--output` m.fl.) fungerar
 som för WinRM, och resultatet blir detsamma: en rapport per dator plus `fleet-report.html`, se
 [REMOTE-SCANNING.md](REMOTE-SCANNING.md#resultatet).
 
-**Vad som händer på varje dator:** ssh öppnar en anslutning utan lösenordsfrågor (`BatchMode`), verktyget
-(zip) skickas över anslutningen till en privat temporär mapp (`mktemp`, rättigheter 700), PowerShell packar upp
-det och kör skanningen, resultatet skickas tillbaka som en rad och mappen tas bort när anslutningen stängs.
-Ingenting installeras och inga filer lämnas kvar. Saknas PowerShell 7 rapporteras datorn som *NoPwsh*, och en
-dator som inte svarar som *Unreachable*.
+**Vad som händer på varje dator:** ssh öppnar en anslutning utan lösenordsfrågor (`BatchMode`). Verktyget
+skickas som en `.tar.gz` över anslutningen till en privat temporär mapp (`mktemp`, rättigheter 700), packas upp
+med `gzip` och `tar` och `unix/remote-scan.sh` kör skanningen. Resultatet (JSON, komprimerat med gzip och
+kodat med base64) skickas tillbaka mellan två markeringsrader, och mappen tas bort när anslutningen stängs.
+Ingenting installeras och inga filer lämnas kvar. En dator som inte svarar rapporteras som *Unreachable* och en
+skanning som misslyckas som *Failed* med orsaken.
+
+Windows-datorer skannas med WinRM (standard), inte över SSH.
 
 ### Ett eget konto för skanningen (rekommenderas)
 
@@ -116,11 +128,11 @@ sudo useradd -m -s /bin/sh wcaudit
 sudo install -d -m 700 -o wcaudit ~wcaudit/.ssh
 echo 'from="10.0.0.10",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... wincompliance' \
   | sudo tee ~wcaudit/.ssh/authorized_keys
-# Lösenordsfri sudo bara för PowerShell (sökvägen enligt "command -v pwsh"):
-echo 'wcaudit ALL=(root) NOPASSWD: /usr/bin/pwsh' | sudo tee /etc/sudoers.d/wincompliance && sudo chmod 440 /etc/sudoers.d/wincompliance
+# Lösenordsfri sudo för skanningen (fjärrkommandot kör "sudo -n /bin/sh unix/remote-scan.sh ..."):
+echo 'wcaudit ALL=(root) NOPASSWD: /bin/sh' | sudo tee /etc/sudoers.d/wincompliance && sudo chmod 440 /etc/sudoers.d/wincompliance
 ```
 
-Observera att lösenordsfri sudo för pwsh i praktiken ger kontot root-behörighet. Skydda nyckeln därefter
+Observera att lösenordsfri sudo för `/bin/sh` i praktiken ger kontot root-behörighet. Skydda nyckeln därefter
 (`from=`-begränsning, egen nyckel bara för skanningen, nyckeln lagrad på kontrollerdatorn med begränsad åtkomst).
 Utan `--sudo` fungerar skanningen också, men med lägre täckning.
 
@@ -136,15 +148,18 @@ schema och levererar resultatet till en monterad filresurs och/eller Azure Blob 
 | Linux med systemd | `wincompliance-scan.service` + `wincompliance-scan.timer` (med `RandomizedDelaySec` och `Persistent`) |
 | Linux utan systemd | `/etc/cron.d/wincompliance` |
 
+Varje körning görs av `deploy/wincompliance-host-scan.sh` (POSIX sh). Uppladdning till Azure Blob använder
+`curl`, som finns i macOS och i nästan alla Linuxinstallationer.
+
 ```bash
-# Skapa verktygspaketet en gång (på valfri dator med repot)
-pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.zip
+# Skapa verktygspaketet en gång (på valfri dator med repot och PowerShell 7)
+pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.tar.gz
 
 # Leverera till en monterad SMB/NFS-resurs, varje måndag 09:00 + upp till 4 timmars slumpfördröjning
-sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.zip --result-path /mnt/wincompliance/results
+sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
 
 # Leverera till Azure Blob (SAS med bara create/write), dagligen, baseline-profilen, kör en gång direkt
-sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.zip \
+sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz \
      --upload-url 'https://konto.blob.core.windows.net/wincompliance?sv=...&sp=cw&sig=...' \
      --schedule daily --at 07:30 --scan-args '--profile baseline' --run-now
 
@@ -152,30 +167,38 @@ sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.zip \
 sudo sh deploy/register-wincompliance-scan.sh --unregister
 ```
 
-Alla alternativ: `sh deploy/register-wincompliance-scan.sh --help`. Inställningarna (inklusive SAS-adressen)
-sparas i `/opt/wincompliance/wincompliance.conf` som bara root kan läsa, och senaste körningens logg i
-`/opt/wincompliance/last-run.log`. Filerna som levereras heter `<dator>.json`, `<dator>.html` och
+`--tool` kan vara en mapp (t.ex. en klon av repot), en `.tar.gz` eller en `.zip` (kräver `unzip`, som finns i
+macOS). Alla alternativ: `sh deploy/register-wincompliance-scan.sh --help`. Inställningarna (inklusive
+SAS-adressen) sparas i `/opt/wincompliance/wincompliance.conf` som bara root kan läsa, och senaste körningens
+logg i `/opt/wincompliance/last-run.log`. Filerna som levereras heter `<dator>.json`, `<dator>.html` och
 `<dator>.status.json`, precis som från Windows-datorerna, så samma `merge` bygger en gemensam flottrapport:
 
 ```bash
 pwsh ./wincompliance.ps1 merge --input /mnt/wincompliance/results --computers alla-datorer.txt --max-age 14
 ```
 
+En enstaka skanning med leverans, utan schema:
+
+```bash
+sudo sh deploy/wincompliance-host-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
+```
+
 ### Jamf Pro och Intune (macOS)
 
-1. Dela ut PowerShell 7 (pkg) som ett vanligt paket.
-2. Lägg `wincompliance-tool.zip` i ett paket som installeras till t.ex. `/Library/Application Support/WinCompliance/`.
-3. Kör ett skript som root (Jamf: *Scripts* i en policy, Intune: *macOS shell script*, kör som *root*):
+1. Lägg `wincompliance-tool.tar.gz` i ett paket som installeras till t.ex. `/Library/Application Support/WinCompliance/`.
+2. Kör ett skript som root (Jamf: *Scripts* i en policy, Intune: *macOS shell script*, kör som *root*):
 
    ```bash
    #!/bin/sh
-   Z="/Library/Application Support/WinCompliance/wincompliance-tool.zip"
-   T=$(mktemp -d) && /usr/bin/unzip -q "$Z" -d "$T" && \
-   /bin/sh "$T/deploy/register-wincompliance-scan.sh" --tool "$Z" --upload-url 'https://...?sv=...' --run-now
+   P="/Library/Application Support/WinCompliance/wincompliance-tool.tar.gz"
+   T=$(mktemp -d) && gzip -dc "$P" | (cd "$T" && tar -xf -) && \
+   /bin/sh "$T/deploy/register-wincompliance-scan.sh" --tool "$P" --upload-url 'https://...?sv=...' --run-now
    rc=$?; rm -rf "$T"; exit $rc
    ```
 
-4. Hämta resultaten från blob-containern (t.ex. `azcopy copy` eller Azure Storage Explorer) och kör `merge`.
+3. Hämta resultaten från blob-containern (t.ex. `azcopy copy` eller Azure Storage Explorer) och kör `merge`.
+
+Inget PowerShell-paket behöver delas ut till Mac-datorerna.
 
 ### Ansible (Linux och macOS)
 
@@ -183,6 +206,8 @@ pwsh ./wincompliance.ps1 merge --input /mnt/wincompliance/results --computers al
 kontrollerdatorn, eller installerar den schemalagda självskanningen:
 
 ```bash
+pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.tar.gz
+
 # Skanna alla värdar i inventariet nu och bygg flottrapporten
 ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_mode=scan
 pwsh ./wincompliance.ps1 merge --input ./wincompliance-results
@@ -192,8 +217,15 @@ ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_
     -e wincompliance_upload_url='https://konto.blob.core.windows.net/wincompliance?sv=...'
 ```
 
-Playbooken förutsätter att PowerShell 7 redan är installerat (lägg till en uppgift för det i er egen
-baslinje om det behövs).
+Playbooken installerar ingenting på målen utöver verktygsmappen (för schemat).
+
+## Lägga till kontroller
+
+Mac- och Linuxkontroller är JSON i `checks/linux/` och `checks/macos/` (och `apps/*/checks/` för program), med
+samma format och testtyper som tidigare. Logik som inte går att beskriva i JSON skrivs som en awk-funktion
+(`"test": { "type": "script", "function": "namn" }` och `function script_namn()` i en `.awk`-fil bredvid) eller
+som ett eget sh-skript (`"type": "shell"`). Se [ADDING-CHECKS.md](ADDING-CHECKS.md#5-macos-and-linux-script-checks-awk-or-sh).
+Testa med `sh tests/unix/run-tests.sh`.
 
 ## Säkerhet
 
@@ -210,8 +242,8 @@ baslinje om det behövs).
 |---|---|
 | `Unreachable` med `Permission denied (publickey)` | Nyckeln är inte installerad för kontot, eller fel `--ssh-user`/`--ssh-key` |
 | `Unreachable` med `Host key verification failed` | Värdnyckeln saknas i `known_hosts` (lägg till den, eller `--ssh-option StrictHostKeyChecking=accept-new`) |
-| `NoPwsh` | PowerShell 7 saknas på målet eller ligger på en ovanlig plats (`--pwsh-path`) |
-| `Failed` med `sudo needs a password` | `--sudo` kräver lösenordsfri sudo för pwsh, se *Ett eget konto* |
+| `Failed` med `sudo needs a password` | `--sudo` kräver lösenordsfri sudo för `/bin/sh`, se *Ett eget konto* |
+| `Failed` med `the tool could not be unpacked` | `gzip` eller `tar` saknas på målet (mycket ovanligt), eller disken i `/tmp` är full |
 | Många *Skipped* | Skanningen kördes utan root |
 | Inga filer levereras från schemat | Titta i `/opt/wincompliance/last-run.log`; kontrollera att resursen är monterad vid körningen |
 | macOS: inget händer vid schemat | `sudo launchctl print system/se.wincompliance.scan` visar status och senaste exitkod |
@@ -225,3 +257,4 @@ baslinje om det behövs).
 - macOS-kontroller som läser inställningar från konfigurationsprofiler godtar både MDM-profiler och lokala
   inställningar i `/Library/Preferences`; användarspecifika inställningar läses inte.
 - Containrar och WSL saknar ofta kärn-, boot- och tjänstekontroller och får därför många *N/A*.
+- Rapportformatet SARIF finns bara på Windows.
