@@ -77,7 +77,7 @@ function re_conv(p,    out, i, n, c, d, prev, atom, stk, depth, m, a, b, inb, re
             }
             else if (d == "B" || d == "A" || d == "Z" || d == "z" || d == "G") { atom = 0; continue }
             else if (d ~ /[0-9]/) { RE_ERR = "back references are not supported"; atom = length(out) + 1; out = out d }
-            else if (d == "n" || d == "t" || d == "r") { atom = length(out) + 1; out = out "\\" d }
+            else if (d == "n" || d == "t" || d == "r") { atom = length(out) + 1; out = out (d == "n" ? "\n" : (d == "t" ? "\t" : "\r")) } # literal: busybox regcomp has no \t
             else if (d ~ /[A-Za-z0-9]/) { atom = length(out) + 1; out = out d }
             else { atom = length(out) + 1; out = out "\\" d }
             prev = (d == "d" || d == "w") ? "word" : ((d == "S" || d == "W" || d == "D") ? "class" : "nonword")
@@ -358,15 +358,17 @@ function mode_num(v,    s, m, i, x, bits) {
 }
 
 # Bitwise "a has no bit outside b" for 12-bit modes (POSIX awk has no bit operators).
-function mode_within(a, b,    i, ba, bb) {
+# No "^" here: busybox built without math support (Debian/Ubuntu package) cannot raise to a power.
+function mode_within(a, b,    i) {
+    a = int(a); b = int(b)
     for (i = 0; i < 12; i++) {
-        ba = int(a / 2 ^ i) % 2; bb = int(b / 2 ^ i) % 2
-        if (ba && !bb) return 0
+        if (a % 2 && !(b % 2)) return 0
+        a = int(a / 2); b = int(b / 2)
     }
     return 1
 }
 
-function bit_set(x, bit) { return int(x / 2 ^ bit) % 2 }
+function bit_set(x, bit,    i) { x = int(x); for (i = 0; i < bit; i++) x = int(x / 2); return x % 2 }
 
 function oct_fmt(x,    s) {
     s = ""

@@ -32,7 +32,11 @@ for spec in linux-hardened: linux-weak: macos-hardened: macos-weak: linux-weak:b
     if [ ! -s "$TMP/$name.json" ]; then echo "FAIL $name: no result (exit code $rc)"; fail=1; continue; fi
     $AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$HERE/results.awk" "$TMP/$name.json" | LC_ALL=C sort > "$TMP/$name.tsv"
     if [ "$UPDATE" -eq 1 ]; then cp "$TMP/$name.tsv" "$HERE/expected/$name.tsv"; echo "updated $name"; continue; fi
-    if diff "$HERE/expected/$name.tsv" "$TMP/$name.tsv" > "$TMP/$name.diff"; then
+    # diff is not on every minimal image (e.g. Rocky Linux containers), so compare with awk.
+    if $AWK 'NR == FNR { e[FNR] = $0; ne = FNR; next } { a[FNR] = $0; na = FNR }
+        END { n = (ne > na) ? ne : na; bad = 0
+              for (i = 1; i <= n; i++) if (e[i] != a[i]) { bad = 1; if (i in e) print "< " e[i]; if (i in a) print "> " a[i] }
+              exit bad }' "$HERE/expected/$name.tsv" "$TMP/$name.tsv" > "$TMP/$name.diff"; then
         echo "ok   $name ($(wc -l < "$TMP/$name.tsv" | tr -d ' ') checks, exit code $rc)"
     else
         echo "FAIL $name: statuses differ from tests/unix/expected/$name.tsv (< expected, > actual)"; cat "$TMP/$name.diff"; fail=1
@@ -46,9 +50,10 @@ sh "$ROOT/unix/wincompliance.sh" scan --profile nope --data "$ROOT/tests/fixture
 sh "$ROOT/unix/wincompliance.sh" scan --data "$ROOT/tests/fixtures/weak.json" --silent > /dev/null 2>&1
 [ $? -eq 2 ] && echo "ok   a Windows machine description is refused" || { echo "FAIL Windows description"; fail=1; }
 WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" scan --data "$ROOT/tests/fixtures/macos-weak.json" --format json,html,csv --output "$TMP/r" --name all --silent
-for f in json html csv; do [ -s "$TMP/r/all.$f" ] || { echo "FAIL no $f report"; fail=1; }; done
-grep -q '__WC_DATA__' "$TMP/r/all.html" && { echo "FAIL the HTML report has no data"; fail=1; }
-echo "ok   json, html and csv reports"
+rep=ok
+for f in json html csv; do [ -s "$TMP/r/all.$f" ] || { echo "FAIL no $f report"; rep=; fail=1; }; done
+[ -n "$rep" ] && grep -q '__WC_DATA__' "$TMP/r/all.html" && { echo "FAIL the HTML report has no data"; rep=; fail=1; }
+[ -n "$rep" ] && echo "ok   json, html and csv reports"
 
 echo "== extension points (script and shell checks from a content folder, live scan)"
 mkdir -p "$TMP/content/checks"
