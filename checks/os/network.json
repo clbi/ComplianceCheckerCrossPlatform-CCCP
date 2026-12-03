@@ -709,6 +709,37 @@
         "expected": "Disabled",
         "onMissing": "pass"
       }
+    },
+    {
+      "id": "WC-NET-023",
+      "title": "Multicast DNS (mDNS) is disabled",
+      "severity": "Medium",
+      "description": "Checks that the Windows DNS client does not answer or send mDNS queries (Dnscache\\Parameters EnableMDNS = 0).",
+      "rationale": "Like LLMNR and NBT-NS, mDNS name resolution can be spoofed on the local network to capture NTLM hashes (Responder-style attacks).",
+      "remediation": {
+        "text": "Set HKLM\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters\\EnableMDNS = 0 (DWORD) by GPO preference or Intune, then restart the DNS Client service. Test printer and casting discovery first."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SC-20",
+          "CM-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters",
+        "name": "EnableMDNS",
+        "operator": "eq",
+        "expected": 0
+      }
     }
   ]
 }

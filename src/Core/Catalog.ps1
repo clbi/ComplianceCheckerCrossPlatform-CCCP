@@ -293,5 +293,36 @@ function Get-WCBitLockerVolume {
     param($Provider)
     $v = $Provider.GetBitLockerVolumes()
     if ($null -eq $v) { throw 'BitLocker status could not be read (run elevated; on servers the BitLocker feature may be missing)' }
-    return , @($v)
+    # Unrolled so callers can pipe the volumes into Where-Object.
+    return @($v)
+}
+
+function Get-WCServiceImage {
+    <# Helper for service script checks: splits a Win32_Service PathName into the executable and whether it was quoted. #>
+    param([string]$PathName)
+    $p = $PathName.Trim()
+    if (-not $p) { return $null }
+    if ($p.StartsWith('"')) {
+        $end = $p.IndexOf('"', 1)
+        $exe = if ($end -gt 0) { $p.Substring(1, $end - 1) } else { $p.Trim('"') }
+        return [pscustomobject]@{ Path = $exe; Quoted = $true }
+    }
+    $m = [regex]::Match($p, '^(.+?\.(exe|com|bat|cmd|sys))(\s|$)', 'IgnoreCase')
+    $exe = if ($m.Success) { $m.Groups[1].Value } else { ($p -split '\s+')[0] }
+    [pscustomobject]@{ Path = $exe; Quoted = $false }
+}
+
+function Get-WCServiceList {
+    <# Helper for service script checks: Win32_Service entries with their executable path. #>
+    param($Provider)
+    @($Provider.GetCimInstance('root\cimv2', 'Win32_Service', $null) | Where-Object { $_ -and (Get-WCValue $_ 'PathName') } | ForEach-Object {
+            $img = Get-WCServiceImage ([string](Get-WCValue $_ 'PathName'))
+            [pscustomobject]@{
+                Name      = [string](Get-WCValue $_ 'Name')
+                PathName  = [string](Get-WCValue $_ 'PathName')
+                StartMode = [string](Get-WCValue $_ 'StartMode')
+                Image     = $img.Path
+                Quoted    = $img.Quoted
+            }
+        })
 }

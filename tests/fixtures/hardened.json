@@ -54,7 +54,11 @@
       "SchUseStrongCrypto": 1
     },
     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\FVE": {
-      "UseTPMPIN": 1
+      "UseTPMPIN": 1,
+      "OSActiveDirectoryBackup": 1,
+      "OSRequireActiveDirectoryBackup": 1,
+      "FDVActiveDirectoryBackup": 1,
+      "FDVRequireActiveDirectoryBackup": 1
     },
     "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters": {
       "Type": "NT5DS"
@@ -159,7 +163,8 @@
       "SCENoApplyLegacyAuditPolicy": 1,
       "NoLMHash": 1,
       "LmCompatibilityLevel": 5,
-      "RunAsPPL": 1
+      "RunAsPPL": 1,
+      "DisableDomainCreds": 1
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon": {
       "CachedLogonsCount": 4
@@ -329,6 +334,35 @@
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration": {
       "VersionToReport": "16.0.19127.20264"
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint": {
+      "RestrictDriverInstallationToAdministrators": 1,
+      "NoWarningNoElevationOnInstall": 0,
+      "UpdatePromptSettings": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters": {
+      "RequireSignOrSeal": 1,
+      "SealSecureChannel": 1,
+      "SignSecureChannel": 1,
+      "RequireStrongKey": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LDAP": {
+      "LDAPClientIntegrity": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters": {
+      "EnableMDNS": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\Tcpip_{3C9B7E0A-5B1D-4C1F-9E2A-7A1B2C3D4E5F}": {
+      "NetbiosOptions": 2
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\Tcpip_{8F4E2D1C-0B9A-4877-A6B5-C4D3E2F1A0B9}": {
+      "NetbiosOptions": 2
+    },
+    "HKLM:\\SOFTWARE\\Microsoft\\Windows Advanced Threat Protection\\Status": {
+      "OnboardingState": 1
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\EventLog\\EventForwarding\\SubscriptionManager": {
+      "1": "Server=http://wec.corp.example.com:5985/wsman/SubscriptionManager/WEC,Refresh=60"
     }
   },
   "securityPolicy": {
@@ -423,6 +457,18 @@
     "WinHttpAutoProxySvc": {
       "Status": "Stopped",
       "StartType": "Disabled"
+    },
+    "Sense": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "WinRM": {
+      "Status": "Running",
+      "StartType": "Automatic"
+    },
+    "AzureMonitorAgent": {
+      "Status": "Running",
+      "StartType": "Automatic"
     }
   },
   "features": {
@@ -520,7 +566,9 @@
           5,
           6,
           7
-        ]
+        ],
+        "CodeIntegrityPolicyEnforcementStatus": 2,
+        "UsermodeCodeIntegrityPolicyEnforcementStatus": 2
       }
     ],
     "root\\cimv2:Win32_LogicalDisk": [
@@ -534,6 +582,26 @@
       {
         "ID": "{1}",
         "InstallDate": "2026-11-28T03:00:00"
+      }
+    ],
+    "root\\cimv2:Win32_Service": [
+      {
+        "Name": "EventLog",
+        "PathName": "C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p",
+        "StartMode": "Auto",
+        "StartName": "NT AUTHORITY\\LocalService"
+      },
+      {
+        "Name": "Sense",
+        "PathName": "\"C:\\Program Files\\Windows Defender Advanced Threat Protection\\MsSense.exe\"",
+        "StartMode": "Auto",
+        "StartName": "LocalSystem"
+      },
+      {
+        "Name": "AzureMonitorAgent",
+        "PathName": "\"C:\\Program Files\\Azure Monitor Agent\\Agent\\AMAExtHealthMonitor.exe\" -service",
+        "StartMode": "Auto",
+        "StartName": "LocalSystem"
       }
     ]
   },
@@ -675,5 +743,156 @@
       "Description": "Security Update",
       "InstalledOn": "2026-11-12T00:00:00"
     }
-  ]
+  ],
+  "fileAcls": {
+    "C:\\Windows\\System32\\svchost.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+        "Identity": "NT SERVICE\\TrustedInstaller",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      }
+    ],
+    "C:\\Program Files\\Windows Defender Advanced Threat Protection\\MsSense.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      }
+    ],
+    "C:\\Program Files\\Azure Monitor Agent\\Agent\\AMAExtHealthMonitor.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      }
+    ]
+  },
+  "firewallRules": [
+    {
+      "Name": "RemoteDesktop-UserMode-In-TCP",
+      "DisplayName": "Remote Desktop - User Mode (TCP-In)",
+      "Enabled": "True",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Domain",
+      "Protocol": "TCP",
+      "LocalPort": [
+        "3389"
+      ],
+      "RemoteAddress": [
+        "10.0.10.0/24"
+      ]
+    },
+    {
+      "Name": "FPS-SMB-In-TCP",
+      "DisplayName": "File and Printer Sharing (SMB-In)",
+      "Enabled": "False",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Any",
+      "Protocol": "TCP",
+      "LocalPort": [
+        "445"
+      ],
+      "RemoteAddress": [
+        "Any"
+      ]
+    },
+    {
+      "Name": "WINRM-HTTP-In-TCP",
+      "DisplayName": "Windows Remote Management (HTTP-In)",
+      "Enabled": "True",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Domain",
+      "Protocol": "TCP",
+      "LocalPort": [
+        "5985"
+      ],
+      "RemoteAddress": [
+        "10.0.10.0/24",
+        "10.0.11.5"
+      ]
+    },
+    {
+      "Name": "CoreNet-DHCP-In",
+      "DisplayName": "Core Networking - DHCP (DHCP-In)",
+      "Enabled": "True",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Any",
+      "Protocol": "UDP",
+      "LocalPort": [
+        "68"
+      ],
+      "RemoteAddress": [
+        "Any"
+      ],
+      "Service": "dhcp"
+    }
+  ],
+  "events": {
+    "Microsoft-Windows-BitLocker/BitLocker Management": [
+      {
+        "Id": 845,
+        "TimeCreated": "2026-10-02T09:14:00",
+        "Message": "BitLocker Drive Encryption recovery information for volume C: was backed up successfully to your Azure AD."
+      }
+    ]
+  }
 }

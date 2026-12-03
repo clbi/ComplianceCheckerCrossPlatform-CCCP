@@ -19,7 +19,10 @@
 #   "users": [ ... ], "groups": { "S-1-5-32-544": [ { "Name": "...", "Sid": "..." } ] },
 #   "smbServer": { ... }, "shares": [ ... ], "eventLogs": { "Security": { "MaximumSizeInBytes": 201326592 } },
 #   "hotfixes": [ { "HotFixId": "KB...", "InstalledOn": "2026-11-12" } ],
-#   "files": { "C:\\path\\file.exe": { "Version": "1.2.3" } }
+#   "files": { "C:\\path\\file.exe": { "Version": "1.2.3" } },
+#   "fileAcls": { "C:\\path\\file.exe": [ { "Sid": "S-1-5-11", "Rights": "Modify", "AccessControlType": "Allow" } ] },
+#   "firewallRules": [ { "DisplayName": "...", "Direction": "Inbound", "Action": "Allow", "LocalPort": ["3389"], "RemoteAddress": ["Any"] } ],
+#   "events": { "Microsoft-Windows-BitLocker/BitLocker Management": [ { "Id": 845, "Message": "..." } ] }
 #
 #   macOS / Linux sections ("os": { "Family": "Linux" | "macOS", ... }):
 #   "files": { "/etc/shadow": { "Mode": "0640", "Owner": "root", "Group": "shadow" } },
@@ -272,6 +275,35 @@ function New-WCMockProvider {
         ResolveDns           = {
             param([string]$Name, [string]$Type)
             return , @(Get-WCValue $this.Data.tenant.dns "$($Type.ToUpperInvariant()):$Name" | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+        }
+
+        GetFirewallRules     = {
+            # "firewallRules": [ { "DisplayName": "...", "Enabled": "True", "Direction": "Inbound", "Action": "Allow", "LocalPort": ["3389"], "RemoteAddress": ["Any"] } ]
+            if (-not $this.Data.Contains('firewallRules') -or $null -eq $this.Data.firewallRules) { return $null }
+            , @($this.Data.firewallRules | Where-Object { $_ } | ForEach-Object {
+                    $o = [ordered]@{ Name = ''; DisplayName = ''; Enabled = 'True'; Direction = 'Inbound'; Action = 'Allow'; Profile = 'Any'; Protocol = 'TCP'
+                        LocalPort = @('Any'); RemoteAddress = @('Any'); Program = 'Any'; Service = 'Any'
+                    }
+                    foreach ($k in $_.Keys) { $o[$k] = $_[$k] }
+                    $o.LocalPort = @($o.LocalPort); $o.RemoteAddress = @($o.RemoteAddress)
+                    $o
+                })
+        }
+        GetFileAcl           = {
+            # "fileAcls": { "C:\\path\\file.exe": [ { "Sid": "S-1-5-11", "Identity": "...", "Rights": "Modify", "AccessControlType": "Allow" } ] }
+            param([string]$Path)
+            $a = Get-WCValue $this.Data.fileAcls $Path
+            if ($null -eq $a) { return $null }
+            , @($a | Where-Object { $_ } | ForEach-Object {
+                    $o = [ordered]@{ Sid = ''; Identity = ''; Rights = ''; RightsValue = $null; AccessControlType = 'Allow'; InheritOnly = $false }
+                    foreach ($k in $_.Keys) { $o[$k] = $_[$k] }
+                    $o
+                })
+        }
+        GetEventRecords      = {
+            # "events": { "<log name>": [ { "Id": 845, "TimeCreated": "2026-11-01T10:00:00", "Message": "..." } ] }
+            param([string]$LogName, [int[]]$Ids, [int]$MaxEvents)
+            , @(Get-WCValue $this.Data.events $LogName | Where-Object { $_ -and [int](Get-WCValue $_ 'Id') -in $Ids })
         }
 
         SetRegistryValue     = {
