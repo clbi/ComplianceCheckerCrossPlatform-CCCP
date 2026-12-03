@@ -5,7 +5,7 @@
     Title       = 'No end-of-life or known-vulnerable software is installed'
     Severity    = 'High'
     Category    = 'Software lifecycle'
-    OS          = @('Windows', 'macOS', 'Linux')
+    OS          = @('Windows')
     Description = 'Matches installed programs (Windows), applications (macOS) and packages (Linux) against the rules in data/software-lifecycle.json (end-of-life products and minimum secure versions).'
     Rationale   = 'Unsupported software receives no security fixes; outdated versions of common tools have publicly known, often exploited vulnerabilities.'
     Remediation = 'Uninstall end-of-life products or upgrade to a supported version. Keep data/software-lifecycle.json current and add products used in your organisation.'

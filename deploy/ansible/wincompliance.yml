@@ -1,12 +1,13 @@
-# Example Ansible playbook for WinCompliance on macOS and Linux.
+# Example Ansible playbook for WinCompliance on macOS and Linux. Nothing is installed on the targets: the scan
+# runs in their own sh and awk (no PowerShell, no Python beyond what Ansible itself uses).
 #
 #   mode "scan"     : scan now and fetch <host>.json/.html to ./wincompliance-results on the controller,
 #                     then build the fleet report with: pwsh ./wincompliance.ps1 merge --input ./wincompliance-results
 #   mode "schedule" : install a weekly self-scan (launchd / systemd timer / cron) that delivers to a share or blob.
 #   mode "remove"   : remove the schedule and the install folder.
 #
-# Create the tool zip first (on any computer with the repository):
-#   pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.zip
+# Create the tool package first (on any computer with the repository and PowerShell 7):
+#   pwsh ./wincompliance.ps1 package --output ./wincompliance-tool.tar.gz
 #
 # Examples:
 #   ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_mode=scan
@@ -18,7 +19,7 @@
   gather_facts: false
   vars:
     wincompliance_mode: scan
-    wincompliance_zip: "{{ playbook_dir }}/../../wincompliance-tool.zip"
+    wincompliance_package: "{{ playbook_dir }}/../../wincompliance-tool.tar.gz"
     wincompliance_scan_args: "--profile baseline"
     wincompliance_formats: "json,html"
     wincompliance_fetch_dir: "./wincompliance-results"
@@ -30,22 +31,6 @@
     wincompliance_random_delay: 240
     wincompliance_install_dir: /opt/wincompliance
   tasks:
-    - name: Find PowerShell 7
-      ansible.builtin.shell: |
-        for c in pwsh /usr/local/bin/pwsh /usr/bin/pwsh /opt/microsoft/powershell/7/pwsh /opt/homebrew/bin/pwsh /snap/bin/pwsh; do
-          if command -v "$c" >/dev/null 2>&1; then command -v "$c"; exit 0; fi
-        done
-        exit 1
-      register: wc_pwsh
-      changed_when: false
-      failed_when: false
-      when: wincompliance_mode != 'remove'
-
-    - name: Stop when PowerShell 7 is missing
-      ansible.builtin.fail:
-        msg: "PowerShell 7 (pwsh) is not installed on {{ inventory_hostname }}. See docs/MAC-LINUX.md."
-      when: wincompliance_mode != 'remove' and wc_pwsh.rc != 0
-
     - name: Create a private work folder
       ansible.builtin.tempfile:
         state: directory
@@ -55,25 +40,24 @@
 
     - name: Copy the tool
       ansible.builtin.copy:
-        src: "{{ wincompliance_zip }}"
-        dest: "{{ wc_tmp.path }}/wincompliance-tool.zip"
+        src: "{{ wincompliance_package }}"
+        dest: "{{ wc_tmp.path }}/wincompliance-tool.tar.gz"
         mode: "0600"
       when: wincompliance_mode != 'remove'
 
     - name: Unpack the tool
-      ansible.builtin.command:
-        argv: [ "{{ wc_pwsh.stdout }}", -NoProfile, -NonInteractive, -Command,
-                "& { Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] }",
-                "{{ wc_tmp.path }}/wincompliance-tool.zip", "{{ wc_tmp.path }}/tool" ]
+      ansible.builtin.shell: mkdir tool && gzip -dc wincompliance-tool.tar.gz | (cd tool && tar -xf -)
+      args:
+        chdir: "{{ wc_tmp.path }}"
       changed_when: false
       when: wincompliance_mode != 'remove'
 
     # ---- scan now and fetch the result ----
     - name: Scan
       ansible.builtin.command:
-        argv: [ "{{ wc_pwsh.stdout }}", -NoProfile, -NonInteractive, -File, "{{ wc_tmp.path }}/tool/deploy/Invoke-WCHostScan.ps1",
-                -ToolPath, "{{ wc_tmp.path }}/tool", -ResultPath, "{{ wc_tmp.path }}/results", -Name, "{{ inventory_hostname }}",
-                -Format, "{{ wincompliance_formats }}", -ScanArguments, "{{ wincompliance_scan_args }}" ]
+        argv: [ /bin/sh, "{{ wc_tmp.path }}/tool/deploy/wincompliance-host-scan.sh",
+                --tool, "{{ wc_tmp.path }}/tool", --result-path, "{{ wc_tmp.path }}/results", --name, "{{ inventory_hostname }}",
+                --format, "{{ wincompliance_formats }}", --scan-args, "{{ wincompliance_scan_args }}" ]
       register: wc_scan
       # 0 = compliant, 1 = findings; anything else is a failed scan.
       failed_when: wc_scan.rc not in [0, 1]
@@ -95,7 +79,7 @@
         argv: "{{ [ '/bin/sh', wc_tmp.path ~ '/tool/deploy/register-wincompliance-scan.sh', '--tool', wc_tmp.path ~ '/tool',
                     '--scan-args', wincompliance_scan_args, '--format', wincompliance_formats, '--schedule', wincompliance_schedule,
                     '--at', wincompliance_at, '--random-delay', wincompliance_random_delay | string,
-                    '--install-dir', wincompliance_install_dir, '--pwsh', wc_pwsh.stdout ]
+                    '--install-dir', wincompliance_install_dir ]
                   + (['--result-path', wincompliance_result_path] if wincompliance_result_path else [])
                   + (['--upload-url', wincompliance_upload_url] if wincompliance_upload_url else []) }}"
       no_log: "{{ wincompliance_upload_url != '' }}"

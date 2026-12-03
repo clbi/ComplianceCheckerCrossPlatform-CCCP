@@ -12,11 +12,11 @@ delivers the JSON (and HTML) result:
   * back to the caller           (-PassThru, as gzip+base64 in JsonGzip; used by "wincompliance.ps1 remote")
 
 It is used in three ways:
-  1. By "wincompliance.ps1 remote", which sends this script and the tool (as -PackageBase64) over WinRM,
-     or streams the tool over SSH and runs this script with -PassThruJson (macOS and Linux).
-  2. By a scheduled task created with Register-WCScheduledScan.ps1 (GPO, Intune, SCCM or by hand), or by the
-     launchd / systemd / cron job created with deploy/register-wincompliance-scan.sh on macOS and Linux.
+  1. By "wincompliance.ps1 remote", which sends this script and the tool (as -PackageBase64) over WinRM.
+  2. By a scheduled task created with Register-WCScheduledScan.ps1 (GPO, Intune, SCCM or by hand).
   3. Interactively, for a one-off scan that is saved to a share.
+
+macOS and Linux computers use deploy/wincompliance-host-scan.sh instead (POSIX sh, no PowerShell needed).
 
 A status file <COMPUTER>.status.json is written next to the result on every run, also when the scan fails,
 so "wincompliance.ps1 merge" can show which computers failed and why.
@@ -49,7 +49,7 @@ param(
     [string]$Name,
     # Return a result object (with the JSON text) instead of only writing files.
     [switch]$PassThru,
-    # Like -PassThru, but print the result as one line "WINCOMPLIANCE-RESULT:<json>" (used by SSH scans).
+    # Like -PassThru, but print the result as one line "WINCOMPLIANCE-RESULT:<json>".
     [switch]$PassThruJson,
     # Keep the temporary folder (for troubleshooting).
     [switch]$KeepFiles
@@ -98,8 +98,6 @@ function Find-WCPwsh([string]$Explicit) {
         if ($cmd) { $candidates += $cmd.Source }
         if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe') }
         if ($env:ProgramData) { $candidates += (Join-Path $env:ProgramData 'WinCompliance\pwsh\pwsh.exe') }
-        # macOS and Linux
-        $candidates += '/usr/local/bin/pwsh', '/usr/bin/pwsh', '/opt/microsoft/powershell/7/pwsh', '/usr/local/microsoft/powershell/7/pwsh', '/opt/homebrew/bin/pwsh', '/snap/bin/pwsh'
     }
     $found = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
     [pscustomobject]@{ Path = $found; Candidates = $candidates }

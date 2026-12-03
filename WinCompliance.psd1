@@ -9,7 +9,7 @@
     FunctionsToExport    = @(
         'Invoke-WCScan', 'Get-WCCheck', 'Get-WCApp', 'Get-WCProfile', 'Get-WCControl',
         'Export-WCReport', 'Write-WCConsoleReport', 'Invoke-WCRemediation', 'Get-WCExitCode',
-        'New-WCWindowsProvider', 'New-WCLinuxProvider', 'New-WCMacProvider', 'New-WCLocalProvider', 'New-WCMockProvider', 'New-WCTestResult', 'Invoke-WCTest',
+        'New-WCWindowsProvider', 'New-WCLocalProvider', 'New-WCMockProvider', 'New-WCTestResult', 'Invoke-WCTest',
         'Test-WCOperator', 'Get-WCParameter', 'Invoke-WCCheck',
         'Get-WCTargetList', 'New-WCToolPackage', 'Invoke-WCRemoteScan', 'Install-WCRemotePwsh',
         'Invoke-WCFleetMerge', 'Import-WCFleetResult', 'ConvertTo-WCFleetSummary', 'Export-WCFleetReport', 'Get-WCFleetExitCode', 'New-WCFleetHost'

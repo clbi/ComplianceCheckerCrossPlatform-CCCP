@@ -1,0 +1,4 @@
+# The macOS / Linux engine and deployment scripts must keep Unix line ends on every checkout (also on Windows).
+*.sh     text eol=lf
+*.awk    text eol=lf
+unix/**  text eol=lf

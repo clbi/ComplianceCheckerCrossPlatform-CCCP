@@ -6,12 +6,13 @@
 # folder/share (--result-path) and/or an Azure Blob container (--upload-url, SAS with create/write only).
 # Collect the results with "wincompliance.ps1 merge".
 #
-# Requires PowerShell 7 (pwsh). Run as root: by hand, from Jamf/Intune (macOS shell script), Ansible, Puppet,
-# cloud-init or any other deployment tool. Read-only: the scan itself changes nothing on the computer.
+# Needs nothing but the base system: the scan runs in POSIX sh and awk (unix/wincompliance.sh); curl is used for
+# --upload-url. Run as root: by hand, from Jamf/Intune (macOS shell script), Ansible, Puppet, cloud-init or any
+# other deployment tool. Read-only: the scan itself changes nothing on the computer.
 #
 # Examples:
-#   sudo ./register-wincompliance-scan.sh --tool /mnt/share/wincompliance-tool.zip --result-path /mnt/share/results
-#   sudo ./register-wincompliance-scan.sh --tool ./wincompliance-tool.zip \
+#   sudo ./register-wincompliance-scan.sh --tool /mnt/share/wincompliance-tool.tar.gz --result-path /mnt/share/results
+#   sudo ./register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz \
 #        --upload-url 'https://acct.blob.core.windows.net/wincompliance?sv=...' --scan-args '--profile baseline' --run-now
 #   sudo ./register-wincompliance-scan.sh --unregister
 set -eu
@@ -28,7 +29,6 @@ AT=09:00
 RANDOM_DELAY=240
 TIMEOUT=3600
 INSTALL_DIR=/opt/wincompliance
-PWSH=
 METHOD=
 RUN_NOW=0
 UNREGISTER=0
@@ -38,10 +38,10 @@ usage() {
     cat <<'EOF'
 Usage: register-wincompliance-scan.sh [options]
 
-  --tool PATH            Folder or .zip with the tool (default: the folder above this script). Copied to the install folder.
+  --tool PATH            Folder, .tar.gz or .zip with the tool (default: the folder above this script). Copied to the install folder.
   --result-path DIR      Folder or mounted share for the results (root must be able to write there).
   --upload-url URL       Azure Blob container URL with a SAS token (create/write permission only).
-  --scan-args "ARGS"     Options for "wincompliance.ps1 scan", e.g. "--profile baseline".
+  --scan-args "ARGS"     Scan options, e.g. "--profile baseline" (see: sh unix/wincompliance.sh help).
   --format LIST          Report formats, comma separated (default json,html; json is always included).
   --schedule daily|weekly  (default weekly)
   --day N                Weekday for weekly scans, 1 = Monday ... 7 = Sunday (default 1).
@@ -49,7 +49,6 @@ Usage: register-wincompliance-scan.sh [options]
   --random-delay MIN     Spread the start over this many minutes (default 240).
   --timeout SEC          Maximum scan time (default 3600).
   --install-dir DIR      Install folder (default /opt/wincompliance).
-  --pwsh PATH            Path to pwsh (default: searched).
   --method M             launchd (macOS), systemd or cron (Linux). Default: launchd on macOS, systemd if running, else cron.
   --run-now              Also start one scan right away.
   --unregister           Remove the schedule and the install folder.
@@ -72,7 +71,7 @@ while [ $# -gt 0 ]; do
         --random-delay) need_value "$@"; RANDOM_DELAY=$2; shift 2 ;;
         --timeout) need_value "$@"; TIMEOUT=$2; shift 2 ;;
         --install-dir) need_value "$@"; INSTALL_DIR=$2; shift 2 ;;
-        --pwsh) need_value "$@"; PWSH=$2; shift 2 ;;
+        --pwsh) need_value "$@"; shift 2 ;;   # older versions needed PowerShell; ignored
         --method) need_value "$@"; METHOD=$2; shift 2 ;;
         --run-now) RUN_NOW=1; shift ;;
         --unregister) UNREGISTER=1; shift ;;
@@ -123,13 +122,6 @@ case "$INSTALL_DIR" in /*) ;; *) die "--install-dir must be an absolute path" ;;
 HOUR=$(echo "$AT" | cut -d: -f1 | sed 's/^0\(.\)/\1/')
 MINUTE=$(echo "$AT" | cut -d: -f2 | sed 's/^0\(.\)/\1/')
 
-if [ -z "$PWSH" ]; then
-    for c in pwsh /usr/local/bin/pwsh /usr/bin/pwsh /opt/microsoft/powershell/7/pwsh /usr/local/microsoft/powershell/7/pwsh /opt/homebrew/bin/pwsh /snap/bin/pwsh; do
-        if command -v "$c" >/dev/null 2>&1; then PWSH=$(command -v "$c"); break; fi
-    done
-fi
-[ -n "$PWSH" ] && [ -x "$PWSH" ] || die "PowerShell 7 (pwsh) was not found. Install it first (see docs/MAC-LINUX.md) or give --pwsh."
-
 [ -n "$TOOL" ] || TOOL=$(dirname "$SCRIPT_DIR")
 [ -e "$TOOL" ] || die "tool not found: $TOOL"
 
@@ -137,19 +129,26 @@ umask 022
 mkdir -p "$INSTALL_DIR"
 chmod 755 "$INSTALL_DIR"
 rm -rf "$INSTALL_DIR/tool.new"
+mkdir -p "$INSTALL_DIR/tool.new"
 if [ -d "$TOOL" ]; then
-    [ -f "$TOOL/wincompliance.ps1" ] || die "$TOOL does not contain wincompliance.ps1"
-    mkdir -p "$INSTALL_DIR/tool.new"
-    for item in wincompliance.ps1 WinCompliance.psd1 WinCompliance.psm1 src checks apps profiles data content deploy; do
+    [ -f "$TOOL/unix/wincompliance.sh" ] || die "$TOOL does not contain unix/wincompliance.sh"
+    for item in unix checks apps profiles data content deploy src; do
         if [ -e "$TOOL/$item" ]; then cp -R "$TOOL/$item" "$INSTALL_DIR/tool.new/"; fi
     done
 else
-    "$PWSH" -NoProfile -NonInteractive -Command '& { Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] -Force }' "$TOOL" "$INSTALL_DIR/tool.new" \
-        || die "could not unpack $TOOL"
+    case "$TOOL" in
+        *.tar.gz|*.tgz) gzip -dc "$TOOL" | (cd "$INSTALL_DIR/tool.new" && tar -xf -) || die "could not unpack $TOOL" ;;
+        *.zip)
+            if command -v unzip >/dev/null 2>&1; then unzip -q -o "$TOOL" -d "$INSTALL_DIR/tool.new" || die "could not unpack $TOOL"
+            elif command -v ditto >/dev/null 2>&1; then ditto -x -k "$TOOL" "$INSTALL_DIR/tool.new" || die "could not unpack $TOOL"
+            else die "unzip is needed for a .zip; use a .tar.gz instead (wincompliance.ps1 package --output wincompliance-tool.tar.gz)"; fi ;;
+        *) die "unknown tool package type: $TOOL (use a folder, .tar.gz or .zip)" ;;
+    esac
+    [ -f "$INSTALL_DIR/tool.new/unix/wincompliance.sh" ] || die "$TOOL does not contain unix/wincompliance.sh"
 fi
-if [ ! -f "$INSTALL_DIR/tool.new/deploy/Invoke-WCHostScan.ps1" ]; then
+if [ ! -f "$INSTALL_DIR/tool.new/deploy/wincompliance-host-scan.sh" ]; then
     mkdir -p "$INSTALL_DIR/tool.new/deploy"
-    cp "$SCRIPT_DIR/Invoke-WCHostScan.ps1" "$INSTALL_DIR/tool.new/deploy/"
+    cp "$SCRIPT_DIR/wincompliance-host-scan.sh" "$INSTALL_DIR/tool.new/deploy/"
 fi
 rm -rf "$INSTALL_DIR/tool"
 mv "$INSTALL_DIR/tool.new" "$INSTALL_DIR/tool"
@@ -163,7 +162,6 @@ q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
     umask 077
     {
         echo "# Written by register-wincompliance-scan.sh"
-        echo "PWSH=$(q "$PWSH")"
         echo "RESULT_PATH=$(q "$RESULT_PATH")"
         echo "UPLOAD_URL=$(q "$UPLOAD_URL")"
         echo "SCAN_ARGS=$(q "$SCAN_ARGS")"
@@ -184,12 +182,11 @@ if [ "${1:-}" != "--now" ] && [ "${RANDOM_DELAY:-0}" -gt 0 ] && [ -z "${INVOCATI
     # launchd and cron have no random delay of their own (systemd uses RandomizedDelaySec).
     sleep $(( $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % (RANDOM_DELAY * 60) ))
 fi
-set -- -NoProfile -NonInteractive -File "$DIR/tool/deploy/Invoke-WCHostScan.ps1" -ToolPath "$DIR/tool" -TimeoutSeconds "$TIMEOUT" -PwshPath "$PWSH"
-[ -n "$RESULT_PATH" ] && set -- "$@" -ResultPath "$RESULT_PATH"
-[ -n "$UPLOAD_URL" ] && set -- "$@" -UploadUrl "$UPLOAD_URL"
-[ -n "$SCAN_ARGS" ] && set -- "$@" -ScanArguments "$SCAN_ARGS"
-set -- "$@" -Format "$FORMAT"
-"$PWSH" "$@" > "$DIR/last-run.log" 2>&1
+set -- --tool "$DIR/tool" --timeout "$TIMEOUT" --format "$FORMAT"
+[ -n "$RESULT_PATH" ] && set -- "$@" --result-path "$RESULT_PATH"
+[ -n "$UPLOAD_URL" ] && set -- "$@" --upload-url "$UPLOAD_URL"
+[ -n "$SCAN_ARGS" ] && set -- "$@" --scan-args "$SCAN_ARGS"
+/bin/sh "$DIR/tool/deploy/wincompliance-host-scan.sh" "$@" > "$DIR/last-run.log" 2>&1
 code=$?
 echo "exit code $code at $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$DIR/last-run.log"
 exit $code

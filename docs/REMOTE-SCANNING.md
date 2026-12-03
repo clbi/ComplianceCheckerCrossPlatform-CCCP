@@ -13,7 +13,8 @@ Det finns två sätt att samla in, och de kan kombineras:
 
 Mac- och Linuxdatorer samlas in på motsvarande sätt: push över **SSH** (`remote --transport ssh`) eller
 schemalagd självskanning med **launchd, systemd eller cron** (via Jamf, Intune, Ansible eller för hand). De
-levererar samma filer, så en flottrapport kan innehålla alla tre operativsystemen. Se
+levererar samma filer, så en flottrapport kan innehålla alla tre operativsystemen. Inget behöver installeras på
+Mac- och Linuxdatorerna (skanningen körs i deras egen sh och awk). Se
 [MAC-LINUX.md](MAC-LINUX.md).
 
 Båda sätten ger samma resultat: en rapport per dator plus en **flottrapport** (`fleet-report.html`) med alla

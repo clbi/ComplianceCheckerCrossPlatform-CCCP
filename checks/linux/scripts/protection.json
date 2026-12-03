@@ -1,0 +1,216 @@
+{
+  "$comment": "Script checks: the logic is the awk function script_<function> in the .awk file next to this file (see docs/ADDING-CHECKS.md).",
+  "checks": [
+    {
+      "id": "WC-LNX-NET-020",
+      "title": "A host firewall is active",
+      "severity": "High",
+      "category": "Network security",
+      "description": "Checks that ufw, firewalld, nftables or iptables filters incoming traffic.",
+      "rationale": "A host firewall limits which services can be reached, even when a service is started by mistake.",
+      "remediation": "Ubuntu: \"ufw default deny incoming && ufw allow ssh && ufw enable\". RHEL family: \"systemctl enable --now firewalld\". Or load an nftables ruleset with an input chain (systemctl enable --now nftables).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22",
+          "8.1"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "script",
+        "function": "lnx_net_020"
+      }
+    },
+    {
+      "id": "WC-LNX-NET-021",
+      "title": "The host firewall blocks incoming traffic by default",
+      "severity": "High",
+      "category": "Network security",
+      "description": "Checks the default incoming policy: ufw \"deny/reject (incoming)\", a firewalld zone target other than ACCEPT, an nftables input chain with policy drop, or iptables INPUT policy DROP.",
+      "rationale": "Default deny means only explicitly allowed services can be reached.",
+      "remediation": "ufw default deny incoming / firewall-cmd --set-default-zone=public (target default or DROP) / \"policy drop;\" in the nftables input chain / iptables -P INPUT DROP (with rules for loopback, established traffic and needed services).",
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.22"
+        ],
+        "cisControls": [
+          "4.4",
+          "4.5"
+        ],
+        "nist": []
+      },
+      "requiresAdmin": true,
+      "test": {
+        "type": "script",
+        "function": "lnx_net_021"
+      }
+    },
+    {
+      "id": "WC-LNX-MAL-001",
+      "title": "Mandatory access control (SELinux or AppArmor) is enforcing",
+      "severity": "High",
+      "category": "Malware protection",
+      "description": "Checks that SELinux is in enforcing mode, or that AppArmor is enabled with profiles loaded.",
+      "rationale": "Mandatory access control confines services, so a compromised daemon cannot read or change the rest of the system.",
+      "remediation": "RHEL family: SELINUX=enforcing in /etc/selinux/config and \"setenforce 1\". Debian/Ubuntu/SUSE: install apparmor and apparmor-profiles, \"systemctl enable --now apparmor\", put profiles in enforce mode (aa-enforce).",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.7",
+          "8.9"
+        ],
+        "cisControls": [
+          "10.5",
+          "3.3"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_mal_001"
+      }
+    },
+    {
+      "id": "WC-LNX-MAL-002",
+      "title": "Anti-malware or EDR software is installed",
+      "severity": "Medium",
+      "category": "Malware protection",
+      "description": "Looks for common anti-malware / EDR agents: Microsoft Defender for Endpoint (mdatp), CrowdStrike Falcon, SentinelOne, Sophos, Trend Micro, ESET, Carbon Black, Elastic Defend, ClamAV daemon and others.",
+      "rationale": "ISO 27002 8.7 expects protection against malware on all endpoints, servers included; EDR also gives detection and response.",
+      "remediation": "Deploy the organisation's EDR / anti-malware agent. If malware protection is handled by other controls (immutable images, application allow-listing), document that and exclude this check in your profile.",
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.16"
+        ],
+        "cisControls": [
+          "10.1",
+          "13.2"
+        ],
+        "nist": [
+          "SI-3",
+          "SI-4"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_mal_002"
+      }
+    },
+    {
+      "id": "WC-LNX-MAL-003",
+      "title": "File integrity monitoring is installed",
+      "severity": "Medium",
+      "category": "Malware protection",
+      "description": "Checks for AIDE, Tripwire, Samhain, OSSEC or Wazuh.",
+      "rationale": "File integrity monitoring detects unauthorised changes to system binaries and configuration.",
+      "remediation": "Install AIDE (apt install aide / dnf install aide), initialise the database (aideinit / aide --init) and schedule a daily check.",
+      "references": {
+        "iso27002": [
+          "8.16",
+          "8.9",
+          "8.7"
+        ],
+        "cisControls": [
+          "3.14"
+        ],
+        "nist": [
+          "SI-7"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_mal_003"
+      }
+    },
+    {
+      "id": "WC-LNX-CRY-001",
+      "title": "The root file system is encrypted",
+      "severity": "High",
+      "platforms": [
+        "Client"
+      ],
+      "category": "Cryptography",
+      "description": "Checks with lsblk that the device holding / is (or sits on) a LUKS/dm-crypt volume.",
+      "rationale": "Full disk encryption protects data on lost or stolen laptops and on disposed disks.",
+      "remediation": "Encrypt the disk with LUKS (choose encryption during installation; existing systems need reinstallation or an offline re-encryption with cryptsetup reencrypt).",
+      "references": {
+        "iso27002": [
+          "8.24",
+          "7.9",
+          "7.10",
+          "7.14",
+          "8.1"
+        ],
+        "cisControls": [
+          "3.6",
+          "3.11"
+        ],
+        "nist": [
+          "SC-28",
+          "MP-5"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_cry_001"
+      }
+    },
+    {
+      "id": "WC-LNX-TIME-001",
+      "title": "Time synchronisation is active",
+      "severity": "Medium",
+      "category": "Logging and auditing",
+      "description": "Checks that chrony, systemd-timesyncd, ntpd, ntpsec or OpenNTPD is running.",
+      "rationale": "Correct time is needed to correlate logs, for Kerberos and for certificate validation.",
+      "remediation": "Enable one time service: \"systemctl enable --now chronyd\" (RHEL) or \"systemctl enable --now systemd-timesyncd\" / chrony (Debian/Ubuntu).",
+      "references": {
+        "iso27002": [
+          "8.17",
+          "8.15"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": [
+          "AU-8"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_time_001"
+      }
+    },
+    {
+      "id": "WC-LNX-TIME-002",
+      "title": "An authoritative time source is configured",
+      "severity": "Low",
+      "category": "Logging and auditing",
+      "description": "Checks for server/pool lines in chrony or ntp configuration, or NTP= in systemd-timesyncd configuration.",
+      "rationale": "All systems should use the organisation's (or a trusted) time source so logs line up.",
+      "remediation": "Add \"server ntp.example.org iburst\" to chrony.conf (or sources.d), or NTP=ntp.example.org to /etc/systemd/timesyncd.conf.",
+      "references": {
+        "iso27002": [
+          "8.17"
+        ],
+        "cisControls": [
+          "8.4"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "lnx_time_002"
+      }
+    }
+  ]
+}

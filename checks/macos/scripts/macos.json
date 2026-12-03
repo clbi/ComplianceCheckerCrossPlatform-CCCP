@@ -1,0 +1,276 @@
+{
+  "$comment": "Script checks: the logic is the awk function script_<function> in the .awk file next to this file (see docs/ADDING-CHECKS.md).",
+  "checks": [
+    {
+      "id": "WC-MAC-UPD-001",
+      "title": "macOS release is still supported by Apple",
+      "severity": "Critical",
+      "category": "System configuration and updates",
+      "description": "Compares the macOS major version with data/unix-lifecycle.json (Apple patches the latest three major releases).",
+      "rationale": "Releases that no longer get security updates keep every new vulnerability open.",
+      "remediation": "Upgrade to a supported macOS release (System Settings > General > Software Update), or replace hardware that cannot run one.",
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.2",
+          "7.3"
+        ],
+        "nist": [
+          "SA-22",
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_upd_001"
+      }
+    },
+    {
+      "id": "WC-MAC-UPD-007",
+      "title": "No macOS updates are waiting and the last check is recent",
+      "severity": "High",
+      "category": "System configuration and updates",
+      "description": "Reads RecommendedUpdates and LastFullSuccessfulDate from com.apple.SoftwareUpdate (the result of the last background check; nothing is downloaded).",
+      "rationale": "Published security fixes are quickly turned into exploits.",
+      "remediation": "Install the pending updates (System Settings > General > Software Update or \"softwareupdate -ia\") and make sure automatic checks work.",
+      "references": {
+        "iso27002": [
+          "8.8"
+        ],
+        "cisControls": [
+          "7.3",
+          "7.4"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_upd_007"
+      }
+    },
+    {
+      "id": "WC-MAC-MAL-001",
+      "title": "XProtect malware definitions are current",
+      "severity": "Medium",
+      "category": "Malware protection",
+      "description": "Checks the date of the XProtect definitions bundle (updated by Apple every few weeks).",
+      "rationale": "XProtect is the built-in anti-malware of macOS; old definitions miss recent malware.",
+      "remediation": "Turn on \"Install Security Responses and system files\" (WC-MAC-UPD-004) and run \"sudo softwareupdate --background-critical\" (or \"xprotect update\" on macOS 15).",
+      "references": {
+        "iso27002": [
+          "8.7"
+        ],
+        "cisControls": [
+          "10.2"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_mal_001"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-020",
+      "title": "Minimum password length is enforced",
+      "severity": "High",
+      "category": "Accounts and password policy",
+      "description": "Checks the password policy (configuration profile minLength or pwpolicy) against the profile parameter MinPasswordLength.",
+      "rationale": "Short passwords are guessed and cracked quickly.",
+      "remediation": "Deploy a Passcode configuration profile with minLength = 14 (or set it with \"pwpolicy -setaccountpolicies\").",
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_020"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-021",
+      "title": "Accounts are locked after repeated failed logins",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Checks maxFailedAttempts (configuration profile or pwpolicy) is between 1 and the profile parameter LockoutThreshold.",
+      "rationale": "Without lockout, passwords can be guessed indefinitely.",
+      "remediation": "Deploy a Passcode configuration profile with maxFailedAttempts = 5 and minutesUntilFailedLoginReset = 15.",
+      "references": {
+        "iso27002": [
+          "8.5"
+        ],
+        "cisControls": [
+          "4.10"
+        ],
+        "nist": [
+          "AC-7"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_021"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-022",
+      "title": "Passwords expire within the maximum password age",
+      "severity": "Low",
+      "level": "high",
+      "category": "Accounts and password policy",
+      "description": "Checks maxPINAgeInDays (configuration profile or pwpolicy) against the profile parameter MaxPasswordAgeDays.",
+      "rationale": "Limits how long a leaked password can be used. (NIST SP 800-63B prefers change on compromise; adjust the profile if you follow it.)",
+      "remediation": "Deploy a Passcode configuration profile with maxPINAgeInDays = 365.",
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_022"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-023",
+      "title": "Password reuse is prevented",
+      "severity": "Low",
+      "level": "high",
+      "category": "Accounts and password policy",
+      "description": "Checks pinHistory (configuration profile or pwpolicy) against the profile parameter PasswordHistory.",
+      "rationale": "Without history users can switch back to a password that has leaked.",
+      "remediation": "Deploy a Passcode configuration profile with pinHistory = 24 (macOS allows at most 50).",
+      "references": {
+        "iso27002": [
+          "5.17"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_023"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-024",
+      "title": "The root account is disabled",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Checks that the root user has no AuthenticationAuthority (dscl . -read /Users/root).",
+      "rationale": "An enabled root account is a shared, highly privileged login without personal accountability.",
+      "remediation": "Run \"sudo dsenableroot -d\" or Directory Utility > Edit > Disable Root User.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.16"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6",
+          "IA-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_024"
+      }
+    },
+    {
+      "id": "WC-MAC-ACC-025",
+      "title": "Few accounts are administrators",
+      "severity": "Medium",
+      "category": "Accounts and password policy",
+      "description": "Counts the members of the admin group (profile MaxLocalAdmins).",
+      "rationale": "Everyday work as an administrator lets malware change the whole system; keep admin accounts few and separate.",
+      "remediation": "Make everyday accounts Standard users (System Settings > Users & Groups) and use a separate admin account or a privilege management tool.",
+      "references": {
+        "iso27002": [
+          "8.2",
+          "5.18"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": []
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_acc_025"
+      }
+    },
+    {
+      "id": "WC-MAC-FILE-001",
+      "title": "Home folders are not readable by other users",
+      "severity": "Medium",
+      "category": "File permissions",
+      "description": "Checks the folders in /Users (except Shared and Guest) for mode 0711 or stricter.",
+      "rationale": "Users must not be able to browse each other's documents, keychains and keys.",
+      "remediation": "Run \"sudo chmod -R og-rw /Users/<user>\" (or chmod 700) for each listed folder.",
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_file_001"
+      }
+    },
+    {
+      "id": "WC-MAC-FILE-002",
+      "title": "Applications are not world-writable",
+      "severity": "Medium",
+      "category": "File permissions",
+      "description": "Checks the applications in /Applications for world-writable bundles.",
+      "rationale": "A world-writable application can be modified by any user or malware and is then run by others.",
+      "remediation": "Run \"sudo chmod -R o-w /Applications/<app>.app\" for each listed application.",
+      "references": {
+        "iso27002": [
+          "8.19",
+          "8.3"
+        ],
+        "cisControls": [
+          "2.5",
+          "3.3"
+        ],
+        "nist": [
+          "CM-5",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "mac_file_002"
+      }
+    }
+  ]
+}

@@ -36,7 +36,8 @@ Describe 'wincompliance.ps1' {
     It 'lists controls, profiles and apps' {
         (Invoke-Cli @('controls')).Out | Should -Match '8\.24'
         (Invoke-Cli @('profiles')).Out | Should -Match 'iso27002'
-        (Invoke-Cli @('apps')).Out | Should -Match 'adobe-reader'
+        # On macOS and Linux "apps" lists the applications for that system (from the sh engine).
+        (Invoke-Cli @('apps')).Out | Should -Match $(if ($IsWindows) { 'adobe-reader' } else { 'chrome' })
     }
     It 'exits 1 for a non-compliant machine and writes reports' {
         $o = Join-Path $TestDrive 'r1'

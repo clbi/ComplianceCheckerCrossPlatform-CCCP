@@ -82,9 +82,9 @@ function Invoke-WCRemoteScan {
     .SYNOPSIS
     Scans many computers over PowerShell remoting (WinRM) or SSH and collects the results centrally.
     .DESCRIPTION
-    Read-only. Requires PowerShell 7 on this (controller) computer and, on every target, PowerShell 7 plus
-    WinRM (-Transport WinRM, Windows) or an SSH server with key authentication (-Transport SSH, macOS/Linux).
-    Targets without PowerShell 7 are reported as 'NoPwsh'.
+    Read-only. Requires PowerShell 7 on this (controller) computer. Windows targets need PowerShell 7 and WinRM
+    (-Transport WinRM; targets without PowerShell 7 are reported as 'NoPwsh'). macOS and Linux targets only need
+    an SSH server with key authentication (-Transport SSH): the scan runs in their own sh and awk.
 
     Writes into <OutputDirectory>/fleet-<timestamp>/:
       hosts/<computer>.json|.html|...   one report per computer (formats from -Format)
@@ -113,7 +113,7 @@ function Invoke-WCRemoteScan {
         [string]$PwshPath,
         [switch]$KeepRemoteFiles,
         [switch]$Quiet,
-        # WinRM (Windows targets, default) or SSH (macOS, Linux, or Windows with OpenSSH server and pwsh).
+        # WinRM (Windows targets, default) or SSH (macOS and Linux; nothing to install on the targets).
         [ValidateSet('WinRM', 'SSH')][string]$Transport = 'WinRM',
         # SSH: user name (default: ssh config / current user), private key file, extra -o options, and sudo -n for the scan.
         [string]$SshUser, [string]$SshKey, [string[]]$SshOption, [switch]$Sudo
@@ -123,7 +123,7 @@ function Invoke-WCRemoteScan {
     $null = Get-WCProfile -Name $ProfileName -ContentPath $ContentPath   # fail early on a bad profile name
 
     $profileFile = if ($ProfileName -match '\.json$' -and (Test-Path -LiteralPath $ProfileName)) { $ProfileName } else { $null }
-    $pkg = New-WCToolPackage -ContentPath $ContentPath -ProfileFile $profileFile
+    $pkg = New-WCToolPackage -ContentPath $ContentPath -ProfileFile $profileFile -Format $(if ($Transport -eq 'SSH') { 'TarGz' } else { 'Zip' })
     # ConvertTo-WCScanArgument returns one array: unroll it so every option is its own argument.
     $filterArgs = ConvertTo-WCScanArgument -ProfileName $(if ($profileFile) { $null } else { $ProfileName }) -App $App -CheckId $CheckId -Control $Control `
             -Category $Category -MinSeverity $MinSeverity -SkipOS:$SkipOS -NoManual:$NoManual
@@ -157,7 +157,7 @@ function Invoke-WCRemoteScan {
     # A script block (not a variable) so results are processed while the other computers are still scanning.
     $runTransport = {
         if ($Transport -eq 'SSH') {
-            $remote = New-WCSshRemoteCommand -ScanArguments $scanArgs -TimeoutSeconds $HostTimeoutSeconds -Sudo:$Sudo -PwshPath $PwshPath
+            $remote = New-WCSshRemoteCommand -ScanArguments $scanArgs -Sudo:$Sudo
             $sshArgs = @{ Target = $targets; Package = $pkg.Bytes; RemoteCommand = $remote; ThrottleLimit = $ThrottleLimit; TimeoutSeconds = ($HostTimeoutSeconds + 300) }
             if ($SshUser) { $sshArgs.User = $SshUser }
             if ($SshKey) { $sshArgs.IdentityFile = $SshKey }

@@ -3,6 +3,8 @@
 
 $script:WCVersion = '1.0.0'
 
+$script:WCUnixEngineHint = 'macOS and Linux are scanned with the POSIX sh engine, which needs no PowerShell: sh unix/wincompliance.sh scan (wincompliance.ps1 scan hands over to it automatically).'
+
 function Get-WCOSFamilyName {
     <# The OS family of an OS info record: Windows (default), macOS or Linux. #>
     param($OS)
@@ -14,12 +16,12 @@ function Get-WCOSFamilyName {
 function New-WCLocalProvider {
     <#
     .SYNOPSIS
-    Creates the provider for the computer the tool runs on (Windows, macOS or Linux).
+    Creates the provider for the computer the tool runs on (Windows). macOS and Linux are scanned by the
+    POSIX sh engine in unix/ (wincompliance.ps1 scan hands over to it), so PowerShell is not needed there.
     #>
     [CmdletBinding()]
     param()
-    if ($IsMacOS) { return New-WCMacProvider }
-    if ($IsLinux) { return New-WCLinuxProvider }
+    if ($IsMacOS -or $IsLinux) { throw $script:WCUnixEngineHint }
     return New-WCWindowsProvider
 }
 
@@ -260,6 +262,7 @@ function Invoke-WCScan {
     $prof = Get-WCProfile -Name $ProfileName -ContentPath $ContentPath
     $os = $Provider.GetOSInfo()
     $family = Get-WCOSFamilyName $os
+    if ($family -ne 'Windows') { throw $script:WCUnixEngineHint }
 
     $appFilter = @($App | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $noApps = $appFilter -contains 'none'
