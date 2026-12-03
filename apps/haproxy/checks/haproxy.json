@@ -1,0 +1,269 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "HAProxy",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-HAP-001",
+      "title": "HAProxy only accepts TLS 1.2 or later",
+      "severity": "High",
+      "description": "Checks ssl-default-bind-options for ssl-min-ver TLSv1.2/TLSv1.3 (or no-tlsv10 and no-tlsv11).",
+      "rationale": "Old TLS versions have known weaknesses and are not allowed by current guidance.",
+      "remediation": {
+        "text": "global: ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "^\\s*ssl-default-bind-options\\s+.*(ssl-min-ver\\s+TLSv1\\.[23]|no-tlsv11)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-HAP-002",
+      "title": "HAProxy does not offer weak TLS ciphers",
+      "severity": "Medium",
+      "description": "Checks ssl-default-bind-ciphers and ciphers on bind lines for RC4, DES/3DES, EXPORT, NULL and MD5 suites.",
+      "rationale": "Weak ciphers allow decryption of captured traffic.",
+      "remediation": {
+        "text": "Use the Mozilla \"intermediate\" cipher list for ssl-default-bind-ciphers and ssl-default-bind-ciphersuites.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "(ssl-default-bind-ciphers|\\sciphers)\\s+([^#]*:)?(RC4|3DES|DES-CBC3|DES-CBC|EXP-|EXPORT|NULL-|MD5|aNULL|eNULL)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-HAP-003",
+      "title": "The HAProxy statistics page requires authentication",
+      "severity": "High",
+      "description": "When the statistics page is enabled (stats enable / stats uri), checks that \"stats auth\" is configured.",
+      "rationale": "An open statistics page reveals backends and, with \"stats admin\", lets anyone disable servers.",
+      "remediation": {
+        "text": "Add \"stats auth <user>:<strong password>\" (or restrict with an ACL) to the section with \"stats enable\", and bind it to a management address.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "AC-3",
+          "IA-2"
+        ]
+      },
+      "appliesTo": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "^\\s*stats\\s+(enable|uri)\\b",
+        "expected": true
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "^\\s*stats\\s+auth\\s+\\S",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-HAP-004",
+      "title": "HAProxy runs chrooted",
+      "severity": "Medium",
+      "description": "Checks for a chroot directive in the global section.",
+      "rationale": "A chroot limits what an attacker who exploits HAProxy can reach on the file system.",
+      "remediation": {
+        "text": "global: chroot /var/lib/haproxy",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.27",
+          "8.2"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-39"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "^\\s*chroot\\s+\\S",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-HAP-005",
+      "title": "HAProxy drops root privileges",
+      "severity": "Medium",
+      "description": "Checks that a user (or uid) directive is set and is not root.",
+      "rationale": "HAProxy starts as root to bind ports; without \"user\" it keeps running as root.",
+      "remediation": {
+        "text": "global: user haproxy and group haproxy",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/haproxy/haproxy.cfg",
+            "pattern": "^\\s*(user|uid)\\s+\\S",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/haproxy/haproxy.cfg",
+            "pattern": "^\\s*(user\\s+root|uid\\s+0)\\s*$",
+            "expected": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-HAP-006",
+      "title": "HAProxy logs traffic",
+      "severity": "Medium",
+      "description": "Checks for a log directive (global or defaults).",
+      "rationale": "Proxy logs show who connected to which backend and are needed for incident response.",
+      "remediation": {
+        "text": "global: log /dev/log local0; defaults: log global and option httplog.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "pattern": "^\\s*log\\s+\\S",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-HAP-007",
+      "title": "HAProxy sets client timeouts",
+      "severity": "Low",
+      "description": "Checks that \"timeout client\" and \"timeout http-request\" are set.",
+      "rationale": "Without timeouts slow clients (Slowloris) can exhaust all connections.",
+      "remediation": {
+        "text": "defaults: timeout client 30s, timeout http-request 10s.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.6",
+          "8.20"
+        ],
+        "cisControls": [
+          "13.10"
+        ],
+        "nist": [
+          "SC-5"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "fileLine",
+            "path": "/etc/haproxy/haproxy.cfg",
+            "pattern": "^\\s*timeout\\s+client\\s+\\d",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "path": "/etc/haproxy/haproxy.cfg",
+            "pattern": "^\\s*timeout\\s+http-request\\s+\\d",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-HAP-008",
+      "title": "The HAProxy configuration is owned by root and not readable by others",
+      "severity": "Medium",
+      "description": "Checks /etc/haproxy/haproxy.cfg: owner root, mode 0640 or stricter.",
+      "rationale": "The configuration can contain statistics passwords and backend credentials.",
+      "remediation": {
+        "text": "chown root:haproxy /etc/haproxy/haproxy.cfg; chmod 640 /etc/haproxy/haproxy.cfg",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "path": "/etc/haproxy/haproxy.cfg",
+        "maxMode": "0640",
+        "owner": "root"
+      }
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Redis",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-REDIS-001",
+      "title": "Redis requires authentication",
+      "severity": "Critical",
+      "description": "Checks for requirepass or an ACL file (aclfile).",
+      "rationale": "Without authentication anyone who reaches the port can read all data and, through CONFIG/MODULE, often run code on the server.",
+      "remediation": {
+        "text": "requirepass <long random password>, or better ACL users (aclfile /etc/redis/users.acl) with \"user default off\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/redis/redis.conf",
+              "/etc/redis.conf",
+              "/etc/valkey/valkey.conf"
+            ],
+            "pattern": "^\\s*requirepass\\s+\\S",
+            "expected": true
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/redis/redis.conf",
+              "/etc/redis.conf",
+              "/etc/valkey/valkey.conf"
+            ],
+            "pattern": "^\\s*aclfile\\s+\\S",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-REDIS-002",
+      "title": "Redis protected mode is on",
+      "severity": "High",
+      "description": "Checks protected-mode is yes (default).",
+      "rationale": "Protected mode refuses remote clients when no password is set and Redis listens on all interfaces.",
+      "remediation": {
+        "text": "protected-mode yes",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "paths": [
+          "/etc/redis/redis.conf",
+          "/etc/redis.conf",
+          "/etc/valkey/valkey.conf"
+        ],
+        "key": "protected-mode",
+        "operator": "eq",
+        "expected": "yes",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-REDIS-003",
+      "title": "Redis does not listen on all interfaces",
+      "severity": "High",
+      "description": "Checks the bind directive for 0.0.0.0, * or ::.",
+      "rationale": "Redis is designed for trusted networks; on every interface it is exposed to anyone who can reach the host.",
+      "remediation": {
+        "text": "bind 127.0.0.1 -::1 (plus the specific application network address if needed).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/redis/redis.conf",
+          "/etc/redis.conf",
+          "/etc/valkey/valkey.conf"
+        ],
+        "pattern": "^\\s*bind\\s+([^#]*\\s)?(0\\.0\\.0\\.0|\\*|::)(\\s|$)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-REDIS-004",
+      "title": "Dangerous Redis commands are renamed or disabled",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks for rename-command of FLUSHALL, FLUSHDB, CONFIG or DEBUG (or use ACLs to deny them).",
+      "rationale": "CONFIG and DEBUG are used to write files and load modules after a compromise; FLUSHALL wipes all data.",
+      "remediation": {
+        "text": "rename-command CONFIG \"\" and rename-command FLUSHALL \"\" (Redis 6+: deny @dangerous in ACL users instead).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/redis/redis.conf",
+          "/etc/redis.conf",
+          "/etc/valkey/valkey.conf"
+        ],
+        "pattern": "^\\s*rename-command\\s+(FLUSHALL|FLUSHDB|CONFIG|DEBUG)\\s",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-REDIS-005",
+      "title": "Redis uses TLS",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks that tls-port is set.",
+      "rationale": "Without TLS data and passwords cross the network in clear text.",
+      "remediation": {
+        "text": "tls-port 6379, port 0, tls-cert-file, tls-key-file and tls-ca-cert-file.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/redis/redis.conf",
+          "/etc/redis.conf",
+          "/etc/valkey/valkey.conf"
+        ],
+        "pattern": "^\\s*tls-port\\s+[1-9]",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-REDIS-006",
+      "title": "The Redis configuration is not readable by other users",
+      "severity": "Medium",
+      "description": "Checks redis.conf: mode 0640 or stricter, owner redis or root.",
+      "rationale": "redis.conf contains requirepass in clear text.",
+      "remediation": {
+        "text": "chown redis:redis /etc/redis/redis.conf; chmod 640 /etc/redis/redis.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/redis/redis.conf",
+          "/etc/redis.conf",
+          "/etc/valkey/valkey.conf"
+        ],
+        "maxMode": "0640",
+        "owner": [
+          "redis",
+          "root",
+          "valkey"
+        ]
+      }
+    }
+  ]
+}

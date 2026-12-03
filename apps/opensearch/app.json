@@ -1,0 +1,28 @@
+{
+  "name": "opensearch",
+  "displayName": "OpenSearch",
+  "vendor": "OpenSearch Software Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "OpenSearch hardening (opensearch.yml in flat \"key: value\" form): security plugin, TLS, demo certificates, auditing, interfaces and permissions.",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^opensearch$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/opensearch/opensearch.yml",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^opensearch$"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "mysql",
+  "displayName": "MySQL",
+  "vendor": "Oracle",
+  "os": [
+    "Linux"
+  ],
+  "description": "MySQL hardening based on the CIS MySQL Benchmark (my.cnf and included files).",
+  "detection": {
+    "type": "package",
+    "name": "^(mysql-server|mysql-server-[0-9.]+|mysql-community-server|mysql-server-core-[0-9.]+)$",
+    "installed": true
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(mysql-server|mysql-community-server|mysql-server-core-[0-9.]+)"
+  }
+}

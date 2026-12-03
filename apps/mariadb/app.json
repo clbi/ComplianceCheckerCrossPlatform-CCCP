@@ -1,0 +1,18 @@
+{
+  "name": "mariadb",
+  "displayName": "MariaDB",
+  "vendor": "MariaDB Foundation",
+  "os": [
+    "Linux"
+  ],
+  "description": "MariaDB hardening based on the CIS MariaDB Benchmark (my.cnf and included files).",
+  "detection": {
+    "type": "package",
+    "name": "^(mariadb-server|MariaDB-server)",
+    "installed": true
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^(mariadb-server|MariaDB-server)"
+  }
+}

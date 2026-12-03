@@ -1,0 +1,20 @@
+{
+  "name": "jboss",
+  "displayName": "JBoss EAP / WildFly",
+  "vendor": "Red Hat",
+  "os": [
+    "Linux"
+  ],
+  "description": "JBoss EAP and WildFly application server hardening (standalone*.xml, management users).",
+  "detection": {
+    "type": "fileLine",
+    "paths": [
+      "/opt/wildfly*/standalone/configuration/standalone*.xml",
+      "/opt/jboss*/standalone/configuration/standalone*.xml",
+      "/usr/share/wildfly/standalone/configuration/standalone*.xml",
+      "/opt/rh/eap*/root/usr/share/wildfly/standalone/configuration/standalone*.xml"
+    ],
+    "pattern": "urn:jboss:domain",
+    "expected": true
+  }
+}

@@ -1,0 +1,287 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Apache Tomcat",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-TOM-001",
+      "title": "The Tomcat shutdown port is disabled",
+      "severity": "Medium",
+      "description": "Checks that the <Server> element has port=\"-1\".",
+      "rationale": "Anyone who can reach the shutdown port (8005) and knows the shutdown word can stop Tomcat.",
+      "remediation": {
+        "text": "<Server port=\"-1\" shutdown=\"...\"> in server.xml (stop Tomcat with the service manager instead).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.9"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Apache Tomcat Benchmark 4.x shutdown port"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/tomcat*/server.xml",
+          "/opt/tomcat*/conf/server.xml",
+          "/usr/share/tomcat*/conf/server.xml"
+        ],
+        "pattern": "<Server\\s+[^>]*port=\"-1\"",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-TOM-002",
+      "title": "AJP connectors are disabled or require a secret (Ghostcat)",
+      "severity": "High",
+      "description": "Checks that there is no AJP <Connector>, or that it sets secret / requiredSecret.",
+      "rationale": "An unprotected AJP connector lets attackers read files from web applications and sometimes run code (CVE-2020-1938).",
+      "remediation": {
+        "text": "Remove the AJP connector from server.xml, or set secretRequired=\"true\" secret=\"...\" and address=\"127.0.0.1\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.8"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/tomcat*/server.xml",
+              "/opt/tomcat*/conf/server.xml",
+              "/usr/share/tomcat*/conf/server.xml"
+            ],
+            "pattern": "<Connector\\s[^>]*protocol=\"AJP",
+            "expected": false
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/tomcat*/server.xml",
+              "/opt/tomcat*/conf/server.xml",
+              "/usr/share/tomcat*/conf/server.xml"
+            ],
+            "pattern": "<Connector\\s[^>]*protocol=\"AJP[^>]*(secret|requiredSecret)=\"",
+            "expected": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-TOM-003",
+      "title": "Tomcat users do not have default or trivial passwords",
+      "severity": "High",
+      "description": "Checks tomcat-users.xml for passwords such as tomcat, admin, s3cret, password and changeme.",
+      "rationale": "Default manager credentials are tried by every scanner and give remote code execution through WAR upload.",
+      "remediation": {
+        "text": "Remove example users from tomcat-users.xml and use strong, hashed credentials (CredentialHandler) or an external realm.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.7"
+        ],
+        "nist": [
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/tomcat*/tomcat-users.xml",
+          "/opt/tomcat*/conf/tomcat-users.xml",
+          "/usr/share/tomcat*/conf/tomcat-users.xml"
+        ],
+        "pattern": "password=\"(tomcat|admin|s3cret|password|changeme|role1)\"",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-TOM-004",
+      "title": "The Tomcat manager and host-manager applications are not installed",
+      "severity": "Medium",
+      "description": "Checks that the tomcat*-admin package (manager and host-manager web applications) is not installed.",
+      "rationale": "The manager application deploys code; it is a frequent target of brute force and credential attacks.",
+      "remediation": {
+        "text": "apt remove tomcat10-admin (or delete webapps/manager and webapps/host-manager). Deploy through your CI pipeline instead.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^tomcat[0-9]*-admin$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-TOM-005",
+      "title": "The Tomcat example applications are not installed",
+      "severity": "Low",
+      "description": "Checks that the tomcat*-examples and tomcat*-docs packages are not installed.",
+      "rationale": "Example applications have had vulnerabilities (session manipulation) and reveal the version.",
+      "remediation": {
+        "text": "apt remove tomcat10-examples tomcat10-docs (or delete webapps/examples and webapps/docs).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "package",
+        "name": "^tomcat[0-9]*-(examples|docs)$",
+        "installed": false
+      }
+    },
+    {
+      "id": "WC-TOM-006",
+      "title": "Tomcat configuration files are protected",
+      "severity": "Medium",
+      "description": "Checks server.xml and tomcat-users.xml: owner root, mode 0640 or stricter.",
+      "rationale": "tomcat-users.xml holds passwords; a writable server.xml lets anyone reconfigure the server.",
+      "remediation": {
+        "text": "chown root:tomcat server.xml tomcat-users.xml; chmod 640 server.xml tomcat-users.xml",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "8.9"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/tomcat*/server.xml",
+          "/opt/tomcat*/conf/server.xml",
+          "/usr/share/tomcat*/conf/server.xml",
+          "/etc/tomcat*/tomcat-users.xml",
+          "/opt/tomcat*/conf/tomcat-users.xml",
+          "/usr/share/tomcat*/conf/tomcat-users.xml"
+        ],
+        "maxMode": "0640",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "WC-TOM-007",
+      "title": "Tomcat logs access requests",
+      "severity": "Medium",
+      "description": "Checks server.xml for an AccessLogValve.",
+      "rationale": "Access logs are the primary evidence when an application is attacked.",
+      "remediation": {
+        "text": "Keep the AccessLogValve in the <Host> element of server.xml.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/tomcat*/server.xml",
+          "/opt/tomcat*/conf/server.xml",
+          "/usr/share/tomcat*/conf/server.xml"
+        ],
+        "pattern": "AccessLogValve",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-TOM-008",
+      "title": "Tomcat error pages do not show the server version",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks for an ErrorReportValve with showServerInfo=\"false\".",
+      "rationale": "Default error pages disclose the exact Tomcat version.",
+      "remediation": {
+        "text": "<Valve className=\"org.apache.catalina.valves.ErrorReportValve\" showReport=\"false\" showServerInfo=\"false\"/> in the <Host> element.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "/etc/tomcat*/server.xml",
+          "/opt/tomcat*/conf/server.xml",
+          "/usr/share/tomcat*/conf/server.xml"
+        ],
+        "pattern": "ErrorReportValve[^>]*showServerInfo=\"false\"",
+        "expected": true
+      }
+    }
+  ]
+}

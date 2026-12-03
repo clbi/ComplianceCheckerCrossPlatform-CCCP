@@ -1,0 +1,200 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Elasticsearch",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-ES-001",
+      "title": "Elasticsearch security is enabled",
+      "severity": "Critical",
+      "description": "Checks xpack.security.enabled: true in elasticsearch.yml (flat \"key: value\" form).",
+      "rationale": "Without security features anyone who reaches the cluster can read, change and delete all indices.",
+      "remediation": {
+        "text": "xpack.security.enabled: true and set passwords for the built-in users (elasticsearch-reset-password).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/elasticsearch/elasticsearch.yml",
+        "key": "xpack.security.enabled",
+        "separator": ":",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-ES-002",
+      "title": "Elasticsearch HTTP uses TLS",
+      "severity": "High",
+      "description": "Checks xpack.security.http.ssl.enabled: true.",
+      "rationale": "Without TLS credentials and data cross the network in clear text.",
+      "remediation": {
+        "text": "xpack.security.http.ssl.enabled: true with a keystore (elasticsearch-certutil http).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/elasticsearch/elasticsearch.yml",
+        "key": "xpack.security.http.ssl.enabled",
+        "separator": ":",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-ES-003",
+      "title": "Elasticsearch node-to-node traffic uses TLS",
+      "severity": "High",
+      "description": "Checks xpack.security.transport.ssl.enabled: true.",
+      "rationale": "Transport TLS stops rogue nodes from joining the cluster and protects replication traffic.",
+      "remediation": {
+        "text": "xpack.security.transport.ssl.enabled: true with certificates from elasticsearch-certutil.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/elasticsearch/elasticsearch.yml",
+        "key": "xpack.security.transport.ssl.enabled",
+        "separator": ":",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-ES-004",
+      "title": "Elasticsearch audit logging is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks xpack.security.audit.enabled: true (requires a licence that includes auditing).",
+      "rationale": "Audit logs record authentication failures and access to indices.",
+      "remediation": {
+        "text": "xpack.security.audit.enabled: true",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.5"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/elasticsearch/elasticsearch.yml",
+        "key": "xpack.security.audit.enabled",
+        "separator": ":",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-ES-005",
+      "title": "Elasticsearch does not bind to all interfaces",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks network.host is not 0.0.0.0 or _global_.",
+      "rationale": "Binding to every interface exposes the cluster on networks that have no reason to reach it.",
+      "remediation": {
+        "text": "network.host: <the cluster network address>",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "configValue",
+        "path": "/etc/elasticsearch/elasticsearch.yml",
+        "key": "network.host",
+        "separator": ":",
+        "operator": "notMatch",
+        "expected": "0\\.0\\.0\\.0|_global_",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ES-006",
+      "title": "Elasticsearch configuration files are protected",
+      "severity": "Medium",
+      "description": "Checks elasticsearch.yml and elasticsearch.keystore: mode 0660 or stricter, owner root.",
+      "rationale": "The keystore holds secure settings; a writable configuration can disable security.",
+      "remediation": {
+        "text": "chown root:elasticsearch /etc/elasticsearch/elasticsearch.yml /etc/elasticsearch/elasticsearch.keystore; chmod 660 them.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "filePermission",
+        "paths": [
+          "/etc/elasticsearch/elasticsearch.yml",
+          "/etc/elasticsearch/elasticsearch.keystore"
+        ],
+        "maxMode": "0660",
+        "owner": "root"
+      }
+    }
+  ]
+}

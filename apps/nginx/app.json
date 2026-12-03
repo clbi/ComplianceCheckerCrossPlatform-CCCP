@@ -1,0 +1,28 @@
+{
+  "name": "nginx",
+  "displayName": "nginx",
+  "vendor": "F5 / nginx",
+  "os": [
+    "Linux"
+  ],
+  "description": "nginx web server and reverse proxy hardening based on the CIS NGINX Benchmark (nginx.conf, conf.d/*.conf and sites-enabled).",
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "package",
+        "name": "^nginx(-core|-full|-light|-extras|-mainline)?$",
+        "installed": true
+      },
+      {
+        "type": "file",
+        "path": "/etc/nginx/nginx.conf",
+        "exists": true
+      }
+    ]
+  },
+  "version": {
+    "type": "software",
+    "namePattern": "^nginx(-core|-full|-light|-extras|-mainline)?$"
+  }
+}

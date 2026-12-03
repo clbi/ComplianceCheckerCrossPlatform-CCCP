@@ -1,0 +1,207 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "MongoDB",
+    "os": [
+      "Linux"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-MONGO-001",
+      "title": "MongoDB requires authentication",
+      "severity": "Critical",
+      "description": "Checks security.authorization: enabled in /etc/mongod.conf.",
+      "rationale": "Without authorization anyone who reaches the port can read and delete all databases; unprotected MongoDB servers are mass-ransomed.",
+      "remediation": {
+        "text": "Create an admin user, then set \"security:\\n  authorization: enabled\" and restart mongod.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "5.15"
+        ],
+        "cisControls": [
+          "6.3"
+        ],
+        "nist": [
+          "IA-2",
+          "AC-3"
+        ],
+        "other": [
+          "CIS MongoDB Benchmark 2.1"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/mongod.conf",
+        "pattern": "^\\s*authorization:\\s*\"?enabled",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MONGO-002",
+      "title": "MongoDB does not listen on all interfaces",
+      "severity": "High",
+      "description": "Checks net.bindIp for 0.0.0.0 and net.bindIpAll: true.",
+      "rationale": "Binding to every interface exposes the database to any network that can reach the host.",
+      "remediation": {
+        "text": "net: bindIp: 127.0.0.1,<application network address>",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.4"
+        ],
+        "nist": [
+          "SC-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/mongod.conf",
+        "pattern": "^\\s*(bindIp:.*0\\.0\\.0\\.0|bindIpAll:\\s*true)",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-MONGO-003",
+      "title": "MongoDB requires TLS",
+      "severity": "Medium",
+      "description": "Checks net.tls.mode: requireTLS.",
+      "rationale": "Without TLS data and credentials cross the network in clear text.",
+      "remediation": {
+        "text": "net: tls: mode: requireTLS, certificateKeyFile: /etc/ssl/mongodb.pem",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS MongoDB Benchmark 5.x"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/mongod.conf",
+        "pattern": "^\\s*mode:\\s*\"?requireTLS",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MONGO-004",
+      "title": "MongoDB server-side JavaScript is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks security.javascriptEnabled: false.",
+      "rationale": "Server-side JavaScript ($where, mapReduce) widens the impact of NoSQL injection.",
+      "remediation": {
+        "text": "security: javascriptEnabled: false",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/mongod.conf",
+        "pattern": "^\\s*javascriptEnabled:\\s*false",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MONGO-005",
+      "title": "MongoDB logs to a file",
+      "severity": "Low",
+      "description": "Checks systemLog.destination: file (or syslog).",
+      "rationale": "Logs show authentication failures and slow or suspicious operations.",
+      "remediation": {
+        "text": "systemLog: destination: file, path: /var/log/mongodb/mongod.log, logAppend: true",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "path": "/etc/mongod.conf",
+        "pattern": "^\\s*destination:\\s*\"?(file|syslog)",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-MONGO-006",
+      "title": "MongoDB files are protected",
+      "severity": "Medium",
+      "description": "Checks /etc/mongod.conf (0644, root) and the data directory (0750, owned by the service account).",
+      "rationale": "Data files readable by other users expose all data.",
+      "remediation": {
+        "text": "chown -R mongodb:mongodb /var/lib/mongodb; chmod 750 /var/lib/mongodb; chmod 644 /etc/mongod.conf",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "filePermission",
+            "path": "/etc/mongod.conf",
+            "maxMode": "0644",
+            "owner": "root"
+          },
+          {
+            "type": "filePermission",
+            "paths": [
+              "/var/lib/mongodb",
+              "/var/lib/mongo"
+            ],
+            "maxMode": "0750",
+            "owner": [
+              "mongodb",
+              "mongod"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
