@@ -42,7 +42,9 @@ datorer, de vanligaste avvikelserna och ISO 27002-kontrollerna sammanställda.
 
 **Administrationsdatorn** (där du startar skanningen)
 
-- Windows med en kopia av WinCompliance. Den inbyggda Windows PowerShell 5.1 räcker (`powershell.exe`);
+- Windows med en kopia av WinCompliance, t.ex. installerad med
+  `irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex` (då fungerar `wincompliance
+  remote ...` i stället för `pwsh -File .\wincompliance.ps1 remote ...`). Den inbyggda Windows PowerShell 5.1 räcker (`powershell.exe`);
   PowerShell 7.2 eller senare (`pwsh`) fungerar också. Exemplen nedan använder `pwsh`, men
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 ...` fungerar likadant.
 - Nätverksåtkomst till målen på WinRM-porten (5985 för HTTP, 5986 för HTTPS).
@@ -77,6 +79,77 @@ srv-app02.corp.example
 srv-sql01.corp.example   # databas
 ```
 
+#### Bygg listan ur Active Directory: `targets`
+
+`targets` frågar AD efter lämpliga datorer och skriver `servers.txt` (eller en .csv-fil). Det använder ADSI, som
+finns i Windows PowerShell 5.1 och PowerShell 7 på Windows, så **varken RSAT eller ActiveDirectory-modulen behövs**.
+Kör det på en domänansluten Windowsdator som vanlig domänanvändare (alla autentiserade användare får läsa
+datorobjekt), eller ange `--ad-server` och `--credential` från en dator utanför domänen. Ingenting ändras i AD.
+
+```powershell
+# Alla aktiverade Windowsservrar (inkl. domänkontrollanter) som varit aktiva de senaste 90 dagarna
+pwsh -File .\wincompliance.ps1 targets --kind servers --output servers.txt
+
+# Servrar utom domänkontrollanter, bara Windows Server 2016-2025, utan testmaskiner
+pwsh -File .\wincompliance.ps1 targets --kind member-servers --os "*2016*,*2019*,*2022*,*2025*" --exclude "TEST*,*-LAB*" -o servers.txt
+
+# Klienter i två OU:er som varit aktiva senaste 30 dagarna, som CSV med OS och senaste inloggning
+pwsh -File .\wincompliance.ps1 targets --kind clients --active-days 30 --ad-searchbase "OU=Klienter,DC=corp,DC=example;OU=Bärbara,DC=corp,DC=example" -o clients.csv
+
+# AD-anslutna Linux- och Macdatorer i en egen lista, eftersom de skannas över SSH
+pwsh -File .\wincompliance.ps1 targets --platform linux,macos -o unix.txt
+
+# Lägg till nya datorer i en befintlig lista utan att skriva över handgjorda rader
+pwsh -File .\wincompliance.ps1 targets --kind servers -o servers.txt --append
+```
+
+Resultatet är en vanlig lista med operativsystem, typ och senaste aktivitet som kommentar, så den går att granska
+och justera för hand innan skanningen:
+
+```text
+# WinCompliance target list - written 2026-12-03 18:40 by: wincompliance.ps1 targets --kind servers
+# Active Directory: whole domain; kind: Server; platform: Windows; active within 90 days
+# 3 computer(s). Lines starting with # and text after # are ignored; add or remove names by hand if needed.
+dc01.corp.example       # Windows Server 2022 Standard; DomainController; last seen 2026-11-28
+srv-app01.corp.example  # Windows Server 2019 Datacenter; Server; last seen 2026-11-25
+srv-pwd01.corp.example  # Windows Server 2016 Standard; Server; last seen 2026-11-15
+```
+
+Konsolen visar också hur många konton som valdes bort och varför (inaktiva, utan operativsystem, annan typ ...).
+
+**Vilka datorer kommer med?**
+
+- Bara **aktiverade** datorkonton.
+- Bara datorer som varit **aktiva** de senaste `--active-days` dagarna (standard 90): `lastLogonTimestamp` eller
+  `pwdLastSet` (datorer byter sitt lösenord var 30:e dag) är nyare än så. `lastLogonTimestamp` replikeras bara var
+  9–14:e dag, så sätt inte gränsen under ungefär 30 dagar. `--active-days 0` stänger av kontrollen.
+- Konton **utan operativsystem** (klusternamn, platshållare, datorer som aldrig anslöts) lämnas bort om du inte
+  anger `--include-unknown-os`.
+- `--platform windows` är standard, eftersom `remote` använder WinRM. Linux (realmd/sssd/adcli) och macOS i AD
+  hamnar i en egen fil med `--platform linux,macos` och skannas med `--transport ssh`. Linuxdatorer räknas som
+  servrar och Macar som klienter, eftersom AD inte säger vad de används till.
+- Namnet i listan är DNS-namnet (`dNSHostName`), annars kontonamnet.
+
+| Alternativ | Beskrivning |
+|---|---|
+| `-o, --output <fil>` | `.txt` (ett namn per rad, kommentarer med OS och aktivitet) eller `.csv` (standard `servers.txt`) |
+| `--kind <lista>` | `all` (standard), `servers` (inkl. domänkontrollanter), `member-servers`, `clients`, `dc` |
+| `--platform <lista>` | `windows` (standard), `linux`, `macos`, `other` eller `all` |
+| `--active-days <n>` | Bara datorer som varit aktiva senaste n dagarna (standard 90, 0 = alla aktiverade) |
+| `--ad-searchbase <dn>` | Bara under dessa OU:er, flera separerade med `;` (standard: hela domänen) |
+| `--ad-server <dc>` | Domänkontrollant eller domännamn att fråga (standard: datorns egen domän) |
+| `--ad-filter <ldap>` | Extra LDAP-filter, t.ex. `"(!(description=*lab*))"` |
+| `--os <mönster>` / `--exclude-os <mönster>` | Ta med/lämna bort operativsystem (jokertecken, kommaseparerade) |
+| `--exclude <mönster>` | Lämna bort datornamn (jokertecken), t.ex. `"TEST*,*-OLD"` |
+| `--include-unknown-os` | Ta med konton utan `operatingSystem` |
+| `--resolve` | Lämna bort namn som inte finns i DNS |
+| `--credential` | Fråga efter ett konto att läsa AD med (standard: inloggad användare) |
+| `--append` | Lägg till nya datorer i en befintlig .txt-fil i stället för att skriva om den |
+
+Schemalägg gärna `targets` (t.ex. en gång per dygn före skanningen) så att nya servrar kommer med automatiskt och
+avvecklade försvinner. Samma lista fungerar för `merge --computers`, som då visar datorer som inte levererat något
+resultat som *Missing*.
+
 ### 2. Kör skanningen
 
 ```powershell
@@ -85,7 +158,7 @@ cd C:\Verktyg\WinCompliance
 # Alla datorer i filen, 32 åt gången, med baseline-profilen
 pwsh -File .\wincompliance.ps1 remote --computers servers.txt --profile baseline
 
-# Alla aktiva servrar i en OU (kräver RSAT/ActiveDirectory-modulen)
+# Alla aktiverade datorkonton i en OU direkt från AD (ADSI, ingen RSAT; använd targets för fler filter)
 pwsh -File .\wincompliance.ps1 remote --ad-searchbase "OU=Servers,DC=corp,DC=example" --ad-filter "(operatingSystem=*Server*)"
 
 # Annat konto, fler parallella, HTTPS och längre tidsgräns per dator
@@ -109,7 +182,7 @@ och en egen profilfil (`--profile minprofil.json`) packas automatiskt med och sk
 | Alternativ | Beskrivning |
 |---|---|
 | `--computers <namn\|fil>` | Datornamn (kommaseparerade) och/eller .txt/.csv-filer |
-| `--ad-searchbase <dn>` / `--ad-filter <ldap>` | Hämta aktiva datorkonton från AD |
+| `--ad-searchbase <dn>` / `--ad-filter <ldap>` / `--ad-server <dc>` | Hämta alla aktiverade datorkonton under OU:n från AD (ADSI, ingen RSAT). `targets` har fler filter |
 | `--credential` | Fråga efter användarnamn/lösenord (annars används inloggad användare via Kerberos) |
 | `--throttle <n>` | Antal datorer som skannas samtidigt (standard 32) |
 | `--timeout <sek>` | Max skanningstid per dator, sedan avbryts den (standard 1800) |
@@ -328,6 +401,8 @@ Behåll de tillfälliga filerna på målet för felsökning med `--keep-remote-f
 ```powershell
 Import-Module .\WinCompliance.psd1
 $datorer = Get-WCTargetList -ComputerName .\servers.txt -SearchBase 'OU=Servers,DC=corp,DC=example'
+# Eller med filter: aktiva Windowsservrar senaste 60 dagarna, utan domänkontrollanter
+$datorer = (Get-WCADComputer -Kind MemberServer -Platform Windows -ActiveDays 60).Target
 $fleet = Invoke-WCRemoteScan -ComputerName $datorer -ProfileName baseline -ThrottleLimit 50 -Credential (Get-Credential)
 $fleet.Hosts | Where-Object Critical -gt 0 | Select-Object Name, WeightedScore, Critical, High
 $fleet.Checks | Select-Object -First 10 Id, Title, Fail
@@ -337,6 +412,6 @@ $fleet = Invoke-WCFleetMerge -Path \\srv\WinCompliance$\results -ComputerName (G
 Get-WCFleetExitCode -FleetSummary $fleet
 ```
 
-Funktioner: `Get-WCTargetList`, `New-WCToolPackage`, `Invoke-WCRemoteScan`, `Install-WCRemotePwsh`,
+Funktioner: `Get-WCTargetList`, `Get-WCADComputer`, `Export-WCTargetFile`, `New-WCToolPackage`, `Invoke-WCRemoteScan`, `Install-WCRemotePwsh`,
 `Import-WCFleetResult`, `Invoke-WCFleetMerge`, `ConvertTo-WCFleetSummary`, `Export-WCFleetReport`,
 `Get-WCFleetExitCode`, `New-WCFleetHost`.

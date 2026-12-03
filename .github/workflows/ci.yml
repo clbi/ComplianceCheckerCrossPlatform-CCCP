@@ -159,6 +159,31 @@ jobs:
           if (@($bom.components).Count -lt 5) { throw 'Too few components in the SBOM' }
           if (Select-String -Path reports/runner-ps51.cdx.json -Pattern '"value":\s*\[' -Quiet) { throw 'Arrays were serialised as {"value": [...]} objects' }
           if (Select-String -Path reports/runner-ps51.cdx.json -Pattern '"properties":\s*\{' -Quiet) { throw 'properties was written as an object instead of an array' }
+      - name: One-line installer (install.ps1 piped into iex, then as a file, update and uninstall)
+        shell: powershell
+        run: |
+          git archive --format=zip --prefix=WinCompliance-test/ -o "$env:RUNNER_TEMP\wc.zip" HEAD
+          $dir = Join-Path $env:RUNNER_TEMP 'wc-install'
+          $env:WINCOMPLIANCE_SOURCE = "$env:RUNNER_TEMP\wc.zip"; $env:WINCOMPLIANCE_DIR = $dir; $env:WINCOMPLIANCE_NO_PATH = '1'
+          Get-Content -Raw .\install.ps1 | Invoke-Expression
+          Remove-Item Env:WINCOMPLIANCE_SOURCE, Env:WINCOMPLIANCE_DIR, Env:WINCOMPLIANCE_NO_PATH
+          $v = & "$dir\wincompliance.cmd" version
+          Write-Host $v
+          if ($LASTEXITCODE -ne 0 -or "$v" -notmatch 'WinCompliance \d') { throw "wincompliance.cmd version failed: $v" }
+          New-Item -ItemType Directory "$dir\reports" -Force | Out-Null; Set-Content "$dir\reports\keep.txt" 'x'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Source "$env:RUNNER_TEMP\wc.zip" -InstallDir $dir
+          if (-not (Test-Path "$dir\reports\keep.txt")) { throw 'The reports folder was not kept on update' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -notlike "*$dir*") { throw 'The install folder was not added to PATH' }
+          & "$dir\wincompliance.cmd" scan --data tests\fixtures\weak.json --format json --output "$env:RUNNER_TEMP\r" --quiet
+          if ($LASTEXITCODE -notin 0, 1) { throw "Scan through wincompliance.cmd failed ($LASTEXITCODE)" }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -InstallDir $dir -Uninstall
+          if (Test-Path $dir) { throw 'Uninstall left the folder' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like "*$dir*") { throw 'Uninstall left the PATH entry' }
+          $other = Join-Path $env:RUNNER_TEMP 'not-wincompliance'; New-Item -ItemType Directory $other | Out-Null; Set-Content "$other\data.txt" 'x'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Source "$env:RUNNER_TEMP\wc.zip" -InstallDir $other
+          if ($LASTEXITCODE -eq 0 -or -not (Test-Path "$other\data.txt")) { throw 'The installer overwrote a folder that is not a WinCompliance installation' }
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -188,6 +213,22 @@ jobs:
         env:
           WC_AWK: ${{ matrix.awk }}
         run: sh tests/unix/run-tests.sh
+      - name: One-line installer (install.sh piped into sh, update and uninstall)
+        run: |
+          set -e
+          git archive --format=tar.gz --prefix=WinCompliance-test/ -o "$RUNNER_TEMP/wc.tar.gz" HEAD
+          d="$RUNNER_TEMP/wc-install"; b="$RUNNER_TEMP/wc-bin"
+          cat install.sh | sh -s -- --source "$RUNNER_TEMP/wc.tar.gz" --dir "$d" --bin-dir "$b"
+          "$b/wincompliance" version
+          mkdir -p "$d/reports" && touch "$d/reports/keep.html"
+          WINCOMPLIANCE_SOURCE="$RUNNER_TEMP/wc.tar.gz" WINCOMPLIANCE_DIR="$d" WINCOMPLIANCE_BIN_DIR="$b" sh install.sh
+          test -f "$d/reports/keep.html"
+          "$b/wincompliance" list >/dev/null
+          sh install.sh --uninstall --dir "$d" --bin-dir "$b"
+          test ! -e "$d" && test ! -e "$b/wincompliance"
+          mkdir -p "$RUNNER_TEMP/other" && touch "$RUNNER_TEMP/other/data"
+          if sh install.sh --source "$RUNNER_TEMP/wc.tar.gz" --dir "$RUNNER_TEMP/other"; then echo "overwrote a foreign folder"; exit 1; fi
+          test -f "$RUNNER_TEMP/other/data"
       - name: Live scan of the runner as root
         env:
           WC_AWK: ${{ matrix.awk }}

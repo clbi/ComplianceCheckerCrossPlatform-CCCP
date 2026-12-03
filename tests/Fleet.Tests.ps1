@@ -278,3 +278,81 @@ Describe 'CLI fleet commands' {
     }
     It 'help lists the fleet commands' { (Invoke-Cli @('help')).Out | Should -Match 'remote\s+Scan many computers' }
 }
+
+Describe 'Active Directory target lists (targets command)' {
+    BeforeAll {
+        $script:adNow = [datetime]'2026-12-01T12:00:00Z'
+        $script:adRecords = @(Get-Content -Raw -LiteralPath "$fx/ad-computers.json" | ConvertFrom-Json | ForEach-Object {
+                $h = @{}; foreach ($p in $_.PSObject.Properties) { $h[$p.Name.ToLowerInvariant()] = $p.Value }; $h
+            })
+        $script:adSearcher = { param($f, $p) $script:lastFilter = $f; $script:adRecords }
+        function Get-AD([hashtable]$Extra = @{}) { @(Get-WCADComputer -Searcher $adSearcher -Now $adNow @Extra) }
+    }
+    It 'returns enabled, recently active computers with an operating system and builds a safe LDAP filter' {
+        $all = Get-AD @{ LdapFilter = '(description=*)' }
+        $all.Target | Should -Not -Contain 'srv-old01.corp.example'   # inactive since 2025
+        $all.Target | Should -Not -Contain 'pc0003.corp.example'      # disabled
+        $all.Target | Should -Not -Contain 'sqlclu01.corp.example'    # no operatingSystem (cluster name)
+        $all.Target | Should -Contain 'srv-pwd01.corp.example'        # no lastLogonTimestamp, but a recent pwdLastSet
+        $all.Target | Should -Contain 'PC0002'                        # no DNS name: falls back to the account name
+        $script:lastFilter | Should -Be '(&(objectCategory=computer)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(description=*))'
+    }
+    It 'classifies servers, clients, domain controllers and platforms' {
+        $all = Get-AD
+        ($all | Where-Object Target -EQ 'dc01.corp.example').Kind | Should -Be 'DomainController'
+        ($all | Where-Object Target -EQ 'srv-app01.corp.example').Kind | Should -Be 'Server'
+        ($all | Where-Object Target -EQ 'pc0001.corp.example').Kind | Should -Be 'Client'
+        ($all | Where-Object Target -EQ 'lnx-web01.corp.example').Platform | Should -Be 'Linux'
+        ($all | Where-Object Target -EQ 'mac-anna.corp.example').Platform | Should -Be 'macOS'
+        @(Get-AD @{ Kind = 'Server'; Platform = 'Windows' }).Target | Sort-Object | Should -Be @('dc01.corp.example', 'srv-app01.corp.example', 'srv-pwd01.corp.example', 'test-srv9.corp.example')
+        @(Get-AD @{ Kind = 'MemberServer'; Platform = 'Windows' }).Target | Should -Not -Contain 'dc01.corp.example'
+        @(Get-AD @{ Kind = 'DomainController' }).Target | Should -Be 'dc01.corp.example'
+        @(Get-AD @{ Kind = 'Client'; Platform = 'Windows' }).Target | Sort-Object | Should -Be @('pc0001.corp.example', 'PC0002')
+    }
+    It 'filters on activity, operating system and name, and counts what it left out' {
+        $stats = @{}
+        $r = Get-AD @{ ActiveDays = 30; OperatingSystem = '*Server*'; ExcludeOperatingSystem = '*2016*'; ExcludeName = 'TEST*'; Statistics = $stats }
+        $r.Target | Sort-Object | Should -Be @('dc01.corp.example', 'srv-app01.corp.example')
+        $stats.Name | Should -Be 1
+        $stats.Inactive | Should -Be 2    # srv-old01 and PC0002 (last seen 2026-10-20)
+        $stats.Disabled | Should -Be 1
+        @(Get-AD @{ ActiveDays = 0 }).Target | Should -Contain 'srv-old01.corp.example'
+        @(Get-AD @{ IncludeUnknownOS = $true }).Target | Should -Contain 'sqlclu01.corp.example'
+    }
+    It 'writes .txt lists that Get-WCTargetList reads back, and .csv lists' {
+        $txt = Join-Path $TestDrive 'servers.txt'
+        $c = Get-AD @{ Kind = 'Server'; Platform = 'Windows' }
+        Export-WCTargetFile -Path $txt -Computer $c -Header 'test list'
+        (Get-Content $txt)[0] | Should -Be '# test list'
+        Get-Content $txt -Raw | Should -Match 'srv-app01\.corp\.example\s+# Windows Server 2019 Datacenter; Server; last seen 2026-11-25'
+        @(Get-WCTargetList -ComputerName $txt) | Sort-Object | Should -Be @($c.Target | Sort-Object)
+        $csv = Join-Path $TestDrive 'servers.csv'
+        Export-WCTargetFile -Path $csv -Computer $c
+        @(Import-Csv $csv).ComputerName | Sort-Object | Should -Be @($c.Target | Sort-Object)
+        @(Get-WCTargetList -ComputerName $csv).Count | Should -Be $c.Count
+    }
+    It 'adds AD computers to --ad-searchbase lookups without RSAT' {
+        Mock -ModuleName WinCompliance Invoke-WCADSearch { $script:adRecords }
+        InModuleScope WinCompliance -Parameters @{ r = $adRecords } { param($r) $script:adRecords = $r }
+        $extra = 'extra01'
+        $list = @(Get-WCTargetList -ComputerName $extra -SearchBase 'OU=Servers,DC=corp,DC=example')
+        $list | Should -Contain 'extra01'
+        $list | Should -Contain 'srv-old01.corp.example'   # no activity filter here, as before
+        Should -Invoke -ModuleName WinCompliance Invoke-WCADSearch -ParameterFilter { $SearchBase -contains 'OU=Servers,DC=corp,DC=example' }
+    }
+    It 'targets command writes the list and prints a summary' {
+        $out = Join-Path $TestDrive 'cli-servers.txt'
+        $env:WINCOMPLIANCE_AD_TEST = "$fx/ad-computers.json"
+        try {
+            $text = & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'wincompliance.ps1') targets --kind servers --exclude 'TEST*' --output $out 2>&1 | Out-String
+            $LASTEXITCODE | Should -Be 0
+            @(Get-WCTargetList -ComputerName $out) | Sort-Object | Should -Be @('dc01.corp.example', 'srv-app01.corp.example', 'srv-pwd01.corp.example')
+            $text | Should -Match '3 computer\(s\) written'
+            $text | Should -Match '1 inactive'
+            & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'wincompliance.ps1') targets --kind clients --output $out --append | Out-Null
+            @(Get-WCTargetList -ComputerName $out) | Should -Contain 'pc0001.corp.example'
+            @(Get-WCTargetList -ComputerName $out) | Should -Contain 'dc01.corp.example'
+        }
+        finally { Remove-Item Env:WINCOMPLIANCE_AD_TEST -ErrorAction SilentlyContinue }
+    }
+}

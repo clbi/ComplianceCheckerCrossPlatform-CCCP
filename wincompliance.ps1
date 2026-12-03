@@ -40,6 +40,8 @@ COMMANDS
               own, separate from the scan (on macOS and Linux it runs in unix/wincompliance.sh)
   tenant      Scan a Microsoft 365 / Entra ID / Azure tenant over its APIs (read-only) and report it like a
               computer: Entra ID, Conditional Access, Exchange Online, SharePoint, Intune, Azure subscriptions
+  targets     Build the computer list for remote/merge (servers.txt) from Active Directory: enabled, recently
+              active servers and/or clients, filtered by OU, platform and operating system (no RSAT needed)
   remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report (nothing to install)
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
   package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
@@ -92,9 +94,28 @@ REMEDIATION (never runs unless asked)
       --remediate --apply     Apply the changes (elevated session; asks for confirmation)
       --yes                   Do not ask for confirmation with --apply
 
+TARGET LIST OPTIONS (targets; Windows, domain-joined or with --ad-server; see docs/REMOTE-SCANNING.md)
+  -o, --output <file>         .txt (one name per line, OS and last logon as comments) or .csv (default: servers.txt)
+      --kind <list>           all (default), servers (incl. domain controllers), member-servers, clients, dc
+      --platform <list>       windows (default), linux, macos, other or all. Keep Windows (WinRM) and
+                              Linux/macOS (--transport ssh) in separate files
+      --active-days <n>       Only computers that logged on / changed their machine password in the last n days
+                              (default 90; 0 = all enabled accounts)
+      --ad-searchbase <dn>    Only below these OUs (several separated by ';'; default: the whole domain)
+      --ad-server <dc>        Domain controller or domain to ask (default: this computer's domain)
+      --ad-filter <ldap>      Extra LDAP filter, e.g. "(!(description=*lab*))"
+      --os <patterns>         Only these operating systems (wildcards, comma separated), e.g. "*2019*,*2022*"
+      --exclude-os <patterns> Leave out these operating systems
+      --exclude <patterns>    Leave out these computer names (wildcards), e.g. "TEST*,*-OLD"
+      --include-unknown-os    Keep accounts without an operatingSystem attribute (cluster names, never joined)
+      --resolve               Leave out names that do not resolve in DNS
+      --credential            Ask for an account to read AD with (default: the current user)
+      --append                Add to the file instead of replacing it (duplicates are removed)
+
 REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
       --computers <list|file> Computer names, or a .txt (one per line) / .csv (ComputerName column) file
-      --ad-searchbase <dn>    Add enabled computer accounts from this AD OU (needs the ActiveDirectory module)
+      --ad-searchbase <dn>    Add every enabled computer account below this AD OU (ADSI, no RSAT needed; several
+                              OUs separated by ';'). Use the targets command for activity and OS filters
       --ad-filter <ldap>      Extra LDAP filter for the AD lookup, e.g. "(operatingSystem=*Server*)"
       --credential            Ask for credentials (default: the current user, Kerberos)
       --throttle <n>          Computers scanned at the same time (default 32)
@@ -126,6 +147,9 @@ EXAMPLES
   wincompliance.ps1 scan --data tests/fixtures/weak.json --format html
   wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --client-id <appId> --certificate <thumbprint>
   wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --device-code --format html,json
+  wincompliance.ps1 targets --kind servers --output servers.txt
+  wincompliance.ps1 targets --kind clients --active-days 30 --ad-searchbase "OU=Clients,DC=corp,DC=example" --output clients.txt
+  wincompliance.ps1 targets --platform linux,macos --output unix.txt
   wincompliance.ps1 remote --computers servers.txt --profile baseline --throttle 50
   wincompliance.ps1 remote --computers servers.txt --format json,html,cyclonedx,spdx
   wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user audit --sudo --profile baseline
@@ -139,7 +163,7 @@ function Get-Options {
     param([string[]]$ArgList)
     $aliases = @{ p = 'profile'; a = 'app'; c = 'check'; s = 'severity'; f = 'format'; o = 'output'; q = 'quiet'; h = 'help' }
     $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json',
-    'credential', 'use-ssl', 'keep-remote-files', 'sudo', 'sbom', 'device-code'
+    'credential', 'use-ssl', 'keep-remote-files', 'sudo', 'sbom', 'device-code', 'include-unknown-os', 'resolve', 'append'
     $opts = @{ _ = [System.Collections.Generic.List[string]]::new() }
     for ($i = 0; $i -lt $ArgList.Count; $i++) {
         $a = $ArgList[$i]
@@ -362,8 +386,84 @@ try {
             exit 0
         }
 
+        'targets' {
+            if (-not $onWindows -and -not $env:WINCOMPLIANCE_AD_TEST) { throw 'The targets command reads Active Directory with ADSI and needs Windows (Windows PowerShell 5.1 or PowerShell 7).' }
+            $kindMap = @{ all = 'All'; servers = 'Server'; server = 'Server'; 'member-servers' = 'MemberServer'; 'member-server' = 'MemberServer'; clients = 'Client'; client = 'Client'; dc = 'DomainController'; dcs = 'DomainController'; 'domain-controllers' = 'DomainController' }
+            $platMap = @{ all = 'All'; windows = 'Windows'; linux = 'Linux'; macos = 'macOS'; mac = 'macOS'; other = 'Other' }
+            $kinds = @(foreach ($k in $(if ($o.kind) { Split-List $o.kind } else { @('all') })) { if (-not $kindMap[$k.ToLowerInvariant()]) { throw "Unknown --kind '$k' (all, servers, member-servers, clients, dc)." }; $kindMap[$k.ToLowerInvariant()] })
+            $plats = @(foreach ($p in $(if ($o.platform) { Split-List $o.platform } else { @('windows') })) { if (-not $platMap[$p.ToLowerInvariant()]) { throw "Unknown --platform '$p' (windows, linux, macos, other, all)." }; $platMap[$p.ToLowerInvariant()] })
+            $adArgs = @{
+                Kind = $kinds; Platform = $plats; ActiveDays = $(if ($null -ne $o.'active-days') { [int]$o.'active-days' } else { 90 })
+                OperatingSystem = Split-List $o.os; ExcludeOperatingSystem = Split-List $o.'exclude-os'; ExcludeName = Split-List $o.exclude
+                IncludeUnknownOS = [bool]$o.'include-unknown-os'; Statistics = @{}
+            }
+            if ($o.'ad-searchbase') { $adArgs.SearchBase = @($o.'ad-searchbase' -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+            if ($o.'ad-server') { $adArgs.Server = $o.'ad-server' }
+            if ($o.'ad-filter') { $adArgs.LdapFilter = $o.'ad-filter' }
+            if ($o.credential) { $adArgs.Credential = Get-Credential -Message 'Account that can read computer objects in Active Directory' }
+            if ($env:WINCOMPLIANCE_AD_TEST) {
+                # Tests: computer objects from a JSON file instead of a domain controller.
+                $fake = @(Get-Content -Raw -LiteralPath $env:WINCOMPLIANCE_AD_TEST | ConvertFrom-Json | ForEach-Object { $h = @{}; foreach ($pp in $_.PSObject.Properties) { $h[$pp.Name.ToLowerInvariant()] = $pp.Value }; $h })
+                $adArgs.Searcher = { $fake }.GetNewClosure()
+                $adArgs.Now = [datetime]'2026-12-01T12:00:00Z'
+            }
+            $computers = @(Get-WCADComputer @adArgs)
+            $st = $adArgs.Statistics
+            $unresolved = 0
+            if ($o.resolve) {
+                $computers = @(foreach ($c in $computers) {
+                        try { $null = [System.Net.Dns]::GetHostEntry($c.Target); $c } catch { $unresolved++ }
+                    })
+            }
+            $outFile = if ($o.output) { $o.output } else { 'servers.txt' }
+            if ($o.append -and (Test-Path -LiteralPath $outFile)) {
+                if ($outFile -match '\.csv$') { throw '--append works with .txt files; write a new .csv file instead.' }
+                $have = [System.Collections.Generic.HashSet[string]]::new([string[]]@(Get-WCTargetList -ComputerName $outFile), [StringComparer]::OrdinalIgnoreCase)
+                $new = @($computers | Where-Object { -not $have.Contains($_.Target) })
+                $full = (Resolve-Path -LiteralPath $outFile).Path
+                if ($new.Count) {
+                    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("wc-targets-" + [guid]::NewGuid().ToString('n') + '.txt')
+                    Export-WCTargetFile -Path $tmp -Computer $new
+                    $sep = if ([IO.File]::ReadAllText($full) -match '(^|\n)$') { '' } else { "`r`n" }
+                    [IO.File]::AppendAllText($full, $sep + [IO.File]::ReadAllText($tmp), [Text.UTF8Encoding]::new($false))
+                    Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+                }
+                Write-Host "$($new.Count) computer(s) added to $full ($($computers.Count - $new.Count) already listed)."
+                exit $(if ($computers.Count) { 0 } else { 2 })
+            }
+            $scope = if ($adArgs.SearchBase) { $adArgs.SearchBase -join '; ' } else { 'whole domain' }
+            $header = @(
+                "WinCompliance target list - written $((Get-Date).ToString('yyyy-MM-dd HH:mm')) by: wincompliance.ps1 $($Arguments -join ' ')",
+                "Active Directory: $scope$(if ($o.'ad-server') { " (server $($o.'ad-server'))" }); kind: $($kinds -join ','); platform: $($plats -join ','); active within $($adArgs.ActiveDays) days$(if ($adArgs.ActiveDays -eq 0) { ' (check off)' })",
+                "$($computers.Count) computer(s). Lines starting with # and text after # are ignored; add or remove names by hand if needed."
+            )
+            Export-WCTargetFile -Path $outFile -Computer $computers -Header $header
+            $full = (Resolve-Path -LiteralPath $outFile).Path
+            $byKind = ($computers | Group-Object Kind | Sort-Object Name | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', '
+            Write-Host "$($computers.Count) computer(s) written to $full$(if ($byKind) { " ($byKind)" })"
+            $skipped = @(
+                $(if ($st.Inactive) { "$($st.Inactive) inactive for more than $($adArgs.ActiveDays) days" }),
+                $(if ($st.UnknownOS) { "$($st.UnknownOS) without operating system (--include-unknown-os)" }),
+                $(if ($st.Kind) { "$($st.Kind) of another kind" }),
+                $(if ($st.Platform) { "$($st.Platform) on another platform (--platform)" }),
+                $(if ($st.OperatingSystem) { "$($st.OperatingSystem) by --os/--exclude-os" }),
+                $(if ($st.Name) { "$($st.Name) by --exclude" }),
+                $(if ($unresolved) { "$unresolved not in DNS" })
+            ) | Where-Object { $_ }
+            Write-Host "Enabled computer accounts found: $($st.Found - $st.Disabled)$(if ($skipped) { '; left out: ' + ($skipped -join ', ') })"
+            if ($computers.Count) {
+                $unixCount = @($computers | Where-Object Platform -In 'Linux', 'macOS').Count
+                if ($unixCount -and $unixCount -lt $computers.Count) {
+                    Write-Host 'The list mixes Windows (WinRM) and macOS/Linux (SSH) computers; write one file per transport with --platform windows / --platform linux,macos.'
+                }
+                $transportHint = if ($unixCount -eq $computers.Count) { ' --transport ssh --ssh-user <user> --sudo' } else { '' }
+                Write-Host "Next: wincompliance.ps1 remote --computers `"$outFile`"$transportHint"
+            }
+            exit $(if ($computers.Count) { 0 } else { 2 })
+        }
+
         'remote' {
-            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
+            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter' -Server $o.'ad-server')
             if (-not $targets.Count) { throw 'Give the computers to scan with --computers <names|file> or --ad-searchbase <OU>.' }
             $transport = if ($o.transport) { $o.transport } else { 'winrm' }
             if ($transport -notin 'winrm', 'ssh') { throw "Unknown --transport '$transport' (winrm or ssh)." }
@@ -422,7 +522,7 @@ try {
         }
 
         'deploy-pwsh' {
-            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
+            $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter' -Server $o.'ad-server')
             if (-not $targets.Count) { throw 'Give the computers with --computers <names|file> or --ad-searchbase <OU>.' }
             if (-not $o.package) { throw 'Give the PowerShell 7 package with --package <PowerShell-7.x-win-x64.msi|.zip>.' }
             $installArgs = @{ ComputerName = $targets; PackagePath = $o.package; UseSSL = [bool]$o.'use-ssl'; Confirm = -not [bool]$o.yes }

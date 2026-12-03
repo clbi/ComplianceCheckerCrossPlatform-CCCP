@@ -67,6 +67,21 @@ sh unix/wincompliance.sh list --os macos --profile baseline
   (`remote`, `merge`, `package`): en Windows-dator med den inbyggda Windows PowerShell 5.1, eller vilken dator som
   helst (Windows, Mac, Linux) med PowerShell 7.
 
+## Installera
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh
+sudo wincompliance scan
+```
+
+Installationen hamnar i `/opt/wincompliance` med kommandot `/usr/local/bin/wincompliance` (utan sudo:
+`~/.local/share/wincompliance` och `~/.local/bin/wincompliance`). Kör samma rad igen för att uppdatera och
+`... | sudo sh -s -- --uninstall` för att ta bort. Bara `sh`, `tar`, `gzip` och `curl` eller `wget` används.
+Andra mappar, versioner och offlineinstallation från en egen .tar.gz: se README.
+
+AD-anslutna Linux- och Macdatorer kan listas med `wincompliance.ps1 targets --platform linux,macos -o unix.txt`
+från en Windowsdator i domänen (se [REMOTE-SCANNING.md](REMOTE-SCANNING.md)).
+
 ## Skanna en dator
 
 ```bash

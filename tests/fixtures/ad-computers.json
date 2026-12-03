@@ -1,0 +1,97 @@
+[
+  {
+    "name": "DC01",
+    "dNSHostName": "dc01.corp.example",
+    "operatingSystem": "Windows Server 2022 Standard",
+    "operatingSystemVersion": "10.0 (20348)",
+    "lastLogonTimestamp": "134402976000000000",
+    "pwdLastSet": "134387424000000000",
+    "userAccountControl": 532480,
+    "distinguishedName": "CN=DC01,OU=Domain Controllers,DC=corp,DC=example"
+  },
+  {
+    "name": "SRV-APP01",
+    "dNSHostName": "srv-app01.corp.example",
+    "operatingSystem": "Windows Server 2019 Datacenter",
+    "operatingSystemVersion": "10.0 (17763)",
+    "lastLogonTimestamp": "134400384000000000",
+    "pwdLastSet": "134396064000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=SRV-APP01,OU=Servers,DC=corp,DC=example",
+    "description": "ERP application"
+  },
+  {
+    "name": "SRV-OLD01",
+    "dNSHostName": "srv-old01.corp.example",
+    "operatingSystem": "Windows Server 2012 R2 Standard",
+    "lastLogonTimestamp": "133852608000000000",
+    "pwdLastSet": "133828416000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=SRV-OLD01,OU=Servers,DC=corp,DC=example"
+  },
+  {
+    "name": "SRV-PWD01",
+    "dNSHostName": "srv-pwd01.corp.example",
+    "operatingSystem": "Windows Server 2016 Standard",
+    "pwdLastSet": "134391744000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=SRV-PWD01,OU=Servers,DC=corp,DC=example"
+  },
+  {
+    "name": "TEST-SRV9",
+    "dNSHostName": "test-srv9.corp.example",
+    "operatingSystem": "Windows Server 2022 Standard",
+    "lastLogonTimestamp": "134403840000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=TEST-SRV9,OU=Lab,DC=corp,DC=example"
+  },
+  {
+    "name": "PC0001",
+    "dNSHostName": "pc0001.corp.example",
+    "operatingSystem": "Windows 11 Enterprise",
+    "operatingSystemVersion": "10.0 (26100)",
+    "lastLogonTimestamp": "134404704000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=PC0001,OU=Clients,DC=corp,DC=example"
+  },
+  {
+    "name": "PC0002",
+    "operatingSystem": "Windows 10 Pro",
+    "lastLogonTimestamp": "134369280000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=PC0002,OU=Clients,DC=corp,DC=example"
+  },
+  {
+    "name": "PC0003",
+    "dNSHostName": "pc0003.corp.example",
+    "operatingSystem": "Windows 10 Enterprise",
+    "lastLogonTimestamp": "134404704000000000",
+    "userAccountControl": 4098,
+    "distinguishedName": "CN=PC0003,OU=Clients,DC=corp,DC=example"
+  },
+  {
+    "name": "LNX-WEB01",
+    "dNSHostName": "lnx-web01.corp.example",
+    "operatingSystem": "Ubuntu",
+    "operatingSystemVersion": "24.04",
+    "lastLogonTimestamp": "134402112000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=LNX-WEB01,OU=Linux,DC=corp,DC=example"
+  },
+  {
+    "name": "MAC-ANNA",
+    "dNSHostName": "mac-anna.corp.example",
+    "operatingSystem": "macOS",
+    "operatingSystemVersion": "15.1",
+    "lastLogonTimestamp": "134401248000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=MAC-ANNA,OU=Clients,DC=corp,DC=example"
+  },
+  {
+    "name": "SQLCLU01",
+    "dNSHostName": "sqlclu01.corp.example",
+    "lastLogonTimestamp": "134403840000000000",
+    "userAccountControl": 4096,
+    "distinguishedName": "CN=SQLCLU01,OU=Servers,DC=corp,DC=example"
+  }
+]
