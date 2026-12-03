@@ -1,0 +1,126 @@
+{
+  "defaults": { "category": "Exchange Online", "references": { "cisControls": ["9.2"] } },
+  "checks": [
+    {
+      "id": "WC-EXO-001",
+      "title": "SMTP AUTH is disabled for the organisation",
+      "severity": "Medium",
+      "description": "Checks Get-TransportConfig: SmtpClientAuthenticationDisabled is True.",
+      "rationale": "Authenticated SMTP submission is basic authentication: it cannot do MFA and is used for password spraying and for sending spam from compromised accounts.",
+      "remediation": "Set-TransportConfig -SmtpClientAuthenticationDisabled $true. Enable SMTP AUTH only on the mailboxes that really need it (Set-CASMailbox -SmtpClientAuthenticationDisabled $false).",
+      "references": { "iso27002": ["8.5", "8.21"], "cisControls": ["4.8"], "nist": ["IA-2"], "other": ["CIS Microsoft 365 Foundations 6.5.4"] },
+      "test": { "type": "exo", "cmdlet": "Get-TransportConfig", "property": "SmtpClientAuthenticationDisabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-002",
+      "title": "Mailbox auditing is on for the organisation",
+      "severity": "Medium",
+      "description": "Checks Get-OrganizationConfig: AuditDisabled is False (mailbox auditing on by default).",
+      "rationale": "Mailbox audit records show who read, moved or deleted mail; they are essential when investigating a compromised mailbox.",
+      "remediation": "Set-OrganizationConfig -AuditDisabled $false",
+      "references": { "iso27002": ["8.15"], "cisControls": ["8.2"], "nist": ["AU-2", "AU-12"], "other": ["CIS Microsoft 365 Foundations 6.1.1"] },
+      "test": { "type": "exo", "cmdlet": "Get-OrganizationConfig", "property": "AuditDisabled", "expected": false }
+    },
+    {
+      "id": "WC-EXO-003",
+      "title": "The Microsoft 365 unified audit log is enabled",
+      "severity": "High",
+      "category": "Microsoft 365 - posture",
+      "description": "Checks Get-AdminAuditLogConfig: UnifiedAuditLogIngestionEnabled is True.",
+      "rationale": "The unified audit log records user and administrator activity in Exchange, SharePoint, Teams, Entra ID and more. Without it incidents cannot be investigated.",
+      "remediation": "Microsoft Purview portal > Audit > Start recording user and admin activity, or Set-AdminAuditLogConfig -UnifiedAuditLogIngestionEnabled $true",
+      "references": { "iso27002": ["8.15", "8.16"], "cisControls": ["8.2"], "nist": ["AU-2", "AU-12"], "other": ["CIS Microsoft 365 Foundations 3.1.1"] },
+      "test": { "type": "exo", "cmdlet": "Get-AdminAuditLogConfig", "property": "UnifiedAuditLogIngestionEnabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-004",
+      "title": "Automatic forwarding to external recipients is blocked",
+      "severity": "High",
+      "description": "Checks every outbound spam filter policy (Get-HostedOutboundSpamFilterPolicy): AutoForwardingMode is Off. 'Automatic' is also off today, but Microsoft can change what it means.",
+      "rationale": "Attackers who take over a mailbox set up forwarding rules to keep receiving mail; automatic forwarding is also a common data leak.",
+      "remediation": "Microsoft Defender portal > Email & collaboration > Policies > Anti-spam > Outbound policy: Automatic forwarding rules = Off - Forwarding is disabled. Allow exceptions with a separate policy for named mailboxes.",
+      "references": { "iso27002": ["5.14", "8.12"], "cisControls": ["3.3"], "nist": ["AC-4", "SC-7"], "other": ["CIS Microsoft 365 Foundations 6.2.1"] },
+      "test": { "type": "exo", "cmdlet": "Get-HostedOutboundSpamFilterPolicy", "property": "AutoForwardingMode", "expected": "Off" }
+    },
+    {
+      "id": "WC-EXO-005",
+      "title": "The default remote domain does not allow automatic forwarding",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks Get-RemoteDomain for the default remote domain (*): AutoForwardEnabled is False.",
+      "rationale": "A second layer that stops automatic replies and forwarding to all external domains, also for clients that do not honour the outbound spam policy.",
+      "remediation": "Set-RemoteDomain -Identity Default -AutoForwardEnabled $false",
+      "references": { "iso27002": ["5.14", "8.12"], "nist": ["AC-4"], "other": ["CIS Microsoft 365 Foundations 6.2.1"] },
+      "test": { "type": "exo", "cmdlet": "Get-RemoteDomain", "where": { "DomainName": "*" }, "property": "AutoForwardEnabled", "expected": false }
+    },
+    {
+      "id": "WC-EXO-006",
+      "title": "Modern authentication is enabled for Exchange Online",
+      "severity": "High",
+      "description": "Checks Get-OrganizationConfig: OAuth2ClientProfileEnabled is True.",
+      "rationale": "Without modern authentication Outlook falls back to basic authentication, which cannot use MFA or Conditional Access.",
+      "remediation": "Set-OrganizationConfig -OAuth2ClientProfileEnabled $true",
+      "references": { "iso27002": ["8.5"], "nist": ["IA-2(1)"], "other": ["CIS Microsoft 365 Foundations 6.5.1"] },
+      "test": { "type": "exo", "cmdlet": "Get-OrganizationConfig", "property": "OAuth2ClientProfileEnabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-007",
+      "title": "External senders are tagged in Outlook",
+      "severity": "Low",
+      "description": "Checks Get-ExternalInOutlook: Enabled is True (the 'External' tag on mail from outside the organisation).",
+      "rationale": "The tag helps users spot phishing that impersonates colleagues or managers.",
+      "remediation": "Set-ExternalInOutlook -Enabled $true",
+      "references": { "iso27002": ["8.23", "6.3"], "nist": ["SI-8"], "other": ["CIS Microsoft 365 Foundations 6.2.3"] },
+      "test": { "type": "exo", "cmdlet": "Get-ExternalInOutlook", "property": "Enabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-008",
+      "title": "DKIM signing is enabled for every mail domain",
+      "severity": "Medium",
+      "category": "Exchange Online - mail domains",
+      "description": "Checks Get-DkimSigningConfig: every domain has Enabled = True.",
+      "rationale": "DKIM lets receivers verify that mail from your domains is genuine and is needed for a DMARC policy that works with forwarding.",
+      "remediation": "Publish the two selector CNAME records for each domain and enable signing: Microsoft Defender portal > Email authentication settings > DKIM, or Set-DkimSigningConfig -Identity <domain> -Enabled $true",
+      "references": { "iso27002": ["8.23", "5.14"], "nist": ["SC-8"], "other": ["CIS Microsoft 365 Foundations 2.1.9"] },
+      "test": { "type": "exo", "cmdlet": "Get-DkimSigningConfig", "select": "all", "property": "Enabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-009",
+      "title": "The common attachment types filter is on",
+      "severity": "Medium",
+      "description": "Checks the default anti-malware policy (Get-MalwareFilterPolicy, IsDefault): EnableFileFilter is True.",
+      "rationale": "Blocking executable and script attachments stops a large share of malware delivered by mail.",
+      "remediation": "Microsoft Defender portal > Policies > Anti-malware > Default policy: enable the common attachments filter, or Set-MalwareFilterPolicy -Identity Default -EnableFileFilter $true",
+      "references": { "iso27002": ["8.7", "8.23"], "cisControls": ["9.6"], "nist": ["SI-3"], "other": ["CIS Microsoft 365 Foundations 2.1.2"] },
+      "test": { "type": "exo", "cmdlet": "Get-MalwareFilterPolicy", "where": { "IsDefault": true }, "property": "EnableFileFilter", "expected": true }
+    },
+    {
+      "id": "WC-EXO-010",
+      "title": "Customer Lockbox is enabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks Get-OrganizationConfig: CustomerLockBoxEnabled is True (needs Microsoft 365 E5 or the add-on).",
+      "rationale": "Customer Lockbox requires your approval before Microsoft engineers can access content during a support case.",
+      "remediation": "Microsoft 365 admin center > Settings > Org settings > Security & privacy > Customer lockbox: require approval.",
+      "references": { "iso27002": ["5.23", "5.19"], "other": ["CIS Microsoft 365 Foundations 1.3.6"] },
+      "test": { "type": "exo", "cmdlet": "Get-OrganizationConfig", "property": "CustomerLockBoxEnabled", "expected": true }
+    },
+    {
+      "id": "WC-EXO-011",
+      "title": "MailTips warn about external recipients",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks Get-OrganizationConfig: MailTipsAllTipsEnabled and MailTipsExternalRecipientsTipsEnabled are True.",
+      "rationale": "A warning before sending to external recipients prevents mail from being sent to the wrong person outside the organisation.",
+      "remediation": "Set-OrganizationConfig -MailTipsAllTipsEnabled $true -MailTipsExternalRecipientsTipsEnabled $true",
+      "references": { "iso27002": ["5.14", "8.12"], "other": ["CIS Microsoft 365 Foundations 6.5.2"] },
+      "test": {
+        "type": "all",
+        "tests": [
+          { "type": "exo", "cmdlet": "Get-OrganizationConfig", "property": "MailTipsAllTipsEnabled", "expected": true },
+          { "type": "exo", "cmdlet": "Get-OrganizationConfig", "property": "MailTipsExternalRecipientsTipsEnabled", "expected": true }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "defaults": {
+    "category": "Entra ID - tenant settings",
+    "references": { "cisControls": ["6.1"], "nist": ["AC-2"] }
+  },
+  "checks": [
+    {
+      "id": "WC-ENTRA-001",
+      "title": "Users cannot register applications",
+      "severity": "Medium",
+      "description": "Checks the authorization policy setting 'Users can register applications' (defaultUserRolePermissions.allowedToCreateApps).",
+      "rationale": "Applications registered by ordinary users can be given consent to company data and used for phishing or data exfiltration outside IT's control.",
+      "remediation": "Entra admin center > Identity > Users > User settings: set 'Users can register applications' to No. Let administrators or the Application Developer role register applications.",
+      "references": { "iso27002": ["5.15", "8.2"], "other": ["CIS Microsoft 365 Foundations 5.1.2.2"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "defaultUserRolePermissions/allowedToCreateApps", "expected": false }
+    },
+    {
+      "id": "WC-ENTRA-002",
+      "title": "Users cannot create new tenants",
+      "severity": "Low",
+      "description": "Checks 'Restrict non-admin users from creating tenants' (defaultUserRolePermissions.allowedToCreateTenants).",
+      "rationale": "Tenants created by users are shadow IT: company data can end up in a directory no administrator controls.",
+      "remediation": "Entra admin center > Identity > Users > User settings: set 'Restrict non-admin users from creating tenants' to Yes.",
+      "references": { "iso27002": ["5.15", "5.23"], "other": ["CIS Microsoft 365 Foundations 5.1.2.3"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "defaultUserRolePermissions/allowedToCreateTenants", "expected": false }
+    },
+    {
+      "id": "WC-ENTRA-003",
+      "title": "Only administrators and the Guest Inviter role can invite guests",
+      "severity": "Medium",
+      "description": "Checks the guest invite setting (authorizationPolicy.allowInvitesFrom).",
+      "rationale": "When every user (or every guest) can invite external accounts, outsiders get access to Teams, SharePoint and applications without review.",
+      "remediation": "Entra admin center > External Identities > External collaboration settings: set guest invite restrictions to 'Only users assigned to specific admin roles can invite guest users' (or 'No one').",
+      "references": { "iso27002": ["5.15", "5.19", "5.16"], "other": ["CIS Microsoft 365 Foundations 5.1.6.2"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "allowInvitesFrom", "operator": "in", "expected": ["adminsAndGuestInviters", "none"] }
+    },
+    {
+      "id": "WC-ENTRA-004",
+      "title": "Guest users have restricted access to directory objects",
+      "severity": "Medium",
+      "description": "Checks the guest user access level (authorizationPolicy.guestUserRoleId): limited or most restrictive, not the same access as members.",
+      "rationale": "Guests with member-level access can enumerate all users, groups and applications, which helps an attacker who has compromised a partner account.",
+      "remediation": "Entra admin center > External Identities > External collaboration settings: set 'Guest user access' to 'Guest user access is restricted to properties and memberships of their own directory objects (most restrictive)'.",
+      "references": { "iso27002": ["5.15", "8.3"], "other": ["CIS Microsoft 365 Foundations 5.1.6.3"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "guestUserRoleId", "operator": "in", "expected": ["10dae51f-b6af-4016-8d66-8c2a99b929b3", "2af84b1e-32c8-42b7-82bc-daa82404023b"] }
+    },
+    {
+      "id": "WC-ENTRA-005",
+      "title": "Users cannot consent to applications on their own",
+      "severity": "High",
+      "description": "Checks that the legacy user consent policy (consent to any application for any permission) is not assigned to users (defaultUserRolePermissions.permissionGrantPoliciesAssigned).",
+      "rationale": "Consent phishing tricks users into granting a malicious application access to mail and files. Consent should be limited to administrators, or to verified publishers and low-risk permissions.",
+      "remediation": "Entra admin center > Enterprise applications > Consent and permissions > User consent settings: 'Do not allow user consent' (or 'Allow user consent for apps from verified publishers, for selected permissions'). Turn on the admin consent workflow.",
+      "references": { "iso27002": ["5.15", "5.23", "8.26"], "other": ["CIS Microsoft 365 Foundations 5.1.5.1"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "defaultUserRolePermissions/permissionGrantPoliciesAssigned", "operator": "notContains", "expected": ["ManagePermissionGrantsForSelf.microsoft-user-default-legacy"] }
+    },
+    {
+      "id": "WC-ENTRA-006",
+      "title": "The admin consent workflow is enabled",
+      "severity": "Low",
+      "description": "Checks that users can request administrator approval for applications they cannot consent to (adminConsentRequestPolicy.isEnabled).",
+      "rationale": "With user consent restricted, the workflow gives users a controlled way to ask for applications instead of working around the restriction.",
+      "remediation": "Entra admin center > Enterprise applications > Consent and permissions > Admin consent settings: set 'Users can request admin consent to apps they are unable to consent to' to Yes and choose reviewers.",
+      "references": { "iso27002": ["5.15", "5.23"], "other": ["CIS Microsoft 365 Foundations 5.1.5.2"] },
+      "test": { "type": "graph", "path": "/policies/adminConsentRequestPolicy", "property": "isEnabled", "expected": true }
+    },
+    {
+      "id": "WC-ENTRA-007",
+      "title": "Users cannot create security groups",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks 'Users can create security groups' (defaultUserRolePermissions.allowedToCreateSecurityGroups).",
+      "rationale": "Groups created by users can be used to grant access to resources and are rarely reviewed or cleaned up.",
+      "remediation": "Entra admin center > Groups > General: set 'Users can create security groups in Azure portals, API or PowerShell' to No.",
+      "references": { "iso27002": ["5.15", "5.18"], "other": ["CIS Microsoft 365 Foundations 5.1.3.1"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "defaultUserRolePermissions/allowedToCreateSecurityGroups", "expected": false }
+    },
+    {
+      "id": "WC-ENTRA-008",
+      "title": "Email-verified self-service sign-up is disabled",
+      "severity": "Low",
+      "description": "Checks that people with an email address in a verified domain cannot join the tenant on their own (authorizationPolicy.allowEmailVerifiedUsersToJoinOrganization).",
+      "rationale": "Self-service (viral) sign-up creates unmanaged accounts outside the joiner process.",
+      "remediation": "Graph PowerShell: Update-MgPolicyAuthorizationPolicy -AllowEmailVerifiedUsersToJoinOrganization:$false",
+      "references": { "iso27002": ["5.16", "5.18"] },
+      "test": { "type": "graph", "path": "/policies/authorizationPolicy", "property": "allowEmailVerifiedUsersToJoinOrganization", "expected": false }
+    },
+    {
+      "id": "WC-ENTRA-009",
+      "title": "SMS and voice call sign-in methods are disabled",
+      "severity": "Medium",
+      "level": "high",
+      "category": "Entra ID - authentication",
+      "description": "Checks the authentication methods policy: the SMS and voice call methods are disabled.",
+      "rationale": "SMS and voice codes can be intercepted (SIM swap, SS7) and phished; authenticator apps, passkeys and FIDO2 keys resist this much better.",
+      "remediation": "Entra admin center > Protection > Authentication methods > Policies: disable SMS and Voice call once users have registered stronger methods.",
+      "references": { "iso27002": ["8.5"], "cisControls": ["6.5"], "nist": ["IA-2(1)"], "other": ["CIS Microsoft 365 Foundations 5.2.3.5"] },
+      "test": {
+        "type": "all",
+        "tests": [
+          { "type": "graph", "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/Sms", "property": "state", "expected": "disabled" },
+          { "type": "graph", "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/Voice", "property": "state", "expected": "disabled" }
+        ]
+      }
+    },
+    {
+      "id": "WC-ENTRA-010",
+      "title": "Microsoft Authenticator shows application name and location",
+      "severity": "Low",
+      "category": "Entra ID - authentication",
+      "description": "Checks that Microsoft Authenticator push notifications show the application name and the sign-in location (featureSettings displayAppInformationRequiredState and displayLocationInformationRequiredState not disabled).",
+      "rationale": "Context in the notification helps users recognise MFA fatigue attacks and sign-ins they did not start.",
+      "remediation": "Entra admin center > Protection > Authentication methods > Microsoft Authenticator > Configure: enable 'Show application name' and 'Show geographic location' for all users.",
+      "references": { "iso27002": ["8.5"], "nist": ["IA-2(1)"], "other": ["CIS Microsoft 365 Foundations 5.2.3.1"] },
+      "test": {
+        "type": "all",
+        "tests": [
+          { "type": "graph", "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/MicrosoftAuthenticator", "property": "featureSettings/displayAppInformationRequiredState/state", "operator": "in", "expected": ["enabled", "default"], "onMissing": "pass" },
+          { "type": "graph", "path": "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/MicrosoftAuthenticator", "property": "featureSettings/displayLocationInformationRequiredState/state", "operator": "eq", "expected": "enabled" }
+        ]
+      }
+    }
+  ]
+}

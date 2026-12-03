@@ -184,6 +184,7 @@ add_check_file() {   # root file kind app
     case "$rel" in
         checks/linux/*) os=Linux ;;
         checks/macos/*) os=macOS ;;
+        checks/tenant/*) os=Tenant ;;
         *) os=Windows ;;
     esac
     if [ "$os" != "$FAMILY" ]; then

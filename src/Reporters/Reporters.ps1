@@ -128,7 +128,8 @@ function Write-WCConsoleReport {
         }
         $h = $ScanResult.Host
         & $w ''
-        & $w "WinCompliance $($ScanResult.Tool.Version) - $($h.ComputerName) - $($h.OS) ($($h.DisplayVersion), build $($h.Build))" 'White'
+        if ($h.Family -eq 'Tenant') { & $w "WinCompliance $($ScanResult.Tool.Version) - $($h.ComputerName) - $($h.OS) (tenant id $($h.Build))" 'White' }
+        else { & $w "WinCompliance $($ScanResult.Tool.Version) - $($h.ComputerName) - $($h.OS) ($($h.DisplayVersion), build $($h.Build))" 'White' }
         & $w "Profile: $($ScanResult.Scan.Profile)   Elevated: $($ScanResult.Scan.Elevated)   Duration: $($ScanResult.Scan.DurationSeconds)s" 'Gray'
         if (-not $ScanResult.Scan.Elevated) { & $w 'WARNING: not running elevated - checks that need administrator rights were skipped.' 'Yellow' }
         $det = @($ScanResult.Apps | Where-Object Detected)

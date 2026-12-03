@@ -1,0 +1,8 @@
+{
+  "name": "exchange-online",
+  "displayName": "Exchange Online",
+  "vendor": "Microsoft",
+  "description": "Exchange Online and mail domain hardening (CIS Microsoft 365 Foundations): auditing, SMTP AUTH, external forwarding, DKIM, SPF, DMARC, malware filter",
+  "os": ["Tenant"],
+  "detection": { "type": "graph", "path": "/subscribedSkus", "select": "any", "property": "servicePlans/servicePlanName", "operator": "match", "expected": "EXCHANGE_S_" }
+}

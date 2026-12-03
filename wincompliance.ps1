@@ -38,6 +38,8 @@ COMMANDS
   sbom        Write a software bill of materials (SBOM) of this computer: the operating system and every
               installed program/package, as CycloneDX 1.6 JSON (default) and/or SPDX 2.3 JSON. A step of its
               own, separate from the scan (on macOS and Linux it runs in unix/wincompliance.sh)
+  tenant      Scan a Microsoft 365 / Entra ID / Azure tenant over its APIs (read-only) and report it like a
+              computer: Entra ID, Conditional Access, Exchange Online, SharePoint, Intune, Azure subscriptions
   remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report (nothing to install)
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
   package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
@@ -71,6 +73,19 @@ SBOM OPTIONS (sbom)
       --name <basename>       File base name (default: sbom-<computer>-<time>); files <basename>.cdx.json
                               and <basename>.spdx.json
       --data <file.json>      SBOM of a machine description instead of this computer
+
+TENANT OPTIONS (tenant; plus the scan options above; see docs/M365-AZURE.md)
+      --tenant <id|domain>    Tenant id or a verified domain (e.g. contoso.onmicrosoft.com)
+      --client-id <appId>     Application (client) id of the app registration used for the scan
+      --certificate <x>       Sign in with a certificate: a thumbprint in Cert:\CurrentUser\My or
+                              Cert:\LocalMachine\My (Windows), or a .pfx file (any OS)
+      --certificate-password-env <VAR>  Environment variable with the .pfx password
+      --client-secret-env <VAR>  Sign in with a client secret read from this environment variable
+      --device-code           Sign in interactively as an administrator (delegated, read-only permissions)
+      --subscriptions <ids>   Only these Azure subscriptions (ids or names; default: all the account can read)
+      --data <file.json>      Offline scan of a tenant description (tests/fixtures/tenant-*.json)
+                              Tokens can also be given in WINCOMPLIANCE_GRAPH_TOKEN, WINCOMPLIANCE_ARM_TOKEN and
+                              WINCOMPLIANCE_EXO_TOKEN (e.g. from az account get-access-token)
 
 REMEDIATION (never runs unless asked)
       --remediate             Show what would be changed for failed checks (dry run)
@@ -109,6 +124,8 @@ EXAMPLES
   wincompliance.ps1 list --app office
   wincompliance.ps1 sbom --format cyclonedx,spdx --output C:\Reports
   wincompliance.ps1 scan --data tests/fixtures/weak.json --format html
+  wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --client-id <appId> --certificate <thumbprint>
+  wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --device-code --format html,json
   wincompliance.ps1 remote --computers servers.txt --profile baseline --throttle 50
   wincompliance.ps1 remote --computers servers.txt --format json,html,cyclonedx,spdx
   wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user audit --sudo --profile baseline
@@ -122,7 +139,7 @@ function Get-Options {
     param([string[]]$ArgList)
     $aliases = @{ p = 'profile'; a = 'app'; c = 'check'; s = 'severity'; f = 'format'; o = 'output'; q = 'quiet'; h = 'help' }
     $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json',
-    'credential', 'use-ssl', 'keep-remote-files', 'sudo', 'sbom'
+    'credential', 'use-ssl', 'keep-remote-files', 'sudo', 'sbom', 'device-code'
     $opts = @{ _ = [System.Collections.Generic.List[string]]::new() }
     for ($i = 0; $i -lt $ArgList.Count; $i++) {
         $a = $ArgList[$i]
@@ -172,6 +189,38 @@ function Invoke-WCUnixEngine {
     foreach ($k in 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet') { if ($Options[$k]) { $argv.Add("--$k") } }
     & $sh.Source @argv
     exit $LASTEXITCODE
+}
+
+function New-WCTenantProviderFromOptions {
+    <# Builds the tenant provider from the tenant command's options. #>
+    param($Options)
+    if (-not $Options.tenant) { throw 'Give the tenant with --tenant <tenant id or domain> (or scan a tenant description with --data).' }
+    $p = @{ TenantId = $Options.tenant; SubscriptionId = (Split-List $Options.subscriptions) }
+    if ($Options.'client-id') { $p.ClientId = $Options.'client-id' }
+    if ($Options.certificate) {
+        if (Test-Path -LiteralPath $Options.certificate -PathType Leaf) {
+            $p.CertificatePath = $Options.certificate
+            $pwVar = $Options.'certificate-password-env'
+            if ($pwVar) {
+                $pw = [Environment]::GetEnvironmentVariable($pwVar)
+                if ($null -eq $pw) { throw "The environment variable $pwVar is not set." }
+                $secure = New-Object System.Security.SecureString
+                foreach ($ch in $pw.ToCharArray()) { $secure.AppendChar($ch) }
+                $p.CertificatePassword = $secure
+            }
+        }
+        else { $p.CertificateThumbprint = $Options.certificate }
+    }
+    elseif ($Options.'client-secret-env') {
+        $secret = [Environment]::GetEnvironmentVariable($Options.'client-secret-env')
+        if (-not $secret) { throw "The environment variable $($Options.'client-secret-env') is not set." }
+        $p.ClientSecret = $secret
+    }
+    elseif ($Options.'device-code') { $p.DeviceCode = $true }
+    elseif (-not ($env:WINCOMPLIANCE_GRAPH_TOKEN -or $env:WINCOMPLIANCE_ARM_TOKEN -or $env:WINCOMPLIANCE_EXO_TOKEN)) {
+        throw 'Choose how to sign in: --certificate, --client-secret-env, --device-code, or access tokens in WINCOMPLIANCE_GRAPH_TOKEN / _ARM_TOKEN / _EXO_TOKEN.'
+    }
+    New-WCTenantProvider @p
 }
 
 function Split-List([string]$Value) { if ($Value) { @($Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) } else { @() } }
@@ -245,7 +294,11 @@ try {
             exit 0
         }
 
-        'scan' {
+        { $_ -in 'scan', 'tenant' } {
+            if ($command -eq 'tenant') {
+                if ($o.remediate) { throw 'A tenant scan is read-only: --remediate is not available.' }
+                if (-not $provider) { $provider = New-WCTenantProviderFromOptions -Options $o }
+            }
             $formats = Split-List $(if ($o.format) { $o.format } else { 'console,html' })
             if ($formats -contains 'all') { $formats = @('console', 'json', 'csv', 'html', 'sarif') }
             $scanArgs = @{

@@ -71,6 +71,8 @@ Profile parameters can be referenced in `expected` as `"$param:Name"`; every pro
 | `xmlValue` | `path`/`paths`, `xpath` (XPath 1.0), `property` (`Count` = number of matching nodes), `operator`, `expected`, `onMissing` | IIS `applicationHost.config`, `web.config`, `machine.config`, Tomcat `server.xml` |
 | `jsonValue` | `path`/`paths`, `name` (`/` for nested keys), `operator`, `expected`, `onMissing` | Docker `daemon.json` and other JSON configuration |
 | `ldap` | `base` (`domain`, `configuration`, `schema` or a DN), `filter`, `scope` (`subtree`, `onelevel`, `base`), `property` (`Count` or an attribute), `list` (attribute shown for matches), `operator`, `expected` | Read-only Active Directory search (`apps/ad-ds`, `apps/ad-cs`) |
+| `graph` | `api` (`graph` = Microsoft Graph v1.0 (default), `graphBeta`, `arm` = Azure Resource Manager), `path`, `where`, `select`, `property`, `operator`, `expected`, `onMissing` | Microsoft 365 / Entra ID / Azure tenant (`os: Tenant`). Collections are checked item by item: `select` = `all` (default), `any`, `first` or `count`; `where` (`{ "state": "enabled" }`) filters items first; `property` is a path (`defaultUserRolePermissions/allowedToCreateApps`, lists are flattened) |
+| `exo` | `cmdlet` (`Get-*` only), `parameters`, `where`, `select`, `property`, `operator`, `expected` | Exchange Online cmdlet output, evaluated like `graph` |
 | `all` / `any` | `tests: [...]` | All must pass / at least one must pass |
 | `not` | `test: {...}` | Inverts pass/fail |
 
@@ -143,6 +145,20 @@ Rules for script checks:
   combines per-instance results for any multi-instance product; `Get-WCCertificateAuthorityResult` reads the
   active AD CS CA. Other provider methods for server software: `GetFileContent`, `ResolvePath`,
   `GetRegistryValues`, `SearchDirectory` (LDAP).
+
+### Tenant script checks (Microsoft 365, Entra ID, Azure)
+
+Checks for a tenant live in `checks/tenant/` (Entra ID) or in a module with `"os": ["Tenant"]` (`apps/exchange-online`,
+`apps/sharepoint-online`, `apps/intune`, `apps/azure`); both default their checks to the `Tenant` family and platform.
+The provider has three read methods: `$Provider.GetTenantData(api, path)` (collections come back as arrays, paging
+is followed), `$Provider.InvokeExoCommand(cmdlet, parameters)` and `$Provider.ResolveDns(name, type)`. Helpers in
+`src/Core/Tenant.ps1`: `Get-WCGraph`, `Get-WCExo`, `Get-WCAzureSubscription`, `Get-WCAzureResource` (one resource
+type in every subscription), `Get-WCConditionalAccessPolicy` + `Test-WCCaPolicy`, `Get-WCPrivilegedRoleMember`,
+`Get-WCMailDomain`, `Get-WCTenantProperty`/`Get-WCTenantList` (property paths), `ConvertTo-WCUtcDate` and
+`New-WCOffenderResult` ("every X must ...": Pass, or Fail listing the offenders). A missing permission, licence or
+token raises an exception that marks the check *Skipped*; throw your own with `New-WCStatusException`.
+Tenant descriptions for tests are `tests/fixtures/tenant-hardened.json` (every tenant check passes) and
+`tenant-weak.json` (every one fails): add data to both for a new check (`tests/Tenant.Tests.ps1`).
 
 ## 4. Applications
 

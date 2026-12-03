@@ -1,0 +1,970 @@
+{
+  "_comment": "Microsoft 365 / Entra ID / Azure tenant description for tests: API responses as Graph, ARM and Exchange Online return them. Every tenant check passes.",
+  "os": {
+    "Family": "Tenant",
+    "ComputerName": "contoso.com",
+    "Caption": "Microsoft 365 tenant Contoso (hardened)",
+    "Version": "",
+    "Build": "3f6c1a52-8d1e-4b7a-9c2d-5e0f1a2b3c4d",
+    "DisplayVersion": "",
+    "EditionId": "Contoso",
+    "ProductType": 0,
+    "IsServer": false,
+    "IsDomainController": false,
+    "PartOfDomain": false,
+    "Domain": "contoso.onmicrosoft.com",
+    "Architecture": ""
+  },
+  "isElevated": true,
+  "tenant": {
+    "graph": {
+      "/policies/authorizationPolicy": {
+        "id": "authorizationPolicy",
+        "allowInvitesFrom": "adminsAndGuestInviters",
+        "guestUserRoleId": "2af84b1e-32c8-42b7-82bc-daa82404023b",
+        "allowEmailVerifiedUsersToJoinOrganization": false,
+        "defaultUserRolePermissions": {
+          "allowedToCreateApps": false,
+          "allowedToCreateTenants": false,
+          "allowedToCreateSecurityGroups": false,
+          "permissionGrantPoliciesAssigned": [
+            "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+          ]
+        }
+      },
+      "/policies/adminConsentRequestPolicy": {
+        "isEnabled": true,
+        "notifyReviewers": true
+      },
+      "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/Sms": {
+        "id": "Sms",
+        "state": "disabled"
+      },
+      "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/Voice": {
+        "id": "Voice",
+        "state": "disabled"
+      },
+      "/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/MicrosoftAuthenticator": {
+        "id": "MicrosoftAuthenticator",
+        "state": "enabled",
+        "featureSettings": {
+          "displayAppInformationRequiredState": {
+            "state": "enabled"
+          },
+          "displayLocationInformationRequiredState": {
+            "state": "enabled"
+          }
+        }
+      },
+      "/policies/identitySecurityDefaultsEnforcementPolicy": {
+        "id": "00000000-0000-0000-0000-000000000005",
+        "isEnabled": false
+      },
+      "/identity/conditionalAccess/policies": {
+        "@odata.context": "x",
+        "value": [
+          {
+            "id": "require-mfa-for-all-users",
+            "displayName": "Require MFA for all users",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [
+                  "All"
+                ],
+                "includeRoles": [],
+                "excludeUsers": [
+                  "bg-1",
+                  "bg-2"
+                ],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "all"
+              ],
+              "signInRiskLevels": [],
+              "userRiskLevels": []
+            },
+            "grantControls": {
+              "operator": "OR",
+              "builtInControls": [
+                "mfa"
+              ],
+              "authenticationStrength": null
+            }
+          },
+          {
+            "id": "block-legacy-authentication",
+            "displayName": "Block legacy authentication",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [
+                  "All"
+                ],
+                "includeRoles": [],
+                "excludeUsers": [
+                  "bg-1"
+                ],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "exchangeActiveSync",
+                "other"
+              ],
+              "signInRiskLevels": [],
+              "userRiskLevels": []
+            },
+            "grantControls": {
+              "operator": "OR",
+              "builtInControls": [
+                "block"
+              ],
+              "authenticationStrength": null
+            }
+          },
+          {
+            "id": "phishing-resistant-mfa-for-admins",
+            "displayName": "Phishing-resistant MFA for admins",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [],
+                "includeRoles": [
+                  "62e90394-69f5-4237-9190-012177145e10",
+                  "e8611ab8-c189-46e8-94e1-60213ab1f814",
+                  "194ae4cb-b126-40b2-bd5b-6091b380977d",
+                  "29232cdf-9323-42fd-ade2-1d097af3e4de",
+                  "f28a1f50-f6e7-4571-818b-6a12f2af6b6c",
+                  "fe930be7-5e62-47db-91af-98c3a49a38b1",
+                  "b1be1c3e-b65d-4f19-8427-f6fa0d97feb9",
+                  "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3",
+                  "158c047a-c907-4556-b7ef-446551a6b5f7",
+                  "c4e39bd9-1100-46d3-8c65-fb160da0071f",
+                  "7be44c8a-adaf-4e2a-84d6-ab2649e08a13",
+                  "3a2c62db-5318-420d-8d74-23affee5d9d5"
+                ],
+                "excludeUsers": [],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "all"
+              ],
+              "signInRiskLevels": [],
+              "userRiskLevels": []
+            },
+            "grantControls": {
+              "operator": "OR",
+              "builtInControls": [],
+              "authenticationStrength": {
+                "id": "00000000-0000-0000-0000-000000000004",
+                "displayName": "Phishing-resistant MFA"
+              }
+            }
+          },
+          {
+            "id": "sign-in-risk",
+            "displayName": "Sign-in risk",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [
+                  "All"
+                ],
+                "includeRoles": [],
+                "excludeUsers": [],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "all"
+              ],
+              "signInRiskLevels": [
+                "high",
+                "medium"
+              ],
+              "userRiskLevels": []
+            },
+            "grantControls": {
+              "operator": "OR",
+              "builtInControls": [
+                "mfa"
+              ],
+              "authenticationStrength": null
+            }
+          },
+          {
+            "id": "user-risk",
+            "displayName": "User risk",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [
+                  "All"
+                ],
+                "includeRoles": [],
+                "excludeUsers": [],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "all"
+              ],
+              "signInRiskLevels": [],
+              "userRiskLevels": [
+                "high"
+              ]
+            },
+            "grantControls": {
+              "operator": "AND",
+              "builtInControls": [
+                "mfa",
+                "passwordChange"
+              ],
+              "authenticationStrength": null
+            }
+          },
+          {
+            "id": "block-device-code-flow",
+            "displayName": "Block device code flow",
+            "state": "enabled",
+            "conditions": {
+              "users": {
+                "includeUsers": [
+                  "All"
+                ],
+                "includeRoles": [],
+                "excludeUsers": [],
+                "excludeGroups": [],
+                "excludeRoles": []
+              },
+              "applications": {
+                "includeApplications": [
+                  "All"
+                ]
+              },
+              "clientAppTypes": [
+                "all"
+              ],
+              "signInRiskLevels": [],
+              "userRiskLevels": [],
+              "authenticationFlows": {
+                "transferMethods": "deviceCodeFlow"
+              }
+            },
+            "grantControls": {
+              "operator": "OR",
+              "builtInControls": [
+                "block"
+              ],
+              "authenticationStrength": null
+            }
+          }
+        ]
+      },
+      "/directoryRoles(roleTemplateId='62e90394-69f5-4237-9190-012177145e10')/members?$select=id,displayName,userPrincipalName,onPremisesSyncEnabled,accountEnabled": {
+        "value": [
+          {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "ga1",
+            "displayName": "admin1",
+            "userPrincipalName": "admin1@contoso.onmicrosoft.com",
+            "onPremisesSyncEnabled": false,
+            "accountEnabled": true
+          },
+          {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "ga2",
+            "displayName": "admin2",
+            "userPrincipalName": "admin2@contoso.onmicrosoft.com",
+            "onPremisesSyncEnabled": false,
+            "accountEnabled": true
+          },
+          {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "bg1",
+            "displayName": "breakglass1",
+            "userPrincipalName": "breakglass1@contoso.onmicrosoft.com",
+            "onPremisesSyncEnabled": false,
+            "accountEnabled": true
+          }
+        ]
+      },
+      "/directoryRoles(roleTemplateId='29232cdf-9323-42fd-ade2-1d097af3e4de')/members?$select=id,displayName,userPrincipalName,onPremisesSyncEnabled,accountEnabled": {
+        "value": [
+          {
+            "@odata.type": "#microsoft.graph.user",
+            "id": "ex1",
+            "displayName": "exadmin",
+            "userPrincipalName": "exadmin@contoso.onmicrosoft.com",
+            "onPremisesSyncEnabled": false,
+            "accountEnabled": true
+          }
+        ]
+      },
+      "/reports/authenticationMethods/userRegistrationDetails?$select=userPrincipalName,userType,isAdmin,isMfaCapable,isMfaRegistered": {
+        "value": [
+          {
+            "userPrincipalName": "admin1@contoso.onmicrosoft.com",
+            "userType": "member",
+            "isAdmin": true,
+            "isMfaCapable": true,
+            "isMfaRegistered": true
+          },
+          {
+            "userPrincipalName": "anna@contoso.com",
+            "userType": "member",
+            "isAdmin": false,
+            "isMfaCapable": true,
+            "isMfaRegistered": true
+          },
+          {
+            "userPrincipalName": "bo@contoso.com",
+            "userType": "member",
+            "isAdmin": false,
+            "isMfaCapable": true,
+            "isMfaRegistered": true
+          },
+          {
+            "userPrincipalName": "guest_partner.com#EXT#@contoso.onmicrosoft.com",
+            "userType": "guest",
+            "isAdmin": false,
+            "isMfaCapable": false,
+            "isMfaRegistered": false
+          }
+        ]
+      },
+      "/users?$select=displayName,userPrincipalName,userType,accountEnabled,createdDateTime,signInActivity": {
+        "value": [
+          {
+            "id": "u1",
+            "displayName": "anna@contoso.com",
+            "userPrincipalName": "anna@contoso.com",
+            "userType": "Member",
+            "accountEnabled": true,
+            "createdDateTime": "2023-02-01T00:00:00Z",
+            "signInActivity": {
+              "lastSignInDateTime": "2026-12-01T08:00:00Z",
+              "lastNonInteractiveSignInDateTime": "2026-12-01T08:00:00Z"
+            }
+          },
+          {
+            "id": "u2",
+            "displayName": "bo@contoso.com",
+            "userPrincipalName": "bo@contoso.com",
+            "userType": "Member",
+            "accountEnabled": true,
+            "createdDateTime": "2023-02-01T00:00:00Z",
+            "signInActivity": {
+              "lastSignInDateTime": "2026-11-20T10:00:00Z",
+              "lastNonInteractiveSignInDateTime": "2026-11-20T10:00:00Z"
+            }
+          },
+          {
+            "id": "g1",
+            "displayName": "guest_partner.com#EXT#@contoso.onmicrosoft.com",
+            "userPrincipalName": "guest_partner.com#EXT#@contoso.onmicrosoft.com",
+            "userType": "Guest",
+            "accountEnabled": true,
+            "createdDateTime": "2023-02-01T00:00:00Z",
+            "signInActivity": {
+              "lastSignInDateTime": "2026-11-02T10:00:00Z",
+              "lastNonInteractiveSignInDateTime": "2026-11-02T10:00:00Z"
+            }
+          },
+          {
+            "id": "u3",
+            "displayName": "new.hire@contoso.com",
+            "userPrincipalName": "new.hire@contoso.com",
+            "userType": "Member",
+            "accountEnabled": true,
+            "createdDateTime": "2026-11-25T00:00:00Z",
+            "signInActivity": {
+              "lastSignInDateTime": null,
+              "lastNonInteractiveSignInDateTime": null
+            }
+          },
+          {
+            "id": "sm1",
+            "displayName": "info@contoso.com",
+            "userPrincipalName": "info@contoso.com",
+            "userType": "Member",
+            "accountEnabled": false,
+            "createdDateTime": "2023-02-01T00:00:00Z",
+            "signInActivity": {
+              "lastSignInDateTime": null,
+              "lastNonInteractiveSignInDateTime": null
+            }
+          }
+        ]
+      },
+      "/applications?$select=displayName,appId,passwordCredentials": {
+        "value": [
+          {
+            "displayName": "HR integration",
+            "appId": "a1",
+            "passwordCredentials": [
+              {
+                "startDateTime": "2026-06-01T00:00:00Z",
+                "endDateTime": "2027-05-31T00:00:00Z"
+              }
+            ]
+          },
+          {
+            "displayName": "Cert app",
+            "appId": "a2",
+            "passwordCredentials": []
+          }
+        ]
+      },
+      "/security/secureScores?$top=1": {
+        "value": [
+          {
+            "createdDateTime": "2026-11-30T00:00:00Z",
+            "currentScore": 320.0,
+            "maxScore": 400.0
+          }
+        ]
+      },
+      "/subscribedSkus": {
+        "value": [
+          {
+            "skuPartNumber": "SPE_E5",
+            "capabilityStatus": "Enabled",
+            "servicePlans": [
+              {
+                "servicePlanName": "EXCHANGE_S_ENTERPRISE"
+              },
+              {
+                "servicePlanName": "SHAREPOINTENTERPRISE"
+              },
+              {
+                "servicePlanName": "INTUNE_A"
+              },
+              {
+                "servicePlanName": "AAD_PREMIUM_P2"
+              },
+              {
+                "servicePlanName": "TEAMS1"
+              }
+            ]
+          }
+        ]
+      },
+      "/domains": {
+        "value": [
+          {
+            "id": "contoso.com",
+            "isVerified": true,
+            "isDefault": true,
+            "supportedServices": [
+              "Email",
+              "OfficeCommunicationsOnline"
+            ]
+          },
+          {
+            "id": "contoso.se",
+            "isVerified": true,
+            "isDefault": false,
+            "supportedServices": [
+              "Email"
+            ]
+          },
+          {
+            "id": "contoso.onmicrosoft.com",
+            "isVerified": true,
+            "isInitial": true,
+            "supportedServices": [
+              "Email"
+            ]
+          },
+          {
+            "id": "unverified.example",
+            "isVerified": false,
+            "supportedServices": []
+          }
+        ]
+      },
+      "/admin/sharepoint/settings": {
+        "sharingCapability": "existingExternalUserSharingOnly",
+        "isResharingByExternalUsersEnabled": false,
+        "isRequireAcceptingUserToMatchInvitedUserEnabled": true,
+        "isLegacyAuthProtocolsEnabled": false,
+        "sharingDomainRestrictionMode": "allowList",
+        "idleSessionSignOut": {
+          "isEnabled": true,
+          "warnAfterInSeconds": 3300,
+          "signOutAfterInSeconds": 3600
+        }
+      },
+      "/deviceManagement?$select=settings": {
+        "settings": {
+          "secureByDefault": true,
+          "deviceComplianceCheckinThresholdDays": 30
+        }
+      },
+      "/deviceManagement/deviceCompliancePolicies?$select=id,displayName": {
+        "value": [
+          {
+            "id": "p1",
+            "displayName": "Windows baseline"
+          },
+          {
+            "id": "p2",
+            "displayName": "iOS"
+          }
+        ]
+      },
+      "/deviceManagement/managedDevices?$select=deviceName,operatingSystem,complianceState,userPrincipalName": {
+        "value": [
+          {
+            "deviceName": "PC01",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC02",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC03",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC04",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC05",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC06",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC07",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC08",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC09",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC10",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC11",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC12",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC13",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC14",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC15",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC16",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC17",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC18",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC19",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          },
+          {
+            "deviceName": "PC20",
+            "operatingSystem": "Windows",
+            "complianceState": "compliant",
+            "userPrincipalName": "anna@contoso.com"
+          }
+        ]
+      }
+    },
+    "arm": {
+      "/subscriptions?api-version=2022-12-01": {
+        "value": [
+          {
+            "subscriptionId": "11111111-2222-3333-4444-555555555555",
+            "displayName": "Production",
+            "state": "Enabled"
+          },
+          {
+            "subscriptionId": "99999999-0000-0000-0000-000000000000",
+            "displayName": "Old",
+            "state": "Disabled"
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Storage/storageAccounts?api-version=2023-05-01": {
+        "value": [
+          {
+            "name": "stprod01",
+            "properties": {
+              "allowBlobPublicAccess": false,
+              "supportsHttpsTrafficOnly": true,
+              "minimumTlsVersion": "TLS1_2",
+              "allowSharedKeyAccess": false
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Network/networkSecurityGroups?api-version=2023-09-01": {
+        "value": [
+          {
+            "name": "nsg-web",
+            "properties": {
+              "securityRules": [
+                {
+                  "name": "allow-https",
+                  "properties": {
+                    "access": "Allow",
+                    "direction": "Inbound",
+                    "protocol": "Tcp",
+                    "sourceAddressPrefix": "Internet",
+                    "destinationPortRange": "443",
+                    "priority": 100
+                  }
+                },
+                {
+                  "name": "rdp-office",
+                  "properties": {
+                    "access": "Allow",
+                    "direction": "Inbound",
+                    "protocol": "Tcp",
+                    "sourceAddressPrefix": "198.51.100.10/32",
+                    "destinationPortRange": "3389",
+                    "priority": 100
+                  }
+                },
+                {
+                  "name": "deny-all",
+                  "properties": {
+                    "access": "Deny",
+                    "direction": "Inbound",
+                    "protocol": "Tcp",
+                    "sourceAddressPrefix": "*",
+                    "destinationPortRange": "*",
+                    "priority": 100
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Security/pricings?api-version=2024-01-01": {
+        "value": [
+          {
+            "name": "VirtualMachines",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          },
+          {
+            "name": "StorageAccounts",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          },
+          {
+            "name": "SqlServers",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          },
+          {
+            "name": "KeyVaults",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          },
+          {
+            "name": "Arm",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          },
+          {
+            "name": "AppServices",
+            "properties": {
+              "pricingTier": "Standard"
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Security/securityContacts?api-version=2023-12-01-preview": {
+        "value": [
+          {
+            "name": "default",
+            "properties": {
+              "emails": "security@contoso.com",
+              "isEnabled": true
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.KeyVault/vaults?api-version=2023-07-01": {
+        "value": [
+          {
+            "name": "kv-prod",
+            "properties": {
+              "enableSoftDelete": true,
+              "enablePurgeProtection": true
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Sql/servers?api-version=2021-11-01": {
+        "value": [
+          {
+            "id": "/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg/providers/Microsoft.Sql/servers/sql-prod",
+            "name": "sql-prod",
+            "properties": {
+              "publicNetworkAccess": "Enabled"
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/rg/providers/Microsoft.Sql/servers/sql-prod/firewallRules?api-version=2021-11-01": {
+        "value": [
+          {
+            "name": "AllowAzure",
+            "properties": {
+              "startIpAddress": "0.0.0.0",
+              "endIpAddress": "0.0.0.0"
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Web/sites?api-version=2023-12-01": {
+        "value": [
+          {
+            "name": "app-web",
+            "properties": {
+              "httpsOnly": true
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()": {
+        "value": [
+          {
+            "name": "o0",
+            "properties": {
+              "roleDefinitionId": "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+              "principalId": "p0",
+              "scope": "/subscriptions/11111111-2222-3333-4444-555555555555"
+            }
+          },
+          {
+            "name": "o1",
+            "properties": {
+              "roleDefinitionId": "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635",
+              "principalId": "p1",
+              "scope": "/subscriptions/11111111-2222-3333-4444-555555555555"
+            }
+          },
+          {
+            "name": "r1",
+            "properties": {
+              "roleDefinitionId": "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7",
+              "principalId": "scanner",
+              "scope": "/subscriptions/11111111-2222-3333-4444-555555555555"
+            }
+          }
+        ]
+      },
+      "/subscriptions/11111111-2222-3333-4444-555555555555/providers/Microsoft.Insights/diagnosticSettings?api-version=2021-05-01-preview": {
+        "value": [
+          {
+            "name": "to-sentinel",
+            "properties": {
+              "workspaceId": "/x"
+            }
+          }
+        ]
+      }
+    },
+    "exo": {
+      "Get-TransportConfig": {
+        "Identity": "Transport Settings",
+        "SmtpClientAuthenticationDisabled": true
+      },
+      "Get-OrganizationConfig": {
+        "Identity": "contoso.onmicrosoft.com",
+        "AuditDisabled": false,
+        "OAuth2ClientProfileEnabled": true,
+        "CustomerLockBoxEnabled": true,
+        "MailTipsAllTipsEnabled": true,
+        "MailTipsExternalRecipientsTipsEnabled": true
+      },
+      "Get-AdminAuditLogConfig": {
+        "Identity": "Admin Audit Log Settings",
+        "UnifiedAuditLogIngestionEnabled": true
+      },
+      "Get-HostedOutboundSpamFilterPolicy": [
+        {
+          "Identity": "Default",
+          "AutoForwardingMode": "Off"
+        },
+        {
+          "Identity": "Finance exceptions",
+          "AutoForwardingMode": "Off"
+        }
+      ],
+      "Get-RemoteDomain": [
+        {
+          "Identity": "Default",
+          "DomainName": "*",
+          "AutoForwardEnabled": false
+        },
+        {
+          "Identity": "Partner",
+          "DomainName": "partner.com",
+          "AutoForwardEnabled": true
+        }
+      ],
+      "Get-ExternalInOutlook": [
+        {
+          "Identity": "x",
+          "Enabled": true
+        }
+      ],
+      "Get-DkimSigningConfig": [
+        {
+          "Identity": "contoso.com",
+          "Domain": "contoso.com",
+          "Enabled": true
+        },
+        {
+          "Identity": "contoso.se",
+          "Domain": "contoso.se",
+          "Enabled": true
+        }
+      ],
+      "Get-MalwareFilterPolicy": [
+        {
+          "Identity": "Default",
+          "IsDefault": true,
+          "EnableFileFilter": true
+        },
+        {
+          "Identity": "Strict",
+          "IsDefault": false,
+          "EnableFileFilter": true
+        }
+      ],
+      "Get-Mailbox -RecipientTypeDetails SharedMailbox -ResultSize Unlimited": [
+        {
+          "Identity": "info",
+          "UserPrincipalName": "info@contoso.com",
+          "ExternalDirectoryObjectId": "sm1",
+          "RecipientTypeDetails": "SharedMailbox"
+        }
+      ]
+    },
+    "dns": {
+      "TXT:contoso.com": [
+        "MS=ms123456",
+        "v=spf1 include:spf.protection.outlook.com -all"
+      ],
+      "TXT:_dmarc.contoso.com": [
+        "v=DMARC1; p=reject; rua=mailto:dmarc@contoso.com"
+      ],
+      "TXT:contoso.se": [
+        "v=spf1 -all"
+      ],
+      "TXT:_dmarc.contoso.se": [
+        "v=DMARC1; p=quarantine"
+      ]
+    }
+  }
+}

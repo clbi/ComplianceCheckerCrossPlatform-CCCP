@@ -1,0 +1,8 @@
+{
+  "name": "sharepoint-online",
+  "displayName": "SharePoint Online and OneDrive",
+  "vendor": "Microsoft",
+  "description": "SharePoint Online and OneDrive tenant sharing and access settings (CIS Microsoft 365 Foundations)",
+  "os": ["Tenant"],
+  "detection": { "type": "graph", "path": "/subscribedSkus", "select": "any", "property": "servicePlans/servicePlanName", "operator": "match", "expected": "SHAREPOINT" }
+}

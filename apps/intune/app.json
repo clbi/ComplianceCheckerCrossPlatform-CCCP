@@ -1,0 +1,8 @@
+{
+  "name": "intune",
+  "displayName": "Microsoft Intune",
+  "vendor": "Microsoft",
+  "description": "Microsoft Intune device compliance settings",
+  "os": ["Tenant"],
+  "detection": { "type": "graph", "path": "/subscribedSkus", "select": "any", "property": "servicePlans/servicePlanName", "operator": "match", "expected": "INTUNE_A" }
+}

@@ -16,6 +16,14 @@
     "MaxSignatureAgeDays": 1,
     "MaxPatchAgeDays": 30,
     "SecurityLogMinBytes": 1073741824,
-    "MinFreeDiskPercent": 15
+    "MinFreeDiskPercent": 15,
+    "MinGlobalAdmins": 2,
+    "MaxGlobalAdmins": 4,
+    "MinMfaRegisteredPercent": 100,
+    "MinSecureScorePercent": 70,
+    "MaxAppSecretDays": 180,
+    "MaxNonCompliantDevicePercent": 2,
+    "MaxSubscriptionOwners": 3,
+    "AzureDefenderPlans": ["VirtualMachines", "StorageAccounts", "SqlServers", "KeyVaults", "Arm"]
   }
 }

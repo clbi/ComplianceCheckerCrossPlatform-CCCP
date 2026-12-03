@@ -35,6 +35,7 @@ function Get-WCAppTest {
 
 function Get-WCPlatform {
     param($OS)
+    if ([string](Get-WCValue $OS 'Family') -eq 'Tenant') { return 'Tenant' }
     if ($OS.IsDomainController) { return 'DomainController' }
     if ($OS.IsServer) { return 'Server' }
     return 'Client'
@@ -84,8 +85,14 @@ function Invoke-WCCheck {
         if ($Check.platforms -and $platform -notin @($Check.platforms)) {
             $r = New-WCTestResult -Status NotApplicable -Message "Applies to $(@($Check.platforms) -join ', ') (this is $platform)"
         }
+        elseif ($Check.app -and $Context.Apps[$Check.app].DetectionFailed) {
+            $a = $Context.Apps[$Check.app]
+            $r = New-WCTestResult -Status Skipped -Message "Could not determine whether $($a.DisplayName) is $(if ($Context.OSFamily -eq 'Tenant') { 'in use' } else { 'installed' }): $($a.Message)"
+        }
         elseif ($Check.app -and -not $Context.Apps[$Check.app].Detected) {
-            $r = New-WCTestResult -Status NotApplicable -Message "$($Context.Apps[$Check.app].DisplayName) is not installed"
+            $a = $Context.Apps[$Check.app]
+            $msg = if ($Context.OSFamily -eq 'Tenant') { "$($a.DisplayName) is not in use in this tenant" + $(if ($a.Message) { " ($($a.Message))" } else { '' }) } else { "$($a.DisplayName) is not installed" }
+            $r = New-WCTestResult -Status NotApplicable -Message $msg
         }
         elseif ($Check.requiresAdmin -and -not $Context.IsElevated) {
             $r = New-WCTestResult -Status Skipped -Message 'Requires an elevated (Run as administrator) session'
@@ -108,7 +115,12 @@ function Invoke-WCCheck {
     catch {
         $ex = $_.Exception
         while ($ex.InnerException -and $ex -is [System.Management.Automation.MethodInvocationException]) { $ex = $ex.InnerException }
-        $r = New-WCTestResult -Status Error -Message "Check failed to run: $($ex.Message)"
+        $st = Get-WCStatusException $_.Exception
+        if ($st) {
+            # Expected conditions raised by a provider, e.g. a tenant API the app registration has no permission for.
+            $r = New-WCTestResult -Status ([string]$st.Data['WCStatus']) -Message $st.Message
+        }
+        else { $r = New-WCTestResult -Status Error -Message "Check failed to run: $($ex.Message)" }
     }
     $sw.Stop()
     $remediationText = [string]$Check.remediation.text
@@ -152,7 +164,7 @@ function Get-WCAppDetection {
     param($Apps, $Provider, $Context)
     $result = [ordered]@{}
     foreach ($a in $Apps) {
-        $detected = $false; $version = $null; $msg = ''
+        $detected = $false; $version = $null; $msg = ''; $failed = $false
         $family = Get-WCOSFamilyName $Context.OS
         $detection = Get-WCAppTest -App $a -Kind detection -Family $family
         $versionTest = Get-WCAppTest -App $a -Kind version -Family $family
@@ -161,6 +173,8 @@ function Get-WCAppDetection {
                 $t = Invoke-WCTest -Test $detection -Provider $Provider -Context $Context
                 $detected = ($t.Status -eq 'Pass')
                 $msg = $t.Message
+                # A tenant API that could not be read says nothing about whether the service is used.
+                if ($t.Status -in 'Error', 'Skipped' -and $Context.OS -and [string](Get-WCValue $Context.OS 'Family') -eq 'Tenant') { $failed = $true }
             }
             if ($detected -and $versionTest) {
                 $v = Invoke-WCTest -Test $versionTest -Provider $Provider -Context $Context
@@ -168,9 +182,15 @@ function Get-WCAppDetection {
                 $version = if ($ev -and (Get-WCValue $ev 'Version')) { Get-WCValue $ev 'Version' } else { @($v.Actual) | Select-Object -First 1 }
             }
         }
-        catch { $msg = "Detection failed: $($_.Exception.Message)" }
+        catch {
+            $ex = $_.Exception
+            while ($ex.InnerException -and $ex -is [System.Management.Automation.MethodInvocationException]) { $ex = $ex.InnerException }
+            $msg = "Detection failed: $($ex.Message)"
+            $st = Get-WCStatusException $_.Exception
+            if ($st) { $failed = $true; $msg = $st.Message }
+        }
         $result[$a.name] = [pscustomobject][ordered]@{
-            Name = $a.name; DisplayName = $a.displayName; Vendor = $a.vendor; Detected = $detected; Version = $version; Message = $msg
+            Name = $a.name; DisplayName = $a.displayName; Vendor = $a.vendor; Detected = $detected; Version = $version; Message = $msg; DetectionFailed = $failed
         }
     }
     return $result
@@ -262,7 +282,7 @@ function Invoke-WCScan {
     $prof = Get-WCProfile -Name $ProfileName -ContentPath $ContentPath
     $os = $Provider.GetOSInfo()
     $family = Get-WCOSFamilyName $os
-    if ($family -ne 'Windows') { throw $script:WCUnixEngineHint }
+    if ($family -notin 'Windows', 'Tenant') { throw $script:WCUnixEngineHint }
 
     $appFilter = @($App | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $noApps = $appFilter -contains 'none'

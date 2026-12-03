@@ -1,0 +1,25 @@
+{
+  "defaults": { "category": "Microsoft Intune", "references": { "cisControls": ["4.1"], "nist": ["CM-6"] } },
+  "checks": [
+    {
+      "id": "WC-INTUNE-001",
+      "title": "Devices without a compliance policy are marked not compliant",
+      "severity": "Medium",
+      "description": "Checks the Intune compliance policy setting 'Mark devices with no compliance policy assigned as' (deviceManagement settings.secureByDefault).",
+      "rationale": "Otherwise a device that no compliance policy targets counts as compliant and passes Conditional Access that requires compliant devices.",
+      "remediation": "Intune admin center > Endpoint security > Device compliance > Compliance settings: 'Mark devices with no compliance policy assigned as' = Not compliant.",
+      "references": { "iso27002": ["8.1", "8.9"], "other": ["CIS Microsoft 365 Foundations 4.1"] },
+      "test": { "type": "graph", "path": "/deviceManagement?$select=settings", "property": "settings/secureByDefault", "expected": true }
+    },
+    {
+      "id": "WC-INTUNE-002",
+      "title": "Device compliance policies exist",
+      "severity": "Medium",
+      "description": "Counts the Intune device compliance policies.",
+      "rationale": "Compliance policies define the minimum security of devices (encryption, OS version, threat level) and are the basis for device-based Conditional Access.",
+      "remediation": "Intune admin center > Devices > Compliance: create compliance policies for every platform in use (Windows, macOS, iOS/iPadOS, Android).",
+      "references": { "iso27002": ["8.1", "8.9"] },
+      "test": { "type": "graph", "path": "/deviceManagement/deviceCompliancePolicies?$select=id,displayName", "select": "count", "operator": "gt", "expected": 0 }
+    }
+  ]
+}

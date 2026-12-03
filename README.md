@@ -1,7 +1,7 @@
 # WinCompliance
 
-Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**
-and common applications, written in PowerShell (the built-in Windows PowerShell 5.1 or PowerShell 7). Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
+Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**,
+common applications and **Microsoft 365 / Entra ID / Azure tenants**, written in PowerShell (the built-in Windows PowerShell 5.1 or PowerShell 7). Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
 and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
 be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
 
@@ -14,11 +14,14 @@ be verified from an endpoint are listed as **manual** items so the report covers
 > leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
 > över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) utan att något
 > behöver installeras på dem: Mac/Linux-delen är skriven i POSIX sh och awk – se [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
+> Microsoft 365, Entra ID och Azure granskas över Microsofts API:er (bara läsning) och redovisas i samma rapporter
+> och fleet-rapport som datorerna – se [docs/M365-AZURE.md](docs/M365-AZURE.md).
 
 ## Features
 
-- **822 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
-  policies on all three platforms) and 323 for server software – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
+- **882 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
+  policies on all three platforms), 323 for server software and 60 for Microsoft 365 / Entra ID / Azure tenants – plus
+  86 manual ISO 27002 items. A scan runs only the checks for its OS (or tenant).
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
   ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
@@ -45,6 +48,14 @@ be verified from an endpoint are listed as **manual** items so the report covers
   (CIS Kubernetes benchmark, kubeadm layout), KVM/libvirt, Proxmox VE, Prometheus, Grafana, Zabbix agent and server,
   Ansible, GitLab, Jenkins, Gitea, Node.js, Java and PHP (configuration files: TLS, authentication, exposure,
   logging and file permissions).
+- **Microsoft 365, Entra ID and Azure** (`tenant` command, CIS Microsoft 365 and CIS Azure Foundations based): the
+  tenant is read over Microsoft Graph, Azure Resource Manager, the Exchange Online admin API and public DNS (GET only,
+  no modules, PowerShell 5.1 or 7 on any OS) and reported like a computer, so it appears next to the computers in the
+  fleet report. Entra ID settings, Conditional Access (MFA, legacy authentication, risk, device code flow),
+  privileged roles, MFA registration, inactive accounts, app secrets, Secure Score, Exchange Online (SMTP AUTH,
+  auditing, forwarding, DKIM, SPF, DMARC, malware filter), SharePoint/OneDrive sharing, Intune compliance and Azure
+  (storage, NSGs, Defender for Cloud, Key Vault, SQL, App Service, owners, activity log). Certificate, client secret,
+  device code or ready-made token sign-in. See [docs/M365-AZURE.md](docs/M365-AZURE.md) (Swedish).
 - **Profiles**: `baseline`, `high` and `iso27002` (default: everything plus manual controls). Profiles carry
   parameters such as minimum password length, so thresholds are changed without touching checks.
 - **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,
@@ -107,6 +118,11 @@ sudo sh unix/wincompliance.sh sbom --format all
 
 # Try it without Windows: offline scan of a machine description
 pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format console,html
+
+# Microsoft 365 / Entra ID / Azure tenant (read-only, over the APIs); interactive sign-in or an app registration
+pwsh -File ./wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --device-code
+pwsh -File ./wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --client-id <appId> --certificate <thumbprint|file.pfx>
+pwsh -File ./wincompliance.ps1 tenant --data tests/fixtures/tenant-weak.json --format console,html
 ```
 
 ### Commands
@@ -118,6 +134,7 @@ pwsh -File ./wincompliance.ps1 scan --data tests/fixtures/weak.json --format con
 | `apps` | List application modules (`--detect` shows which are installed) |
 | `profiles` | List profiles |
 | `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
+| `tenant` | Scan a Microsoft 365 / Entra ID / Azure tenant over its APIs (`--tenant`, `--client-id`, `--certificate`, `--client-secret-env`, `--device-code`, `--subscriptions`) |
 | `sbom` | Write an SBOM of this computer: CycloneDX 1.6 (default) and/or SPDX 2.3 JSON (`--format cyclonedx,spdx`, `--output`, `--name`) |
 | `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
 | `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
@@ -195,7 +212,7 @@ SSH scans need only the OpenSSH client on the controller (any OS) and an SSH ser
 |---|---|
 | Pass / Fail | The setting is / is not compliant |
 | Error | The check could not be evaluated (message says why) |
-| Skipped | Needs an elevated session |
+| Skipped | Needs an elevated session, or (tenant) the scan account lacks a permission, licence or token for the API |
 | N/A | Not applicable (wrong platform, application not installed, feature not in use – e.g. RDP checks when RDP is off) |
 | Manual | ISO 27002 control (or part of one) that needs documented evidence outside this tool |
 
@@ -220,8 +237,9 @@ WinCompliance.psd1/.psm1     Module
 src/Core/                    Engine, catalogue loader, operators, remediation
 src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
                              service, feature, firewall, defender, cim, eventlog, software, file, os,
-                             configValue, fileLine, xmlValue, jsonValue, ldap, all, any, not
-src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
+                             configValue, fileLine, xmlValue, jsonValue, ldap, graph, exo, all, any, not
+src/Providers/               WindowsProvider (the only code that touches the system), TenantProvider (Microsoft 365 /
+                             Azure REST APIs, read-only) and MockProvider
 unix/wincompliance.sh        macOS / Linux engine in POSIX sh + awk (no PowerShell): unix/lib/ has the JSON reader,
                              operators, provider, test types (sysctl, configValue, fileLine, filePermission,
                              kernelModule, mount, sshd, preference, browserPolicy, command, package, service,
@@ -233,8 +251,9 @@ deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 
                              Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune),
                              register-wincompliance-scan.sh + wincompliance-host-scan.sh (launchd/systemd/cron,
                              POSIX sh) and ansible/
-checks/os/, checks/linux/,   Data-driven checks per OS family, grouped by area (the folder sets the "os" field)
-  checks/macos/
+checks/os/, checks/linux/,   Data-driven checks per OS family, grouped by area (the folder sets the "os" field);
+  checks/macos/,             checks/tenant/ holds the Entra ID checks of a Microsoft 365 tenant
+  checks/tenant/
 checks/*/scripts/            Script checks for logic that does not fit a data test (.ps1 on Windows, .awk with
                              JSON metadata on macOS/Linux)
 apps/<name>/app.json         Application module: detection + version rule

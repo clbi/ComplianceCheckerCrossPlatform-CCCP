@@ -107,6 +107,7 @@ function os_norm(p,    n, i, out, v, raw, m, j, parts) {
             if (v == "mac" || v == "osx" || v == "macos") v = "macOS"
             else if (v == "linux") v = "Linux"
             else if (v == "windows") v = "Windows"
+            else if (v == "tenant") v = "Tenant"
             else { ERR = "Invalid os '" parts[j] "'"; continue }
             if (index("," out ",", "," v ",") == 0) out = out (out != "" ? "," : "") v
         }
