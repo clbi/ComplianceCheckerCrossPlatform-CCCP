@@ -14,11 +14,13 @@ Describe 'Windows PowerShell 5.1 compatibility' {
     }
 
     It 'sources use no PowerShell 7-only commands, parameters or variables' {
-        $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Include '*.ps1', '*.psm1' | Where-Object { $_.FullName -notmatch '[\\/](tests|\.git)[\\/]' })
+        $files = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1' } | Where-Object { $_.FullName -notmatch '[\\/](tests|\.git)[\\/]' })
         $files.Count | Should -BeGreaterThan 20
         $patterns = @(
             'ForEach-Object\s+[^|]*-Parallel', '\[IO\.Path\]::GetRelativePath', '\$Is(Windows|Linux|MacOS)\b',
-            '\.ArgumentList\.Add', 'Kill\(\$true\)', '\?\?', '`e\b'
+            '\.ArgumentList\.Add', 'Kill\(\$true\)', '\?\?', '`e\b',
+            # Windows PowerShell 5.1 ignores -Include together with -LiteralPath (and returns every file).
+            '-LiteralPath\b.*\s-Include\b'
         )
         $hits = foreach ($f in $files) {
             $n = 0
@@ -39,7 +41,7 @@ Describe 'Windows PowerShell 5.1 compatibility' {
     }
 
     It 'PowerShell files with non-ASCII characters have a UTF-8 BOM (5.1 reads files without one as ANSI)' {
-        $bad = foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1' | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }) {
+        $bad = foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' } | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }) {
             $bytes = [IO.File]::ReadAllBytes($f.FullName)
             $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
             if (-not $bom -and @($bytes | Where-Object { $_ -gt 127 }).Count) { $f.FullName }

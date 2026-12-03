@@ -200,7 +200,7 @@ function Get-WCCheck {
     foreach ($root in Get-WCContentRoot -ContentPath $ContentPath) {
         $checksDir = Join-Path $root 'checks'
         if (-not $SkipOS -and (Test-Path $checksDir)) {
-            foreach ($f in Get-ChildItem -LiteralPath $checksDir -Recurse -File -Include '*.json', '*.ps1' | Sort-Object FullName) {
+            foreach ($f in Get-ChildItem -LiteralPath $checksDir -Recurse -File | Where-Object { $_.Extension -in '.json', '.ps1' } | Sort-Object FullName) {
                 foreach ($chk in Import-WCCheckFile -Path $f.FullName -Root $root) { & $add $chk }
             }
         }
@@ -209,7 +209,7 @@ function Get-WCCheck {
         if ($App -and -not ($App | Where-Object { $a.name -like $_ })) { continue }
         $dir = Join-Path $a.path 'checks'
         if (-not (Test-Path $dir)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File -Include '*.json', '*.ps1' | Sort-Object FullName) {
+        foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $_.Extension -in '.json', '.ps1' } | Sort-Object FullName) {
             foreach ($chk in Import-WCCheckFile -Path $f.FullName -App $a.name -Root $a.root) { & $add $chk }
         }
     }
