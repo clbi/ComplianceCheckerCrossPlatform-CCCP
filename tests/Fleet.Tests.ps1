@@ -282,7 +282,7 @@ Describe 'CLI fleet commands' {
 Describe 'Active Directory target lists (targets command)' {
     BeforeAll {
         $script:adNow = [datetime]'2026-12-01T12:00:00Z'
-        $script:adRecords = @(Get-Content -Raw -LiteralPath "$fx/ad-computers.json" | ConvertFrom-Json | ForEach-Object {
+        $script:adRecords = @((Get-Content -Raw -LiteralPath "$fx/ad-computers.json" | ConvertFrom-Json) | ForEach-Object {  # () enumerates the array in 5.1 too
                 $h = @{}; foreach ($p in $_.PSObject.Properties) { $h[$p.Name.ToLowerInvariant()] = $p.Value }; $h
             })
         $script:adSearcher = { param($f, $p) $script:lastFilter = $f; $script:adRecords }

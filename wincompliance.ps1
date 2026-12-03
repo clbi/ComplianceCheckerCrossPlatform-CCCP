@@ -403,7 +403,7 @@ try {
             if ($o.credential) { $adArgs.Credential = Get-Credential -Message 'Account that can read computer objects in Active Directory' }
             if ($env:WINCOMPLIANCE_AD_TEST) {
                 # Tests: computer objects from a JSON file instead of a domain controller.
-                $fake = @(Get-Content -Raw -LiteralPath $env:WINCOMPLIANCE_AD_TEST | ConvertFrom-Json | ForEach-Object { $h = @{}; foreach ($pp in $_.PSObject.Properties) { $h[$pp.Name.ToLowerInvariant()] = $pp.Value }; $h })
+                $fake = @((Get-Content -Raw -LiteralPath $env:WINCOMPLIANCE_AD_TEST | ConvertFrom-Json) | ForEach-Object { $h = @{}; foreach ($pp in $_.PSObject.Properties) { $h[$pp.Name.ToLowerInvariant()] = $pp.Value }; $h })
                 $adArgs.Searcher = { $fake }.GetNewClosure()
                 $adArgs.Now = [datetime]'2026-12-01T12:00:00Z'
             }
