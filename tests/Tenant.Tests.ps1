@@ -197,8 +197,7 @@ Describe 'Live tenant provider (HTTP mocked)' {
         finally { Remove-Item Env:\WINCOMPLIANCE_GRAPH_TOKEN }
     }
     It 'signs a client assertion with the certificate' {
-        $rsa = [System.Security.Cryptography.RSA]::Create()
-        $rsa.KeySize = 2048
+        $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider -ArgumentList 2048
         $req = New-Object System.Security.Cryptography.X509Certificates.CertificateRequest('CN=wincompliance-test', $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
         $cert = $req.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(1))
         $jwt = InModuleScope WinCompliance -Parameters @{ Cert = $cert } { New-WCClientAssertion -ClientId 'app' -Audience 'https://login.microsoftonline.com/t/oauth2/v2.0/token' -Certificate $Cert }
