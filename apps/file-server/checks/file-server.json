@@ -1,0 +1,169 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "File and Storage Services",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-FS-001",
+      "title": "The file server requires SMB encryption",
+      "severity": "Medium",
+      "level": "high",
+      "description": "Checks EncryptData = 1 in the LanmanServer parameters (Set-SmbServerConfiguration -EncryptData $true), which encrypts all SMB 3 sessions.",
+      "rationale": "SMB encryption protects file contents on the network and stops tampering, also on networks where signing alone is not enough.",
+      "remediation": {
+        "text": "Set-SmbServerConfiguration -EncryptData $true (or per share: Set-SmbShare -EncryptData $true for shares with sensitive data).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "EncryptData",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FS-002",
+      "title": "The file server rejects unencrypted access to encrypted shares",
+      "severity": "Medium",
+      "description": "Checks RejectUnencryptedAccess is 1 (default): clients that cannot encrypt are refused on encrypted shares.",
+      "rationale": "Otherwise old SMB clients silently access encrypted shares without encryption.",
+      "remediation": {
+        "text": "Set-SmbServerConfiguration -RejectUnencryptedAccess $true.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "RejectUnencryptedAccess",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-FS-003",
+      "title": "The SMB server validates the target name of clients (SPN hardening)",
+      "severity": "Medium",
+      "description": "Checks \"Microsoft network server: Server SPN target name validation level\" is at least \"Accept if provided by client\" (SmbServerNameHardeningLevel >= 1).",
+      "rationale": "Target name validation protects against SMB relay attacks.",
+      "remediation": {
+        "text": "GPO: Security Options > Microsoft network server: Server SPN target name validation level = Accept if provided by client (or Required).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "IA-3"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.9.5"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "SmbServerNameHardeningLevel",
+        "operator": "ge",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-FS-004",
+      "title": "Idle SMB sessions are disconnected after 15 minutes or less",
+      "severity": "Low",
+      "description": "Checks \"Microsoft network server: Amount of idle time required before suspending session\" (AutoDisconnect) is 15 minutes or less.",
+      "rationale": "Idle sessions hold resources and can be hijacked.",
+      "remediation": {
+        "text": "GPO: Security Options > Microsoft network server: Amount of idle time required before suspending session = 15 minutes.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-12"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 2.3.9.1"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters",
+        "name": "AutoDisconnect",
+        "operator": "le",
+        "expected": 15,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-FS-006",
+      "title": "File Server Resource Manager is installed (file screening and quotas)",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the File Server Resource Manager service (SrmSvc) is installed.",
+      "rationale": "FSRM file screens can block known ransomware file extensions and quotas stop one user filling a volume.",
+      "remediation": {
+        "text": "Install-WindowsFeature FS-Resource-Manager and configure file screens and quotas for user shares.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.6"
+        ],
+        "cisControls": [
+          "10.1"
+        ],
+        "nist": [
+          "SI-3"
+        ]
+      },
+      "test": {
+        "type": "service",
+        "name": "SrmSvc",
+        "property": "Name",
+        "operator": "exists"
+      }
+    }
+  ]
+}

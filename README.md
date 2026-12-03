@@ -17,8 +17,8 @@ be verified from an endpoint are listed as **manual** items so the report covers
 
 ## Features
 
-- **499 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS and 54 for applications (browser
-  policies on all three platforms) – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
+- **610 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
+  policies on all three platforms) and 111 for server software – plus 86 manual ISO 27002 items. A scan runs only the checks for its OS.
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
   ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
@@ -35,6 +35,11 @@ be verified from an endpoint are listed as **manual** items so the report covers
 - **Application modules**: Microsoft Edge, Google Chrome, Mozilla Firefox, Microsoft 365 Apps/Office
   (macros, Protected View, DDE, trusted locations for Word/Excel/PowerPoint/Outlook), Adobe Acrobat Reader and an
   end-of-life / known-vulnerable software scanner. Applications that are not installed are marked N/A.
+- **Server software modules** (run only when the software is installed): Active Directory Domain Services
+  (LDAP signing/channel binding, Zerologon, delegation, Kerberoasting, AS-REP roasting, krbtgt, LAPS ...), AD Certificate
+  Services (ESC1/6/8/11), DNS Server, DHCP Server, IIS (CIS IIS 10 benchmark), File and Storage Services, Remote
+  Desktop Services, WSUS, Microsoft SQL Server (CIS SQL Server benchmark, registry and read-only T-SQL), Exchange
+  Server, Veeam Backup & Replication and Rubrik.
 - **Profiles**: `baseline`, `high` and `iso27002` (default: everything plus manual controls). Profiles carry
   parameters such as minimum password length, so thresholds are changed without touching checks.
 - **Reports**: console, JSON, CSV, SARIF 2.1.0 and a self-contained interactive HTML file (filter by status,
@@ -197,7 +202,8 @@ wincompliance.ps1            CLI (argument parsing, exit codes)
 WinCompliance.psd1/.psm1     Module
 src/Core/                    Engine, catalogue loader, operators, remediation
 src/TestTypes/               Data-driven test types: registry, registryKey, secpol, privilege, auditpol,
-                             service, feature, firewall, defender, cim, eventlog, software, file, os, all, any, not
+                             service, feature, firewall, defender, cim, eventlog, software, file, os,
+                             configValue, fileLine, xmlValue, jsonValue, ldap, all, any, not
 src/Providers/               WindowsProvider (the only code that touches the system) and MockProvider
 unix/wincompliance.sh        macOS / Linux engine in POSIX sh + awk (no PowerShell): unix/lib/ has the JSON reader,
                              operators, provider, test types (sysctl, configValue, fileLine, filePermission,

@@ -1,0 +1,29 @@
+{
+  "name": "file-server",
+  "displayName": "File and Storage Services",
+  "vendor": "Microsoft",
+  "description": "Windows file server (SMB shares): encryption, SPN target name validation, idle sessions, access-based enumeration and FSRM. Applies to servers that publish non-administrative shares; share permissions, SMB signing and SMBv1 are covered by the OS checks.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "all",
+    "tests": [
+      {
+        "type": "os",
+        "property": "IsServer",
+        "operator": "eq",
+        "expected": true
+      },
+      {
+        "type": "cim",
+        "class": "Win32_Share",
+        "property": "Name",
+        "operator": "notMatch",
+        "expected": "\\$$",
+        "filter": "Type = 0",
+        "select": "any"
+      }
+    ]
+  }
+}

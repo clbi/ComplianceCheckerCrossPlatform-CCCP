@@ -66,6 +66,11 @@ Profile parameters can be referenced in `expected` as `"$param:Name"`; every pro
 | `software` | `namePattern`, `publisherPattern`, `versionOperator`, `version` | Pass when installed software matches |
 | `file` | `path`, `exists` or `property`+`operator`+`expected` | Environment variables are expanded |
 | `os` | `property`, `operator`, `expected` | `Build`, `EditionId`, `IsServer`, ... |
+| `configValue` | `path` or `paths` (wildcards and `%VARIABLES%` allowed), `key`, `separator`, `section`, `operator`, `expected`, `onMissing` | `key value` / `key = value` files (sshd_config, my.ini, php.ini ...); `section` limits it to one INI section (`[mysqld]`); the last value wins |
+| `fileLine` | `path`/`paths`, `pattern` (regex), `expected` (`true` = a line must match, `false` = no line may match), `onMissing` | Comment lines (`#`) are ignored unless `includeComments` |
+| `xmlValue` | `path`/`paths`, `xpath` (XPath 1.0), `property` (`Count` = number of matching nodes), `operator`, `expected`, `onMissing` | IIS `applicationHost.config`, `web.config`, `machine.config`, Tomcat `server.xml` |
+| `jsonValue` | `path`/`paths`, `name` (`/` for nested keys), `operator`, `expected`, `onMissing` | Docker `daemon.json` and other JSON configuration |
+| `ldap` | `base` (`domain`, `configuration`, `schema` or a DN), `filter`, `scope` (`subtree`, `onelevel`, `base`), `property` (`Count` or an attribute), `list` (attribute shown for matches), `operator`, `expected` | Read-only Active Directory search (`apps/ad-ds`, `apps/ad-cs`) |
 | `all` / `any` | `tests: [...]` | All must pass / at least one must pass |
 | `not` | `test: {...}` | Inverts pass/fail |
 
@@ -75,8 +80,9 @@ engine in `unix/`, which reads the same JSON):
 | type | Fields | Notes |
 |---|---|---|
 | `sysctl` | `name`, `operator`, `expected`, `onMissing` | Linux `/proc/sys`, macOS `sysctl -n` |
-| `configValue` | `path` or `paths` (wildcard in the last segment), `key`, `separator` (default `=` or whitespace), `operator`, `expected`, `onMissing` | `key value` / `key = value` files; comments ignored; the last value wins |
+| `configValue` | `path` or `paths` (wildcards in any segment, e.g. `/etc/postgresql/*/main/postgresql.conf`), `key`, `separator` (default `=` or whitespace), `section` (INI section), `operator`, `expected`, `onMissing` | `key value` / `key = value` files; comments ignored; the last value wins |
 | `fileLine` | `path`/`paths`, `pattern` (regex), `expected` (`true` = a line must match, `false` = no line may match), `onMissing` | |
+| `jsonValue` | `path`/`paths`, `name` (`/` for nested keys), `operator`, `expected`, `onMissing` | JSON configuration files (Docker `daemon.json` ...); the last file that sets the value wins |
 | `filePermission` | `path`/`paths`, `maxMode` (e.g. `"0640"`), `owner`, `group` (list) | Fails when any file is looser than `maxMode`; missing files are N/A unless `onMissing` |
 | `kernelModule` | `name` | Passes when the module is not loaded and cannot be loaded (`install <name> /bin/false` or not present) |
 | `mount` | `target`, `options` (list) or `separate: true` | Not a separate mount: N/A (or Fail with `separate`) |
@@ -131,6 +137,12 @@ Rules for script checks:
   `MockProvider.ps1`.
 - Throwing is fine: the engine reports the check as *Error* with the exception message.
 - Use `Get-WCDataFile '<name>.json'` to read data tables from `data/` (they can be overridden by a content path).
+- Server software helpers (`src/Core/ServerApps.ps1`): `Get-WCSqlInstance`, `Get-WCSqlRegistryResult`,
+  `Get-WCSqlConfigurationResult` and `Get-WCSqlQueryResult` evaluate a condition on every SQL Server instance
+  (provider method `GetSqlServerInfo`: read-only T-SQL with Windows authentication); `Invoke-WCInstanceCheck`
+  combines per-instance results for any multi-instance product; `Get-WCCertificateAuthorityResult` reads the
+  active AD CS CA. Other provider methods for server software: `GetFileContent`, `ResolvePath`,
+  `GetRegistryValues`, `SearchDirectory` (LDAP).
 
 ## 4. Applications
 
@@ -157,6 +169,14 @@ apps/notepadpp/
   fallback. Give each check its own `os` when policies differ (see `apps/chrome/checks/policies-macos-linux.json`).
 - `version` (optional) is shown in reports.
 - Checks in `checks/` automatically get `app = <name>`; `--app notepadpp` selects them.
+
+**Server software** is added the same way as any other application: one module per product with a detection test
+that only passes when the software is installed (a service, a package, a registry key or a configuration file), so
+nothing is reported on computers without it. Examples: `apps/iis` (XML configuration), `apps/sql-server` (registry,
+CIM and T-SQL script checks), `apps/ad-ds` (LDAP queries), `apps/rubrik` (Windows and Linux checks in one module).
+Machine descriptions for them live in `tests/fixtures/server-*.json`, `dc-hardened.json` and
+`linux-server-*.json`: the hardened ones must pass every check and the weak ones must fail every check
+(`tests/ServerApps.Tests.ps1`, `tests/unix/run-tests.sh`).
 
 ## 5. macOS and Linux script checks (awk or sh)
 

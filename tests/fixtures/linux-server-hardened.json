@@ -1,0 +1,42 @@
+{
+  "$comment": "Hand-maintained description of a hardened Ubuntu 24.04 server running server software (web, database, container, monitoring ...). Used by tests/unix/run-tests.sh with --skip-os.",
+  "os": {
+    "Family": "Linux",
+    "ComputerName": "srv-hardened",
+    "Caption": "Ubuntu 24.04.1 LTS",
+    "Distribution": "ubuntu",
+    "DistributionLike": "debian",
+    "Version": "24.04",
+    "Build": "6.8.0-48-generic",
+    "Kernel": "6.8.0-48-generic",
+    "Architecture": "x86_64",
+    "IsServer": true,
+    "PartOfDomain": false,
+    "Domain": null,
+    "InstallationType": "Server"
+  },
+  "isElevated": true,
+  "fileContent": {},
+  "files": {
+    "/etc/rubrik": {
+      "Mode": "0700",
+      "Owner": "root",
+      "Group": "root",
+      "Type": "Directory"
+    },
+    "/etc/rubrik/keys": {
+      "Mode": "0600",
+      "Owner": "root",
+      "Group": "root"
+    }
+  },
+  "directories": {},
+  "services": {
+    "rubrikagents.service": {
+      "Status": "Running",
+      "StartType": "Enabled"
+    }
+  },
+  "software": [],
+  "commands": {}
+}

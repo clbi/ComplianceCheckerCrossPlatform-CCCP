@@ -1,0 +1,102 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "DHCP Server (Windows)",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-DHCP-001",
+      "title": "DHCP audit logging is enabled",
+      "severity": "Medium",
+      "description": "Checks ActivityLogFlag = 1 (default): the DHCP server writes daily audit logs of leases.",
+      "rationale": "Lease logs map IP addresses to devices at a point in time, which incident response depends on.",
+      "remediation": {
+        "text": "Set-DhcpServerAuditLog -Enable $true.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DHCPServer\\Parameters",
+        "name": "ActivityLogFlag",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-DHCP-002",
+      "title": "The DHCP database is backed up at least hourly",
+      "severity": "Low",
+      "description": "Checks BackupInterval (minutes) is 60 or less (default 60).",
+      "rationale": "The automatic backup is what a DHCP server is restored from after corruption.",
+      "remediation": {
+        "text": "Set-DhcpServerDatabase -BackupInterval 60 and include the backup folder in the server backup.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.13"
+        ],
+        "cisControls": [
+          "11.2"
+        ],
+        "nist": [
+          "CP-9"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DHCPServer\\Parameters",
+        "name": "BackupInterval",
+        "operator": "le",
+        "expected": 60,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-DHCP-003",
+      "title": "The DHCP Server role is not installed on a domain controller",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the DHCP server does not run on a domain controller.",
+      "rationale": "On a domain controller DHCP dynamic DNS updates run with the DC computer account unless dedicated credentials are configured, which allows DNS record takeover; Microsoft recommends separate servers.",
+      "remediation": {
+        "text": "Move DHCP to a member server, or configure dedicated DNS update credentials (Set-DhcpServerDnsCredential) and keep the DnsUpdateProxy group empty.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.22",
+          "8.27"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-2"
+        ]
+      },
+      "test": {
+        "type": "os",
+        "property": "IsDomainController",
+        "operator": "eq",
+        "expected": false
+      }
+    }
+  ]
+}

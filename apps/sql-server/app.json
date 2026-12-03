@@ -1,0 +1,14 @@
+{
+  "name": "sql-server",
+  "displayName": "Microsoft SQL Server",
+  "vendor": "Microsoft",
+  "description": "SQL Server database engine hardening based on the CIS Microsoft SQL Server Benchmark: registry settings of every instance (authentication mode, auditing, encryption) and, when the scanning account can connect with Windows authentication, server configuration options, the sa login, SQL logins and TRUSTWORTHY databases.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "registryKey",
+    "path": "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\Instance Names\\SQL",
+    "exists": true
+  }
+}

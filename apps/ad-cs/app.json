@@ -1,0 +1,15 @@
+{
+  "name": "ad-cs",
+  "displayName": "AD Certificate Services",
+  "vendor": "Microsoft",
+  "description": "Active Directory Certificate Services: CA flags behind the ESC1/ESC6/ESC8/ESC11 attacks, auditing and role separation, and vulnerable certificate templates.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "CertSvc",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

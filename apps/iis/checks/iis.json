@@ -1,0 +1,700 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "IIS"
+  },
+  "checks": [
+    {
+      "id": "WC-IIS-001",
+      "title": "IIS directory browsing is disabled",
+      "severity": "Medium",
+      "description": "Checks that no directoryBrowse element in applicationHost.config is enabled (server or site level).",
+      "rationale": "Directory listings reveal files that were never meant to be published (backups, configuration, source).",
+      "remediation": {
+        "text": "IIS Manager > Directory Browsing > Disable, or: Set-WebConfigurationProperty -Filter /system.webServer/directoryBrowse -Name enabled -Value $false -PSPath IIS:\\",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.26",
+          "8.12"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "AC-3"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 1.3"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//directoryBrowse[@enabled='true']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-002",
+      "title": "IIS does not send detailed error pages to remote clients",
+      "severity": "Medium",
+      "description": "Checks that httpErrors errorMode is not Detailed anywhere in applicationHost.config (DetailedLocalOnly or Custom are compliant).",
+      "rationale": "Detailed errors disclose paths, configuration and stack traces to attackers.",
+      "remediation": {
+        "text": "IIS Manager > Error Pages > Edit Feature Settings > \"Custom error pages\" or \"Detailed errors for local requests and custom error pages for remote requests\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.12"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SI-11"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 3.4"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//httpErrors[@errorMode='Detailed']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-003",
+      "title": "ASP.NET debug compilation is off",
+      "severity": "Medium",
+      "description": "Checks that compilation debug=\"true\" is not set in the .NET root web.config or applicationHost.config.",
+      "rationale": "Debug builds disable optimisations and request timeouts and can leak detailed information.",
+      "remediation": {
+        "text": "Set <compilation debug=\"false\"/> (IIS Manager > .NET Compilation > Debug = False) on server and site level.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.31"
+        ],
+        "cisControls": [
+          "16.7"
+        ],
+        "nist": [
+          "CM-6"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 3.2"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": [
+          "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+          "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config"
+        ],
+        "xpath": "//compilation[@debug='true']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-004",
+      "title": "ASP.NET runs with deployment method retail",
+      "severity": "Medium",
+      "description": "Checks <deployment retail=\"true\"/> in the 64-bit .NET 4 machine.config.",
+      "rationale": "Retail mode forces debug off, custom errors on and trace off for every application on the server, whatever their web.config says.",
+      "remediation": {
+        "text": "Add <system.web><deployment retail=\"true\" /></system.web> to %windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config (and Framework for 32-bit pools).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.9"
+        ],
+        "cisControls": [
+          "16.7"
+        ],
+        "nist": [
+          "CM-6"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 3.1"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config",
+        "xpath": "/configuration/system.web/deployment/@retail",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-IIS-005",
+      "title": "IIS rejects double-escaped URLs",
+      "severity": "Medium",
+      "description": "Checks requestFiltering allowDoubleEscaping is not true anywhere.",
+      "rationale": "Double-encoded URLs are used to bypass path and request filtering.",
+      "remediation": {
+        "text": "IIS Manager > Request Filtering > Edit Feature Settings > clear \"Allow double escaping\".",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.20"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SI-10"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.5"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//requestFiltering[@allowDoubleEscaping='true']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-006",
+      "title": "The HTTP TRACE method is denied",
+      "severity": "Medium",
+      "description": "Checks that server-level request filtering denies the TRACE verb (<verbs><add verb=\"TRACE\" allowed=\"false\"/>).",
+      "rationale": "TRACE echoes requests back, which can expose cookies and headers (cross-site tracing).",
+      "remediation": {
+        "text": "IIS Manager > Request Filtering > HTTP Verbs > Deny Verb: TRACE.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.20"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.6"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/security/requestFiltering/verbs/add[@verb='TRACE' and @allowed='false']",
+        "property": "Count",
+        "operator": "ge",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-IIS-007",
+      "title": "IIS request size limits are not raised above the defaults",
+      "severity": "Low",
+      "description": "Checks server-level requestLimits: maxAllowedContentLength <= 30000000, maxUrl <= 4096 and maxQueryString <= 2048 (not set = the compliant default).",
+      "rationale": "Large request limits make resource exhaustion and some buffer handling attacks easier.",
+      "remediation": {
+        "text": "IIS Manager > Request Filtering > Edit Feature Settings: Maximum allowed content length 30000000, URL 4096, query string 2048 (raise only for the application that needs it).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.6"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SC-5"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.1-4.3"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "xmlValue",
+            "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+            "xpath": "/configuration/system.webServer/security/requestFiltering/requestLimits/@maxAllowedContentLength",
+            "operator": "le",
+            "expected": 30000000,
+            "onMissing": "pass"
+          },
+          {
+            "type": "xmlValue",
+            "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+            "xpath": "/configuration/system.webServer/security/requestFiltering/requestLimits/@maxUrl",
+            "operator": "le",
+            "expected": 4096,
+            "onMissing": "pass"
+          },
+          {
+            "type": "xmlValue",
+            "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+            "xpath": "/configuration/system.webServer/security/requestFiltering/requestLimits/@maxQueryString",
+            "operator": "le",
+            "expected": 2048,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-IIS-008",
+      "title": "IIS request filtering rejects non-ASCII (high-bit) characters",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks server-level requestFiltering allowHighBitCharacters = false.",
+      "rationale": "Non-ASCII characters in URLs are used to evade filters; most sites never need them.",
+      "remediation": {
+        "text": "IIS Manager > Request Filtering > Edit Feature Settings > clear \"Allow high-bit characters\" (test international URLs first).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "SI-10"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.4"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/security/requestFiltering/@allowHighBitCharacters",
+        "operator": "eq",
+        "expected": false
+      }
+    },
+    {
+      "id": "WC-IIS-009",
+      "title": "IIS logging is enabled for all sites",
+      "severity": "Medium",
+      "description": "Checks that no logFile element in applicationHost.config is disabled.",
+      "rationale": "Web server logs are the primary evidence when a site is attacked.",
+      "remediation": {
+        "text": "IIS Manager > Logging > Enable for the server and every site; ship logs to central log management.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15"
+        ],
+        "cisControls": [
+          "8.2"
+        ],
+        "nist": [
+          "AU-12"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//logFile[@enabled='false']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-010",
+      "title": "IIS logs are not on the system drive",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that the default log directory (sites/siteDefaults/logFile directory) is not on the system drive.",
+      "rationale": "Logs on the system drive can fill it and stop the server, and are lost with the system volume.",
+      "remediation": {
+        "text": "IIS Manager > Logging > Directory: a folder on a data volume, e.g. D:\\IISLogs.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.15",
+          "8.6"
+        ],
+        "cisControls": [
+          "8.3"
+        ],
+        "nist": [
+          "AU-4"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 5.1"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.applicationHost/sites/siteDefaults/logFile/@directory",
+        "operator": "notMatch",
+        "expected": "^(%SystemDrive%|C:)"
+      }
+    },
+    {
+      "id": "WC-IIS-011",
+      "title": "No application pool runs as LocalSystem",
+      "severity": "High",
+      "description": "Checks that no application pool (or the pool defaults) uses identityType LocalSystem.",
+      "rationale": "A web application running as SYSTEM gives an attacker who exploits it full control of the server.",
+      "remediation": {
+        "text": "Use ApplicationPoolIdentity (or a dedicated low-privilege account / gMSA) for every application pool.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.26"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 1.4"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//processModel[@identityType='LocalSystem']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-012",
+      "title": "Anonymous access uses the application pool identity",
+      "severity": "Low",
+      "description": "Checks anonymousAuthentication userName is empty at server level (the default is the shared IUSR account).",
+      "rationale": "With IUSR all sites share one anonymous identity; with the pool identity each site is isolated from the others.",
+      "remediation": {
+        "text": "IIS Manager > Authentication > Anonymous Authentication > Edit > Application pool identity.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.2",
+          "8.26"
+        ],
+        "cisControls": [
+          "5.4"
+        ],
+        "nist": [
+          "AC-6"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 1.5"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/security/authentication/anonymousAuthentication/@userName",
+        "operator": "empty"
+      }
+    },
+    {
+      "id": "WC-IIS-013",
+      "title": "Handlers are not granted both Write and Script/Execute",
+      "severity": "High",
+      "description": "Checks that no handlers element has an accessPolicy combining Write with Script or Execute.",
+      "rationale": "Write plus Execute lets an uploaded file be run as code on the server.",
+      "remediation": {
+        "text": "IIS Manager > Handler Mappings > Edit Feature Permissions: do not combine Write with Script/Execute.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.9"
+        ],
+        "cisControls": [
+          "16.10"
+        ],
+        "nist": [
+          "AC-3",
+          "CM-7"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.7"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//handlers[contains(@accessPolicy,'Write') and (contains(@accessPolicy,'Script') or contains(@accessPolicy,'Execute'))]",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-014",
+      "title": "Unlisted ISAPI and CGI modules are not allowed",
+      "severity": "Medium",
+      "description": "Checks isapiCgiRestriction notListedIsapisAllowed and notListedCgisAllowed are not true.",
+      "rationale": "Only explicitly approved ISAPI extensions and CGI programs should run on the server.",
+      "remediation": {
+        "text": "IIS Manager > ISAPI and CGI Restrictions > Edit Feature Settings: clear both \"Allow unspecified\" options.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.26",
+          "8.19"
+        ],
+        "cisControls": [
+          "2.7"
+        ],
+        "nist": [
+          "CM-7(5)"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 4.8-4.9"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//isapiCgiRestriction[@notListedIsapisAllowed='true' or @notListedCgisAllowed='true']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-015",
+      "title": "The IIS Server header is removed",
+      "severity": "Low",
+      "description": "Checks server-level requestFiltering removeServerHeader = true (IIS 10).",
+      "rationale": "The Server header tells attackers the exact web server version to target.",
+      "remediation": {
+        "text": "Set-WebConfigurationProperty -PSPath IIS:\\ -Filter system.webServer/security/requestFiltering -Name removeServerHeader -Value $true",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/security/requestFiltering/@removeServerHeader",
+        "operator": "eq",
+        "expected": true
+      }
+    },
+    {
+      "id": "WC-IIS-016",
+      "title": "IIS does not send the X-Powered-By header",
+      "severity": "Low",
+      "description": "Checks that the server-level custom headers do not add X-Powered-By (added by default).",
+      "rationale": "X-Powered-By discloses the framework and version in use.",
+      "remediation": {
+        "text": "IIS Manager > HTTP Response Headers > remove X-Powered-By at server level.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "SI-11"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/httpProtocol/customHeaders/add[@name='X-Powered-By']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-017",
+      "title": "WebDAV publishing is not installed",
+      "severity": "Medium",
+      "description": "Checks that the IIS-WebDAV feature is not enabled.",
+      "rationale": "WebDAV allows remote file upload and modification and has a history of vulnerabilities; few servers need it.",
+      "remediation": {
+        "text": "Uninstall-WindowsFeature Web-DAV-Publishing (or Disable-WindowsOptionalFeature -Online -FeatureName IIS-WebDAV).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "feature",
+        "name": "IIS-WebDAV",
+        "operator": "in",
+        "expected": [
+          "Disabled",
+          "Absent"
+        ],
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-IIS-018",
+      "title": "Sites with HTTPS bindings send HSTS",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks that every site with an https binding has <hsts enabled=\"true\"> (IIS 10 version 1709 and later).",
+      "rationale": "HTTP Strict Transport Security stops browsers from being downgraded to HTTP.",
+      "remediation": {
+        "text": "IIS Manager > site > HSTS: enable, max-age at least 31536000, redirect HTTP to HTTPS.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.26"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//sites/site[bindings/binding[@protocol='https']][not(hsts[@enabled='true'])]",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-019",
+      "title": "IIS FTP requires TLS",
+      "severity": "High",
+      "description": "Checks that no ftpServer ssl element allows clear-text control or data channels (SslAllow). Only evaluated when the IIS FTP server is installed.",
+      "rationale": "Plain FTP sends passwords and files in clear text.",
+      "remediation": {
+        "text": "IIS Manager > FTP SSL Settings: Require SSL connections (controlChannelPolicy and dataChannelPolicy SslRequire).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS Microsoft IIS 10 Benchmark 6.1"
+        ]
+      },
+      "appliesTo": {
+        "type": "feature",
+        "name": "IIS-FTPServer",
+        "operator": "eq",
+        "expected": "Enabled"
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "//ftpServer/security/ssl[@controlChannelPolicy='SslAllow' or @dataChannelPolicy='SslAllow']",
+        "property": "Count",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-IIS-020",
+      "title": "Dynamic IP restrictions limit concurrent requests",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks dynamicIpSecurity denyByConcurrentRequests is enabled at server level (requires the IP and Domain Restrictions feature).",
+      "rationale": "Limiting requests per client slows down brute force and simple denial-of-service attacks.",
+      "remediation": {
+        "text": "Install Web-IP-Security, then IIS Manager > IP Address and Domain Restrictions > Edit Dynamic Restriction Settings > Deny IP address based on the number of concurrent requests.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.6"
+        ],
+        "cisControls": [
+          "13.10"
+        ],
+        "nist": [
+          "SC-5"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/system.webServer/security/dynamicIpSecurity/denyByConcurrentRequests/@enabled",
+        "operator": "eq",
+        "expected": true
+      }
+    }
+  ]
+}

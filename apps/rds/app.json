@@ -1,0 +1,40 @@
+{
+  "name": "rds",
+  "displayName": "Remote Desktop Services",
+  "vendor": "Microsoft",
+  "description": "Remote Desktop Services (Session Host, Connection Broker, Gateway, Licensing): session time limits, device redirection, secure RPC, temporary folders and licensing. Basic RDP settings (NLA, TLS, encryption level) are in the OS checks.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "any",
+    "tests": [
+      {
+        "type": "cim",
+        "class": "Win32_TerminalServiceSetting",
+        "property": "TerminalServerMode",
+        "operator": "eq",
+        "expected": 1,
+        "namespace": "root\\cimv2\\TerminalServices"
+      },
+      {
+        "type": "service",
+        "name": "Tssdis",
+        "property": "Name",
+        "operator": "exists"
+      },
+      {
+        "type": "service",
+        "name": "TSGateway",
+        "property": "Name",
+        "operator": "exists"
+      },
+      {
+        "type": "service",
+        "name": "TermServLicensing",
+        "property": "Name",
+        "operator": "exists"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "dns-server",
+  "displayName": "DNS Server (Windows)",
+  "vendor": "Microsoft",
+  "description": "Windows DNS Server role: zone transfers, secure dynamic updates, global query block list, cache poisoning protections and audit logging.",
+  "os": [
+    "Windows"
+  ],
+  "detection": {
+    "type": "service",
+    "name": "DNS",
+    "property": "Name",
+    "operator": "exists"
+  }
+}

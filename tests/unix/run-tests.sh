@@ -23,10 +23,13 @@ echo "== unit tests"
 if $AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$HERE/unit.awk" < /dev/null; then :; else fail=1; fi
 
 echo "== fixture scans"
-for spec in linux-hardened: linux-weak: macos-hardened: macos-weak: linux-weak:baseline linux-weak:high; do
-    fx=${spec%%:*}; prof=${spec#*:}
+# fixture:profile[:skip-os]. The server fixtures only carry application data, so they are scanned with --skip-os.
+for spec in linux-hardened: linux-weak: macos-hardened: macos-weak: linux-weak:baseline linux-weak:high \
+            linux-server-hardened::skip-os linux-server-weak::skip-os; do
+    fx=${spec%%:*}; rest=${spec#*:}; prof=${rest%%:*}; extra=
+    case "$rest" in *:skip-os) extra=--skip-os ;; esac
     name=$fx${prof:+-$prof}
-    WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" scan --data "$ROOT/tests/fixtures/$fx.json" ${prof:+--profile "$prof"} \
+    WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" scan --data "$ROOT/tests/fixtures/$fx.json" ${prof:+--profile "$prof"} $extra \
         --now 2026-12-01T12:00:00 --format json --output "$TMP" --name "$name" --silent
     rc=$?
     if [ ! -s "$TMP/$name.json" ]; then echo "FAIL $name: no result (exit code $rc)"; fail=1; continue; fi
@@ -42,6 +45,45 @@ for spec in linux-hardened: linux-weak: macos-hardened: macos-weak: linux-weak:b
         echo "FAIL $name: statuses differ from tests/unix/expected/$name.tsv (< expected, > actual)"; cat "$TMP/$name.diff"; fail=1
     fi
 done
+
+echo "== server applications (hardened: no failures, weak: every check fails)"
+if $AWK -F '\t' '$2 == "Fail" || $2 == "Error" || $2 == "Skipped" { print "  " $0; bad = 1 } END { exit bad }' "$HERE/expected/linux-server-hardened.tsv"; then
+    echo "ok   linux-server-hardened has no failures"
+else echo "FAIL linux-server-hardened has failures (above)"; fail=1; fi
+# (browser and software lifecycle checks are not server applications)
+if $AWK -F '\t' '$1 !~ /^WC-(CHR|EDGE|FFX|EOL)-/ && $2 != "Fail" { print "  " $0; bad = 1 } END { exit bad || NR < 1 }' "$HERE/expected/linux-server-weak.tsv"; then
+    echo "ok   every check fails on linux-server-weak ($(wc -l < "$HERE/expected/linux-server-weak.tsv" | tr -d ' ') checks)"
+else echo "FAIL checks that do not fail on linux-server-weak (above)"; fail=1; fi
+
+echo "== configuration file test types (INI sections, wildcards in any path segment, jsonValue)"
+mkdir -p "$TMP/types/checks"
+cat > "$TMP/types/checks/types.json" <<'JSON'
+{ "defaults": { "os": ["Linux"], "category": "Test", "references": { "iso27002": ["8.9"] } },
+  "checks": [
+    { "id": "WC-TYP-001", "title": "section", "test": { "type": "configValue", "path": "/etc/app/my.cnf", "section": "mysqld", "key": "port", "expected": 3306 } },
+    { "id": "WC-TYP-002", "title": "other section", "test": { "type": "configValue", "path": "/etc/app/my.cnf", "section": "client", "key": "port", "expected": 1 } },
+    { "id": "WC-TYP-003", "title": "deep wildcard", "test": { "type": "configValue", "path": "/etc/postgresql/*/main/postgresql.conf", "key": "ssl", "expected": "on" } },
+    { "id": "WC-TYP-004", "title": "deep wildcard, no match", "test": { "type": "fileLine", "path": "/etc/nothere/*/x.conf", "pattern": "x" } },
+    { "id": "WC-TYP-005", "title": "json", "test": { "type": "jsonValue", "path": "/etc/docker/daemon.json", "name": "icc", "expected": false } },
+    { "id": "WC-TYP-006", "title": "json nested", "test": { "type": "jsonValue", "path": "/etc/docker/daemon.json", "name": "log-opts/max-size", "expected": "10m" } },
+    { "id": "WC-TYP-007", "title": "json missing", "test": { "type": "jsonValue", "path": "/etc/docker/daemon.json", "name": "userns-remap", "operator": "notEmpty" } },
+    { "id": "WC-TYP-008", "title": "json invalid", "test": { "type": "jsonValue", "path": "/etc/app/broken.json", "name": "x", "expected": 1 } }
+  ] }
+JSON
+cat > "$TMP/types/data.json" <<'JSON'
+{ "os": { "Family": "Linux", "ComputerName": "t" },
+  "fileContent": {
+    "/etc/app/my.cnf": "[client]\nport = 1\n[mysqld]\nlocal_infile = 0\nport=3306\n# port = 9",
+    "/etc/postgresql/16/main/postgresql.conf": "ssl = off",
+    "/etc/postgresql/17/main/postgresql.conf": "ssl = on",
+    "/etc/docker/daemon.json": "{ \"icc\": false, \"log-opts\": { \"max-size\": \"10m\" } }",
+    "/etc/app/broken.json": "{ nope" } }
+JSON
+WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" scan --data "$TMP/types/data.json" --checks-path "$TMP/types" --check 'WC-TYP-*' --format json --output "$TMP" --name types --silent
+$AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$HERE/results.awk" "$TMP/types.json" | LC_ALL=C sort | tr '\t\n' ': ' > "$TMP/types.txt"
+want="WC-TYP-001:Pass WC-TYP-002:Pass WC-TYP-003:Pass WC-TYP-004:Fail WC-TYP-005:Pass WC-TYP-006:Pass WC-TYP-007:Fail WC-TYP-008:Error "
+if [ "$(cat "$TMP/types.txt")" = "$want" ]; then echo "ok   configValue sections, path wildcards and jsonValue"
+else echo "FAIL test types: got '$(cat "$TMP/types.txt")', want '$want'"; fail=1; fi
 
 echo "== command line"
 out=$(sh "$ROOT/unix/wincompliance.sh" list --os linux 2>&1); case "$out" in *WC-LNX-SSH-001*) echo "ok   list --os linux" ;; *) echo "FAIL list --os linux"; fail=1 ;; esac

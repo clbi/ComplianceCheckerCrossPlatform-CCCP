@@ -2,7 +2,7 @@
 # through the provider and sets the result: R_ST (Pass|Fail|Error|NotApplicable|Skipped), R_ACT and R_EXP
 # (tagged values) and R_MSG. Software tests also fill R_EVN / R_EVNAME[i] / R_EVVER[i] (evidence).
 #
-#   sysctl configValue fileLine filePermission kernelModule mount sshd preference browserPolicy command
+#   sysctl configValue fileLine jsonValue filePermission kernelModule mount sshd preference browserPolicy command
 #   package service file software os all any not script shell
 #
 # New test types: add a function t_<type>(T) and a line in eval_test().
@@ -17,6 +17,7 @@ function eval_test(T,    type) {
     if (type == "sysctl") return t_sysctl(T)
     if (type == "configvalue") return t_configvalue(T)
     if (type == "fileline") return t_fileline(T)
+    if (type == "jsonvalue") return t_jsonvalue(T)
     if (type == "filepermission") return t_filepermission(T)
     if (type == "kernelmodule") return t_kernelmodule(T)
     if (type == "mount") return t_mount(T)
@@ -94,8 +95,8 @@ function compare(act, T, subject, mm,    op, ex, etext, lop, missing, st, msg, o
     return res(ok ? "Pass" : "Fail", act, "s" etext, subject " = " tv_fmt(act))
 }
 
-# "path", "paths" and a wildcard in the last path segment (e.g. /etc/ssh/sshd_config.d/*.conf).
-function resolve_paths(T, out,    n, list, nl, i, p, k, j, leaf, dir, names, m, raw) {
+# "path", "paths" and wildcards in any path segment (e.g. /etc/postgresql/*/main/postgresql.conf).
+function resolve_paths(T, out,    n, list, nl, i, p, j, seen, got, ng, k) {
     nl = 0
     p = jchild(T, "path")
     if (p != "") { if (J[p] == "[") { for (j = 1; j <= JN[p]; j++) list[++nl] = jstr(p SUBSEP j) } else if (jstr(p) != "") list[++nl] = jstr(p) }
@@ -103,16 +104,37 @@ function resolve_paths(T, out,    n, list, nl, i, p, k, j, leaf, dir, names, m, 
     if (p != "") { if (J[p] == "[") { for (j = 1; j <= JN[p]; j++) list[++nl] = jstr(p SUBSEP j) } else if (jstr(p) != "") list[++nl] = jstr(p) }
     n = 0
     for (i = 1; i <= nl; i++) {
-        raw = list[i]
-        leaf = raw; sub(/^.*\//, "", leaf)
-        if (leaf ~ /[*?[]/) {
-            dir = substr(raw, 1, length(raw) - length(leaf)); sub(/\/+$/, "", dir)
-            m = p_dir_into(dir, names)
-            for (k = 1; k <= m; k++) if (glob_match(names[k], leaf)) out[++n] = dir "/" names[k]
-        }
-        else out[++n] = raw
+        if (list[i] !~ /[*?[]/) { if (!(list[i] in seen)) { seen[list[i]] = 1; out[++n] = list[i] }; continue }
+        ng = glob_paths(list[i], got)
+        for (k = 1; k <= ng; k++) if (!(got[k] in seen)) { seen[got[k]] = 1; out[++n] = got[k] }
     }
     return n
+}
+
+# Expands a path with wildcards in any segment into existing paths (sorted per directory level).
+function glob_paths(pat, out,    segs, ns, cur, nc, nxt, nn, i, j, k, m, names, s, base) {
+    ns = split(pat, segs, "/")
+    nc = 1; cur[1] = ""
+    for (i = 2; i <= ns; i++) {
+        s = segs[i]; nn = 0
+        if (s == "") continue
+        for (k = 1; k <= nc; k++) {
+            base = cur[k]
+            if (s ~ /[*?[]/) {
+                m = p_dir_into(base == "" ? "/" : base, names)
+                for (j = 1; j <= m; j++) if (glob_match(names[j], s)) nxt[++nn] = base "/" names[j]
+            }
+            else nxt[++nn] = base "/" s
+        }
+        delete cur
+        for (k = 1; k <= nn; k++) cur[k] = nxt[k]
+        nc = nn
+        delete nxt
+        if (nc == 0) break
+    }
+    m = 0
+    for (k = 1; k <= nc; k++) if (cur[k] != "" && p_stat(cur[k])) out[++m] = cur[k]
+    return m
 }
 
 # The raw "path"/"paths" text for messages.
@@ -129,12 +151,17 @@ function basename(p) { sub(/\/+$/, "", p); sub(/^.*\//, "", p); return p }
 
 # Get-WCConfigValue: "key value" / "key = value" (last match wins, comments ignored, inline "# ..." removed).
 # Sets CV_FOUND. sep: "" for "=" or whitespace, otherwise that separator.
-function config_value(lines, n, key, sep,    i, l, t, rest, v, found, kl) {
-    CV_FOUND = 0; v = ""; kl = length(key)
+# section: only lines inside that INI section ("[mysqld]") count.
+function config_value(lines, n, key, sep, section,    i, l, t, rest, v, found, kl, insec, sn) {
+    CV_FOUND = 0; v = ""; kl = length(key); insec = (section == "")
     for (i = 1; i <= n; i++) {
         l = lines[i]
         if (l ~ /^[ \t]*[#;]/) continue
         t = l; sub(/^[ \t]+/, "", t)
+        if (section != "" && substr(t, 1, 1) == "[" && index(t, "]") > 2) {
+            sn = trim(substr(t, 2, index(t, "]") - 2)); insec = (sn == section); continue
+        }
+        if (!insec) continue
         if (tolower(substr(t, 1, kl)) != tolower(key)) continue
         rest = substr(t, kl + 1)
         if (sep != "") {
@@ -156,22 +183,40 @@ function config_value(lines, n, key, sep,    i, l, t, rest, v, found, kl) {
 
 # ---------------------------------------------------------------------------------------------
 
+# A value in a JSON file ("name" walks nested objects with "/"); the last file that sets it wins.
+function t_jsonvalue(T,    files, n, i, txt, root, v, value, from, name, q) {
+    name = jstr(T, "name"); value = "z"; from = ""
+    n = resolve_paths(T, files)
+    for (i = 1; i <= n; i++) {
+        if (p_lines(files[i], txt) < 0) continue
+        root = "JV" SUBSEP i
+        if (!json_load_text(p_text(files[i]), root)) { ERR = "Invalid JSON in " files[i] ": " JSON_ERROR; return res("Error", "z", "z", ERR) }
+        q = jwalk(root, name)
+        v = (q != "") ? jtyped(q) : "z"
+        if (v != "z") { value = v; from = files[i] }
+        json_clear(root)
+    }
+    compare(value, T, name, "")
+    if (from != "") R_MSG = R_MSG " (" from ")"
+    return R_ST
+}
+
 function t_sysctl(T,    name) {
     name = jstr(T, "name")
     return compare(p_sysctl(name), T, "sysctl " name, "")
 }
 
-function t_configvalue(T,    files, n, i, lines, k, v, value, from, key, sep) {
-    key = jstr(T, "key"); sep = jstr(T, "separator")
+function t_configvalue(T,    files, n, i, lines, k, v, value, from, key, sep, sec) {
+    key = jstr(T, "key"); sep = jstr(T, "separator"); sec = jstr(T, "section")
     value = "z"; from = ""
     n = resolve_paths(T, files)
     for (i = 1; i <= n; i++) {
         k = p_lines(files[i], lines)
         if (k < 0) continue
-        v = config_value(lines, k, key, sep)
+        v = config_value(lines, k, key, sep, sec)
         if (CV_FOUND) { value = "s" v; from = files[i] }
     }
-    compare(value, T, key, "")
+    compare(value, T, (sec != "" ? "[" sec "] " : "") key, "")
     if (from != "") R_MSG = R_MSG " (" from ")"
     return R_ST
 }

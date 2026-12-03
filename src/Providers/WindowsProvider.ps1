@@ -366,6 +366,8 @@ function New-WCWindowsProvider {
                                 Name    = $share.Name
                                 Path    = $share.Path
                                 Special = [bool]$share.Special
+                                FolderEnumerationMode = [string]$share.FolderEnumerationMode
+                                EncryptData = [bool]$share.EncryptData
                                 Access  = @(Get-SmbShareAccess -Name $share.Name -ErrorAction SilentlyContinue | ForEach-Object {
                                         [ordered]@{ AccountName = $_.AccountName; AccessRight = [string]$_.AccessRight; AccessControlType = [string]$_.AccessControlType }
                                     })
@@ -399,6 +401,100 @@ function New-WCWindowsProvider {
             if (-not (Test-Path -LiteralPath $p)) { return $null }
             $i = Get-Item -LiteralPath $p
             return [ordered]@{ Path = $i.FullName; Version = [string]$i.VersionInfo.FileVersion; ProductVersion = [string]$i.VersionInfo.ProductVersion; LastWriteTime = $i.LastWriteTime; Length = $i.Length }
+        }
+
+        GetFileContent = {
+            # Lines of a text file, $null when it does not exist (configuration files of server software).
+            param([string]$Path)
+            $p = [Environment]::ExpandEnvironmentVariables($Path)
+            if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { return $null }
+            return , [string[]][System.IO.File]::ReadAllLines($p)
+        }
+
+        ResolvePath = {
+            # Expands wildcards (in any path segment) and environment variables; returns existing paths only.
+            param([string]$Pattern)
+            $p = [Environment]::ExpandEnvironmentVariables($Pattern)
+            @(Get-Item -Path $p -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Sort-Object -Unique)
+        }
+
+        GetRegistryValues = {
+            # All values of a registry key as name -> value, $null when the key does not exist.
+            param([string]$Path)
+            $native = ConvertTo-WCNativeRegistryPath $Path
+            $k = Get-Item -LiteralPath $native -ErrorAction SilentlyContinue
+            if (-not $k) { return $null }
+            $h = [ordered]@{}
+            foreach ($n in $k.GetValueNames()) { $h[$n] = $k.GetValue($n) }
+            return $h
+        }
+
+        SearchDirectory = {
+            # Read-only LDAP search of Active Directory. Base: domain | configuration | schema | DN (relative to the domain).
+            param([string]$Base, [string]$Filter, [string]$Scope, [string[]]$Properties)
+            $key = "ldap:$Base|$Filter|$Scope|$($Properties -join ',')"
+            Get-WCProviderCached $this $key {
+                $rootDse = New-Object System.DirectoryServices.DirectoryEntry('LDAP://RootDSE')
+                $nc = switch ($Base) {
+                    'domain' { [string]$rootDse.Properties['defaultNamingContext'][0] }
+                    'configuration' { [string]$rootDse.Properties['configurationNamingContext'][0] }
+                    'schema' { [string]$rootDse.Properties['schemaNamingContext'][0] }
+                    default { if ($Base -match 'DC=') { $Base } else { "$Base,$([string]$rootDse.Properties['defaultNamingContext'][0])" } }
+                }
+                if (-not $nc) { throw 'Active Directory is not reachable (no naming context in RootDSE)' }
+                $searcher = New-Object System.DirectoryServices.DirectorySearcher((New-Object System.DirectoryServices.DirectoryEntry("LDAP://$nc")), $Filter)
+                $searcher.SearchScope = switch ($Scope) { 'base' { 'Base' } 'onelevel' { 'OneLevel' } default { 'Subtree' } }
+                $searcher.PageSize = 1000
+                foreach ($prop in $Properties) { [void]$searcher.PropertiesToLoad.Add($prop) }
+                $found = $searcher.FindAll()
+                try {
+                    @(foreach ($r in $found) {
+                            $o = [ordered]@{ distinguishedName = [string]$r.Path -replace '^LDAP://', '' }
+                            foreach ($prop in $Properties) {
+                                $vals = @($r.Properties[$prop.ToLowerInvariant()])
+                                $o[$prop] = if ($vals.Count -eq 0) { $null } elseif ($vals.Count -eq 1) { $vals[0] } else { $vals }
+                            }
+                            $o
+                        })
+                }
+                finally { $found.Dispose() }
+            }
+        }
+
+        GetSqlServerInfo = {
+            # Read-only facts about a local SQL Server instance (Windows authentication as the scanning account).
+            # Connected = $false with Error when the instance cannot be queried.
+            param([string]$Instance)
+            Get-WCProviderCached $this "sql:$Instance" {
+                $info = [ordered]@{ Instance = $Instance; Connected = $false; Error = $null; Version = $null; Configurations = [ordered]@{}
+                    SaLogin = $null; SqlLoginsWithoutPolicy = @(); TrustworthyDatabases = @(); BuiltinLogins = @()
+                }
+                $server = if ($Instance -eq 'MSSQLSERVER') { '.' } else { ".\$Instance" }
+                try {
+                    $conn = New-Object System.Data.SqlClient.SqlConnection("Server=$server;Database=master;Integrated Security=SSPI;Connect Timeout=5;Application Name=WinCompliance")
+                    $conn.Open()
+                    try {
+                        $query = {
+                            param([string]$Sql)
+                            $cmd = $conn.CreateCommand(); $cmd.CommandText = $Sql; $cmd.CommandTimeout = 15
+                            $rd = $cmd.ExecuteReader()
+                            try { @(while ($rd.Read()) { , @(for ($i = 0; $i -lt $rd.FieldCount; $i++) { if ($rd.IsDBNull($i)) { $null } else { $rd.GetValue($i) } }) }) }
+                            finally { $rd.Close() }
+                        }
+                        $info.Version = [string](@(& $query "SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(64))")[0][0])
+                        foreach ($row in @(& $query 'SELECT name, CAST(value_in_use AS int) FROM sys.configurations')) { $info.Configurations[[string]$row[0]] = [int]$row[1] }
+                        $sa = @(& $query 'SELECT name, CAST(is_disabled AS int) FROM sys.server_principals WHERE sid = 0x01')
+                        if ($sa.Count) { $info.SaLogin = [ordered]@{ Name = [string]$sa[0][0]; IsDisabled = ([int]$sa[0][1] -eq 1) } }
+                        $info.SqlLoginsWithoutPolicy = @(& $query "SELECT name FROM sys.sql_logins WHERE is_policy_checked = 0 AND is_disabled = 0 AND name NOT LIKE '##%'" | ForEach-Object { [string]$_[0] })
+                        $info.TrustworthyDatabases = @(& $query "SELECT name FROM sys.databases WHERE is_trustworthy_on = 1 AND name <> 'msdb'" | ForEach-Object { [string]$_[0] })
+                        $info.BuiltinLogins = @(& $query "SELECT name FROM sys.server_principals WHERE type IN ('G','U') AND name LIKE 'BUILTIN\%' AND is_disabled = 0" | ForEach-Object { [string]$_[0] })
+                        $info.Connected = $true
+                    }
+                    finally { $conn.Close() }
+                }
+                catch { $info.Error = $_.Exception.Message }
+                $info
+            }
         }
 
         # ---- write methods: used only by remediation ----

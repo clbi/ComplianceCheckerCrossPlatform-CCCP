@@ -31,6 +31,11 @@
 #   "kernelModules": { "cramfs": { "Loaded": false, "Available": true, "InstallDisabled": true } },
 #   "preferences": { "com.apple.screensaver": { "idleTime": 600 } },
 #   "policies": { "chrome": { "SafeBrowsingProtectionLevel": 1 } }
+#
+#   Server software (Windows):
+#   "fileContent": { "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<configuration>...</configuration>" },
+#   "ldap": { "domain|(objectClass=domainDNS)": [ { "ms-DS-MachineAccountQuota": 0 } ] },
+#   "sqlServer": { "MSSQLSERVER": { "Version": "16.0.4135.4", "Configurations": { "xp_cmdshell": 0 }, "SaLogin": { "Name": "x", "IsDisabled": true } } }
 # }
 
 function New-WCMockProvider {
@@ -170,6 +175,37 @@ function New-WCMockProvider {
             }
             $lines = if ($c -is [string]) { @($c -split "`r?`n") } else { @($c) }
             return [pscustomobject]@{ ExitCode = 0; Output = @($lines | Where-Object { $_ -ne '' }); Error = '' }
+        }
+        ResolvePath          = {
+            param([string]$Pattern)
+            $out = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($section in $this.Data.files, $this.Data.fileContent, $this.Data.directories) {
+                if (-not $section) { continue }
+                foreach ($k in $section.Keys) { if ($k -like $Pattern) { $null = $out.Add([string]$k) } }
+            }
+            return @($out)
+        }
+        GetRegistryValues    = {
+            param([string]$Path)
+            $key = $this.Data.registry[(ConvertTo-WCCanonicalRegistryPath $Path)]
+            if ($null -eq $key) { return $null }
+            return ([ordered]@{} + $key)
+        }
+        SearchDirectory      = {
+            # "ldap": { "<base>|<filter>": [ { "name": "...", "<attribute>": ... } ] }; "ldap": null = directory unreachable.
+            param([string]$Base, [string]$Filter, [string]$Scope, [string[]]$Properties)
+            if ($this.Data.Contains('ldap') -and $null -eq $this.Data.ldap) { throw 'Active Directory is not reachable (mock)' }
+            return @(Get-WCValue $this.Data.ldap "$Base|$Filter" | Where-Object { $null -ne $_ })
+        }
+        GetSqlServerInfo     = {
+            # "sqlServer": { "<instance>": { "Version": "16.0.4135.4", "Configurations": { "xp_cmdshell": 0 }, "SaLogin": { ... } } }
+            param([string]$Instance)
+            $i = Get-WCValue $this.Data.sqlServer $Instance
+            $o = [ordered]@{ Instance = $Instance; Connected = $false; Error = 'Instance not found (mock)'; Version = $null; Configurations = [ordered]@{}
+                SaLogin = $null; SqlLoginsWithoutPolicy = @(); TrustworthyDatabases = @(); BuiltinLogins = @()
+            }
+            if ($i) { $o.Connected = $true; $o.Error = $null; foreach ($k in $i.Keys) { $o[$k] = $i[$k] } }
+            return $o
         }
         GetSysctl            = { param([string]$Name) $v = Get-WCValue $this.Data.sysctl $Name; if ($null -eq $v) { $null } else { [string]$v } }
         GetSshdConfig        = { if ($this.Data.Contains('sshd') -and $this.Data.sshd) { $this.Data.sshd } else { $null } }

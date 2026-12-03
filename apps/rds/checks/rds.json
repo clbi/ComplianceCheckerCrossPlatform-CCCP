@@ -1,0 +1,365 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Remote Desktop Services",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-RDS-001",
+      "title": "Disconnected RDS sessions are ended within one minute",
+      "severity": "Medium",
+      "description": "Checks \"Set time limit for disconnected sessions\" (MaxDisconnectionTime) is set and at most 60000 ms.",
+      "rationale": "Disconnected sessions keep users logged on with their credentials and open applications; they can be taken over.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Session Time Limits > Set time limit for disconnected sessions = 1 minute.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-12"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.10.2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "MaxDisconnectionTime",
+        "operator": "between",
+        "expected": [
+          1,
+          60000
+        ]
+      }
+    },
+    {
+      "id": "WC-RDS-002",
+      "title": "Users are restricted to a single RDS session",
+      "severity": "Low",
+      "description": "Checks \"Restrict Remote Desktop Services users to a single Remote Desktop Services session\" (fSingleSessionPerUser = 1).",
+      "rationale": "Multiple sessions per user waste resources and make session hijacking harder to spot.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Connections > Restrict Remote Desktop Services users to a single Remote Desktop Services session = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.6"
+        ],
+        "cisControls": [
+          "4.3"
+        ],
+        "nist": [
+          "AC-10"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fSingleSessionPerUser",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-RDS-003",
+      "title": "COM port redirection is disabled",
+      "severity": "Low",
+      "description": "Checks \"Do not allow COM port redirection\" (fDisableCcm = 1).",
+      "rationale": "Device redirection opens channels between the client and the server that bypass network controls.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Device and Resource Redirection > Do not allow COM port redirection = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.3.1"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fDisableCcm",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-004",
+      "title": "LPT port redirection is disabled",
+      "severity": "Low",
+      "description": "Checks \"Do not allow LPT port redirection\" (fDisableLPT = 1).",
+      "rationale": "Device redirection opens channels between the client and the server that bypass network controls.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Device and Resource Redirection > Do not allow LPT port redirection = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "AC-17"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.3.3"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fDisableLPT",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-005",
+      "title": "Plug and Play device redirection is disabled",
+      "severity": "Low",
+      "description": "Checks \"Do not allow supported Plug and Play device redirection\" (fDisablePNPRedir = 1).",
+      "rationale": "Redirected USB and PnP devices can carry malware into the server or data out of it.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Device and Resource Redirection > Do not allow supported Plug and Play device redirection = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12",
+          "7.10"
+        ],
+        "cisControls": [
+          "10.3"
+        ],
+        "nist": [
+          "MP-7"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.3.4"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fDisablePNPRedir",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-006",
+      "title": "Clipboard redirection is disabled",
+      "severity": "Low",
+      "level": "high",
+      "description": "Checks \"Do not allow Clipboard redirection\" (fDisableClip = 1).",
+      "rationale": "The clipboard is an easy channel for copying data out of a protected environment.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Device and Resource Redirection > Do not allow Clipboard redirection = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.12"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-4"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fDisableClip",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-007",
+      "title": "RDS uses secure RPC communication",
+      "severity": "Medium",
+      "description": "Checks \"Require secure RPC communication\" (fEncryptRPCTraffic = 1).",
+      "rationale": "Unencrypted RPC between RDS components can be read or tampered with.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Security > Require secure RPC communication = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.21"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.9.2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "fEncryptRPCTraffic",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-008",
+      "title": "Temporary folders are per session and deleted at logoff",
+      "severity": "Low",
+      "description": "Checks that per-session temporary folders are used (PerSessionTempDir) and deleted on exit (DeleteTempDirsOnExit); both are the default.",
+      "rationale": "Shared or left-over temporary files leak data between users of the same host.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Temporary folders: \"Do not delete temp folders upon exit\" = Disabled and \"Do not use temporary folders per session\" = Disabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.10",
+          "8.3"
+        ],
+        "cisControls": [
+          "3.1"
+        ],
+        "nist": [
+          "SC-4"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.3.11"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+            "name": "DeleteTempDirsOnExit",
+            "operator": "eq",
+            "expected": 1,
+            "onMissing": "pass"
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+            "name": "PerSessionTempDir",
+            "operator": "eq",
+            "expected": 1,
+            "onMissing": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-RDS-009",
+      "title": "Remote Desktop clients cannot save passwords",
+      "severity": "Medium",
+      "description": "Checks \"Do not allow passwords to be saved\" (DisablePasswordSaving = 1).",
+      "rationale": "Saved RDP passwords can be extracted from the user profile.",
+      "remediation": {
+        "text": "GPO: ... > Remote Desktop Services > Remote Desktop Connection Client > Do not allow passwords to be saved = Enabled.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "5.2"
+        ],
+        "nist": [
+          "IA-5"
+        ],
+        "other": [
+          "CIS Windows Server Benchmark 18.10.57.2.2"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+        "name": "DisablePasswordSaving",
+        "operator": "eq",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-RDS-010",
+      "title": "RDS licensing is configured",
+      "severity": "Low",
+      "description": "Checks that a licensing mode (LicensingMode 2 = per device or 4 = per user) and license servers (LicenseServers) are set by policy.",
+      "rationale": "An unlicensed session host stops accepting connections when the grace period ends, and unlicensed use breaches the licence terms.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Windows Components > Remote Desktop Services > Remote Desktop Session Host > Licensing > Use the specified Remote Desktop license servers and Set the Remote Desktop licensing mode.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.32",
+          "8.14"
+        ],
+        "cisControls": [
+          "2.1"
+        ],
+        "nist": [
+          "CM-10"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+            "name": "LicensingMode",
+            "operator": "in",
+            "expected": [
+              2,
+              4
+            ]
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services",
+            "name": "LicenseServers",
+            "operator": "notEmpty"
+          }
+        ]
+      }
+    }
+  ]
+}

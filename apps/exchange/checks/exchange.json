@@ -1,0 +1,162 @@
+{
+  "$comment": "WinCompliance check definitions. See docs/ADDING-CHECKS.md for the schema.",
+  "defaults": {
+    "category": "Exchange Server",
+    "platforms": [
+      "Server",
+      "DomainController"
+    ]
+  },
+  "checks": [
+    {
+      "id": "WC-EXCH-001",
+      "title": "Exchange Server is a supported release (Subscription Edition)",
+      "severity": "Critical",
+      "description": "Checks the installed Exchange build: version 15.2 build 2562 or later (Exchange Server Subscription Edition). Exchange 2016 and 2019 left support on 14 October 2025.",
+      "rationale": "Exchange is one of the most attacked server products; unsupported versions get no security updates.",
+      "remediation": {
+        "text": "Upgrade to Exchange Server Subscription Edition (in-place from Exchange 2019 CU14/CU15) and install the latest security update.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.19"
+        ],
+        "cisControls": [
+          "7.3",
+          "2.2"
+        ],
+        "nist": [
+          "SI-2",
+          "SA-22"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\ExchangeServer\\v15\\Setup",
+            "name": "MsiProductMinor",
+            "operator": "eq",
+            "expected": 2
+          },
+          {
+            "type": "registry",
+            "path": "HKLM:\\SOFTWARE\\Microsoft\\ExchangeServer\\v15\\Setup",
+            "name": "MsiBuildMajor",
+            "operator": "ge",
+            "expected": 2562
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-EXCH-002",
+      "title": "The Exchange Emergency Mitigation service is running",
+      "severity": "Medium",
+      "description": "Checks that MSExchangeMitigation starts automatically and is running.",
+      "rationale": "The service applies Microsoft mitigations for actively exploited vulnerabilities before a patch is installed.",
+      "remediation": {
+        "text": "Set-Service MSExchangeMitigation -StartupType Automatic; Start-Service MSExchangeMitigation; keep Get-OrganizationConfig MitigationsEnabled = True.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.7"
+        ],
+        "cisControls": [
+          "7.3"
+        ],
+        "nist": [
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "all",
+        "tests": [
+          {
+            "type": "service",
+            "name": "MSExchangeMitigation",
+            "property": "StartType",
+            "operator": "eq",
+            "expected": "Automatic"
+          },
+          {
+            "type": "service",
+            "name": "MSExchangeMitigation",
+            "property": "Status",
+            "operator": "eq",
+            "expected": "Running"
+          }
+        ]
+      }
+    },
+    {
+      "id": "WC-EXCH-003",
+      "title": "Extended Protection is enabled for Exchange Web Services",
+      "severity": "High",
+      "description": "Checks applicationHost.config: Windows authentication on \"Default Web Site/EWS\" has extendedProtection tokenChecking Allow or Require.",
+      "rationale": "Extended Protection blocks NTLM relay to Exchange (e.g. CVE-2024-21410).",
+      "remediation": {
+        "text": "Run Microsoft's ExchangeExtendedProtectionManagement.ps1 (CSS-Exchange) on every Exchange server; verify with the Exchange Health Checker.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.21",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-23"
+        ],
+        "other": [
+          "Microsoft Exchange Extended Protection documentation"
+        ]
+      },
+      "test": {
+        "type": "xmlValue",
+        "path": "%windir%\\System32\\inetsrv\\config\\applicationHost.config",
+        "xpath": "/configuration/location[@path='Default Web Site/EWS']/system.webServer/security/authentication/windowsAuthentication/extendedProtection[@tokenChecking='Allow' or @tokenChecking='Require']",
+        "property": "Count",
+        "operator": "ge",
+        "expected": 1
+      }
+    },
+    {
+      "id": "WC-EXCH-004",
+      "title": "Exchange is not installed on a domain controller",
+      "severity": "Medium",
+      "description": "Checks that the Exchange server is not a domain controller.",
+      "rationale": "Exchange on a DC is not recommended by Microsoft: a compromise of Exchange (often internet facing) becomes a compromise of the domain.",
+      "remediation": {
+        "text": "Move Exchange to dedicated member servers.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.22",
+          "8.27"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-2",
+          "SC-3"
+        ]
+      },
+      "test": {
+        "type": "os",
+        "property": "IsDomainController",
+        "operator": "eq",
+        "expected": false
+      }
+    }
+  ]
+}
