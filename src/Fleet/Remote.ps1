@@ -90,6 +90,7 @@ function Invoke-WCRemoteScan {
 
     Writes into <OutputDirectory>/fleet-<timestamp>/:
       hosts/<computer>.json|.html|...   one report per computer (formats from -Format)
+      hosts/<computer>.cdx.json|.spdx.json   SBOM of every computer when -Format names cyclonedx and/or spdx
       fleet-report.html                  interactive overview of all computers
       fleet-summary.json, fleet-hosts.csv, fleet-findings.csv
     Returns the fleet summary object.
@@ -131,6 +132,7 @@ function Invoke-WCRemoteScan {
             -Category $Category -MinSeverity $MinSeverity -SkipOS:$SkipOS -NoManual:$NoManual
     $scanArgs = [string[]](@($filterArgs | ForEach-Object { $_ }) + @($pkg.ScanArguments))
 
+    $sbomFormats = @(Get-WCSbomFormat -Format $Format)
     $hostParams = @{
         PackageBase64  = [Convert]::ToBase64String($pkg.Bytes)
         ScanArguments  = [string[]]$scanArgs
@@ -139,6 +141,7 @@ function Invoke-WCRemoteScan {
         KeepFiles      = [bool]$KeepRemoteFiles
     }
     if ($PwshPath) { $hostParams.PwshPath = $PwshPath }
+    if ($sbomFormats.Count) { $hostParams.Format = [string[]](@('json') + $sbomFormats) }
     $conn = @{}
     if ($Credential) { $conn.Credential = $Credential }
     if ($UseSSL) { $conn.UseSSL = $true }
@@ -159,7 +162,7 @@ function Invoke-WCRemoteScan {
     # A script block (not a variable) so results are processed while the other computers are still scanning.
     $runTransport = {
         if ($Transport -eq 'SSH') {
-            $remote = New-WCSshRemoteCommand -ScanArguments $scanArgs -Sudo:$Sudo
+            $remote = New-WCSshRemoteCommand -ScanArguments $scanArgs -Sudo:$Sudo -SbomFormat $sbomFormats
             $sshArgs = @{ Target = $targets; Package = $pkg.Bytes; RemoteCommand = $remote; ThrottleLimit = $ThrottleLimit; TimeoutSeconds = ($HostTimeoutSeconds + 300) }
             if ($SshUser) { $sshArgs.User = $SshUser }
             if ($SshKey) { $sshArgs.IdentityFile = $SshKey }
@@ -216,9 +219,15 @@ function Save-WCRemoteResult {
             $scan = $json | ConvertFrom-Json
             $base = Get-WCSafeFileName $Target
             Write-WCTextFile -Path (Join-Path $HostDirectory "$base.json") -Value $json
-            $other = @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $_ -notin 'json', 'console' })
+            $other = @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $_ -notin 'json', 'console', 'cyclonedx', 'cdx', 'spdx' })
             if ($other.Count) { $null = Export-WCReport -ScanResult $scan -Format $other -OutputDirectory $HostDirectory -BaseName $base }
             $report = if ($other -contains 'html') { "hosts/$base.html" } else { "hosts/$base.json" }
+            foreach ($sb in @($Result.Sbom | Where-Object { $_ })) {
+                $ext = [string](Get-WCValue $sb 'Extension')
+                if ($ext -notin 'cdx.json', 'spdx.json') { continue }
+                $text = if (Get-WCValue $sb 'Gzip') { ConvertFrom-WCGzipBase64 ([string](Get-WCValue $sb 'Gzip')) } else { [string](Get-WCValue $sb 'Json') }
+                Write-WCTextFile -Path (Join-Path $HostDirectory "$base.$ext") -Value $text.TrimEnd()
+            }
         }
         catch { $status = 'Failed'; $message = "Could not read the result: $($_.Exception.Message)"; $scan = $null }
     }
@@ -226,6 +235,13 @@ function Save-WCRemoteResult {
         $message = "$message $($Result.Output)".Trim()
     }
     New-WCFleetHost -Name $Target -Status $status -Message $message -ExitCode $Result.ExitCode -DurationSeconds $Result.DurationSeconds -ScanResult $scan -Report $report
+}
+
+function Get-WCSbomFormat {
+    <# The SBOM formats (cyclonedx, spdx) named in a report format list such as 'json,html,cyclonedx'. #>
+    param([string[]]$Format)
+    @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() -replace '^cdx$', 'cyclonedx' } |
+            Where-Object { $_ -in 'cyclonedx', 'spdx' } | Select-Object -Unique)
 }
 
 function Install-WCRemotePwsh {

@@ -220,6 +220,13 @@ ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_
 
 Playbooken installerar ingenting på målen utöver verktygsmappen (för schemat).
 
+## SBOM (installerad programvara)
+
+`sudo sh unix/wincompliance.sh sbom --format all` skriver en SBOM över alla installerade paket (dpkg, rpm, apk,
+pacman, snap, flatpak) eller program (macOS) i CycloneDX 1.6 och SPDX 2.3, med Package URL för Linuxpaketen. För
+SSH-skanning och schemalagd självskanning lägger du till `cyclonedx` (och/eller `spdx`) i `--format`. Se
+[SBOM.md](SBOM.md).
+
 ## Lägga till kontroller
 
 Mac- och Linuxkontroller är JSON i `checks/linux/` och `checks/macos/` (och `apps/*/checks/` för program), med

@@ -8,6 +8,7 @@
 #
 #   sudo sh unix/wincompliance.sh scan --profile baseline --format console,json,html --output /tmp/wc
 #   sh unix/wincompliance.sh list
+#   sudo sh unix/wincompliance.sh sbom --format cyclonedx,spdx --output /tmp/wc
 #   sh unix/wincompliance.sh help
 #
 # Exit codes: 0 no failed checks at/above --fail-on, 1 failed checks found, 2 usage/tool error or checks that
@@ -31,6 +32,8 @@ COMMANDS
   list        List the checks for this operating system (honours --profile, --app, --check, --os ...)
   apps        List the application modules for this operating system
   profiles    List the scan profiles
+  sbom        Write a software bill of materials (SBOM) of this computer: the operating system and every
+              installed package/application, as CycloneDX 1.6 JSON (default) and/or SPDX 2.3 JSON
   version     Show the version
   help        Show this help
 
@@ -44,8 +47,10 @@ OPTIONS
       --tag <names>           Only checks with these tags
   -s, --severity <level>      Minimum severity: Info, Low, Medium, High, Critical
   -f, --format <list>         console,json,html,csv or "all" (default: console,html)
+                              sbom: cyclonedx, spdx or "all" (default: cyclonedx)
   -o, --output <dir>          Folder for report files (default: ./reports)
-      --name <basename>       Report file base name (default: wincompliance-<computer>-<time>)
+      --name <basename>       Report file base name (default: wincompliance-<computer>-<time>,
+                              sbom: sbom-<computer>-<time>; files <basename>.cdx.json / .spdx.json)
       --fail-on <level>       Lowest failed severity that gives exit code 1 (default: Low)
       --show-passed           Also print passed checks on the console
       --no-manual             Leave out the manual (organisational) ISO 27002 controls
@@ -64,12 +69,12 @@ die() { echo "wincompliance: $*" >&2; exit 2; }
 
 CMD=scan
 case "${1:-}" in
-    scan|list|apps|profiles|version|help) CMD=$1; shift ;;
+    scan|list|apps|profiles|sbom|version|help) CMD=$1; shift ;;
     -h|--help) CMD=help; shift ;;
 esac
 
 PROFILE=; APPS=; CHECKS=; CONTROLS=; CATEGORIES=; TAGS=; MINSEV=; FORMATS=console,html; OUTDIR=./reports
-NAME=; FAILON=Low; SHOWPASSED=0; NOMANUAL=0; CHECKS_PATH=; DATA=; OS_OPT=; NOW=; NOCOLOR=0; QUIET=0; SKIPOS=0; SILENT=0
+FORMAT_SET=0; NAME=; FAILON=Low; SHOWPASSED=0; NOMANUAL=0; CHECKS_PATH=; DATA=; OS_OPT=; NOW=; NOCOLOR=0; QUIET=0; SKIPOS=0; SILENT=0
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }
 while [ $# -gt 0 ]; do
@@ -82,7 +87,7 @@ while [ $# -gt 0 ]; do
         --category) need "$@"; CATEGORIES=$2; shift 2 ;;
         --tag) need "$@"; TAGS=$2; shift 2 ;;
         -s|--severity) need "$@"; MINSEV=$2; shift 2 ;;
-        -f|--format) need "$@"; FORMATS=$2; shift 2 ;;
+        -f|--format) need "$@"; FORMATS=$2; FORMAT_SET=1; shift 2 ;;
         -o|--output) need "$@"; OUTDIR=$2; shift 2 ;;
         --name) need "$@"; NAME=$2; shift 2 ;;
         --fail-on) need "$@"; FAILON=$2; shift 2 ;;
@@ -105,6 +110,10 @@ case "$CMD" in
     version) echo "WinCompliance 1.0.0 (POSIX sh/awk engine for macOS and Linux)"; exit 0 ;;
 esac
 
+if [ "$CMD" = sbom ]; then
+    [ "$FORMAT_SET" -eq 1 ] || FORMATS=cyclonedx
+    case "$FORMATS" in all) FORMATS=cyclonedx,spdx ;; esac
+fi
 case "$FORMATS" in all) FORMATS=console,json,html,csv ;; esac
 case "$MINSEV" in ""|[Ii]nfo|[Ll]ow|[Mm]edium|[Hh]igh|[Cc]ritical) ;; *) die "--severity must be Info, Low, Medium, High or Critical" ;; esac
 case "$FAILON" in [Ii]nfo|[Ll]ow|[Mm]edium|[Hh]igh|[Cc]ritical) ;; *) die "--fail-on must be Info, Low, Medium, High or Critical" ;; esac
@@ -142,7 +151,7 @@ if [ -n "$DATA" ]; then
     FAMILY=$($AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$LIB/osfamily.awk" "$DATA")
 elif [ -n "$OS_OPT" ]; then
     case "$OS_OPT" in [Ll]inux) FAMILY=Linux ;; [Mm]ac*|[Oo][Ss][Xx]) FAMILY=macOS ;; *) die "--os must be linux or macos" ;; esac
-    [ "$CMD" = scan ] && die "--os only works with list and apps (use --data for an offline scan)"
+    case "$CMD" in scan|sbom) die "--os only works with list and apps (use --data for an offline scan)" ;; esac
 else
     case "$(uname -s)" in
         Darwin) FAMILY=macOS ;;
@@ -227,7 +236,7 @@ IFS=$old_ifs
     echo '}'
 } > "$TMP/dispatch.awk"
 
-set -- -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$LIB/provider.awk" -f "$LIB/types.awk" -f "$LIB/api.awk" -f "$LIB/report.awk"
+set -- -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$LIB/provider.awk" -f "$LIB/types.awk" -f "$LIB/api.awk" -f "$LIB/report.awk" -f "$LIB/sbom.awk"
 while IFS= read -r f; do set -- "$@" -f "$f"; done < "$SCRIPTS"
 set -- "$@" -f "$TMP/dispatch.awk" -f "$LIB/engine.awk"
 
@@ -241,6 +250,7 @@ if [ "$CMD" = scan ] && [ "$QUIET" -eq 0 ] && [ -t 2 ]; then PROGRESS=1; fi
 if [ "$CMD" = scan ]; then
     case ",$FORMATS," in *,json,*|*,html,*|*,csv,*) mkdir -p "$OUTDIR" || die "cannot create $OUTDIR" ;; esac
 fi
+[ "$CMD" = sbom ] && { mkdir -p "$OUTDIR" || die "cannot create $OUTDIR"; }
 SCANID=$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
 case "$SCANID" in
     ????????????????????????????????) SCANID=$(echo "$SCANID" | sed 's/^\(........\)\(....\)\(....\)\(....\)\(............\)$/\1-\2-\3-\4-\5/') ;;

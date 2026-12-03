@@ -142,8 +142,13 @@ reports\fleet-20261202-091500\
 ├── fleet-findings.csv      En rad per avvikelse per dator (bra för Excel/Power BI)
 └── hosts\
     ├── srv-app01.corp.example.json
-    └── srv-app01.corp.example.html   Den vanliga detaljrapporten för datorn
+    ├── srv-app01.corp.example.html   Den vanliga detaljrapporten för datorn
+    └── srv-app01.corp.example.cdx.json   SBOM (bara med --format ...,cyclonedx / --sbom; .spdx.json med spdx)
 ```
+
+Lägg till `cyclonedx` och/eller `spdx` i `--format` (eller `-Format` för `Register-WCScheduledScan.ps1`) för att
+också samla in en SBOM – en förteckning över all installerad programvara – från varje dator. Se
+[SBOM.md](SBOM.md).
 
 **fleet-report.html** har tre flikar:
 

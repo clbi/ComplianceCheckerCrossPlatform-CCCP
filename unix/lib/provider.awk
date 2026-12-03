@@ -12,7 +12,8 @@
 #   p_cmd(cmd, args, n)        runs a command: 0 when it is not installed, else 1 with CMD_EXIT, CMD_OUT, CMD_ERR
 #   p_sysctl(name)             kernel parameter (tagged value)
 #   p_service(name)            1 when the service exists; sets SV[Name|Status|StartType|Enabled|Active|InUse]
-#   p_software()               installed packages / applications in SW_NAME[i] SW_VER[i] SW_PUB[i], returns the count
+#   p_software()               installed packages / applications in SW_NAME[i] SW_VER[i] SW_PUB[i], returns the count;
+#                              also SW_ARCH[i] SW_SRC[i] (dpkg|rpm|pacman|apk|macos-app) SW_EPOCH[i] SW_LOC[i] (for the SBOM)
 #   p_sshd()                   1 when the OpenSSH server is installed; settings in SSHD[lower-case key]
 #   p_mounts()                 mounts in MT_TARGET[i] MT_TYPE[i] MT_OPTS[i] (comma separated), returns the count
 #   p_kmod(name)               Linux kernel module: KM_LOADED KM_AVAILABLE KM_BUILTIN KM_DISABLED
@@ -378,6 +379,8 @@ function p_software(    p, i, n, lines, m, f, a, apps, dirs, d, k, app, plist, v
         if (p != "" && J[p] == "[") for (i = 1; i <= JN[p]; i++) {
             SW_N++
             SW_NAME[SW_N] = jstr(p SUBSEP i, "Name"); SW_VER[SW_N] = jstr(p SUBSEP i, "Version"); SW_PUB[SW_N] = jstr(p SUBSEP i, "Publisher")
+            SW_ARCH[SW_N] = jstr(p SUBSEP i, "Architecture"); SW_SRC[SW_N] = jstr(p SUBSEP i, "Source")
+            SW_EPOCH[SW_N] = jstr(p SUBSEP i, "Epoch"); SW_LOC[SW_N] = jstr(p SUBSEP i, "InstallLocation")
         }
         return SW_N
     }
@@ -400,32 +403,42 @@ function p_software(    p, i, n, lines, m, f, a, apps, dirs, d, k, app, plist, v
                 }
                 SW_N++
                 SW_NAME[SW_N] = substr(app, 1, length(app) - 4); SW_VER[SW_N] = v; SW_PUB[SW_N] = idn
+                SW_SRC[SW_N] = "macos-app"; SW_LOC[SW_N] = dirs[d] "/" app
             }
         }
         return SW_N
     }
-    a[1] = "-W"; a[2] = "-f=${db:Status-Abbrev}\\t${binary:Package}\\t${Version}\\t${Maintainer}\\n"
+    a[1] = "-W"; a[2] = "-f=${db:Status-Abbrev}\\t${binary:Package}\\t${Version}\\t${Maintainer}\\t${Architecture}\\n"
     if (p_cmd("dpkg-query", a, 2) && CMD_EXIT == 0) {
         n = split(CMD_OUT, lines, "\n")
         for (i = 1; i <= n; i++) {
             m = split(lines[i], f, "\t")
-            if (m >= 3 && substr(f[1], 1, 2) == "ii") { SW_N++; v = f[2]; sub(/:[A-Za-z0-9_]+$/, "", v); SW_NAME[SW_N] = v; SW_VER[SW_N] = f[3]; SW_PUB[SW_N] = (m > 3) ? f[4] : "" }
+            if (m >= 3 && substr(f[1], 1, 2) == "ii") {
+                SW_N++; v = f[2]; sub(/:[A-Za-z0-9_]+$/, "", v); SW_NAME[SW_N] = v; SW_VER[SW_N] = f[3]; SW_PUB[SW_N] = (m > 3) ? f[4] : ""
+                SW_ARCH[SW_N] = (m > 4) ? f[5] : ""; SW_SRC[SW_N] = "dpkg"
+            }
         }
     }
     if (SW_N == 0) {
-        a[1] = "-qa"; a[2] = "--qf"; a[3] = "%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{VENDOR}\\n"
+        a[1] = "-qa"; a[2] = "--qf"; a[3] = "%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{VENDOR}\\t%{ARCH}\\t%{EPOCH}\\n"
         if (p_cmd("rpm", a, 3) && CMD_EXIT == 0) {
             n = split(CMD_OUT, lines, "\n")
-            for (i = 1; i <= n; i++) { m = split(lines[i], f, "\t"); if (m >= 2 && f[1] != "gpg-pubkey") { SW_N++; SW_NAME[SW_N] = f[1]; SW_VER[SW_N] = f[2]; SW_PUB[SW_N] = (m > 2) ? f[3] : "" } }
+            for (i = 1; i <= n; i++) {
+                m = split(lines[i], f, "\t")
+                if (m >= 2 && f[1] != "gpg-pubkey") {
+                    SW_N++; SW_NAME[SW_N] = f[1]; SW_VER[SW_N] = f[2]; SW_PUB[SW_N] = (m > 2 && f[3] != "(none)") ? f[3] : ""
+                    SW_ARCH[SW_N] = (m > 3 && f[4] != "(none)") ? f[4] : ""; SW_EPOCH[SW_N] = (m > 4 && f[5] != "(none)") ? f[5] : ""; SW_SRC[SW_N] = "rpm"
+                }
+            }
         }
     }
     if (SW_N == 0 && p_run1("pacman", "-Q") && CMD_EXIT == 0) {
         n = split(CMD_OUT, lines, "\n")
-        for (i = 1; i <= n; i++) { m = split(lines[i], f, " "); if (m >= 2) { SW_N++; SW_NAME[SW_N] = f[1]; SW_VER[SW_N] = f[2]; SW_PUB[SW_N] = "" } }
+        for (i = 1; i <= n; i++) { m = split(lines[i], f, " "); if (m >= 2) { SW_N++; SW_NAME[SW_N] = f[1]; SW_VER[SW_N] = f[2]; SW_PUB[SW_N] = ""; SW_SRC[SW_N] = "pacman" } }
     }
     if (SW_N == 0 && p_run2("apk", "info", "-v") && CMD_EXIT == 0) {
         n = split(CMD_OUT, lines, "\n")
-        for (i = 1; i <= n; i++) if (match(lines[i], /-[0-9][^-]*-r[0-9]+$/)) { SW_N++; SW_NAME[SW_N] = substr(lines[i], 1, RSTART - 1); SW_VER[SW_N] = substr(lines[i], RSTART + 1); SW_PUB[SW_N] = "" }
+        for (i = 1; i <= n; i++) if (match(lines[i], /-[0-9][^-]*-r[0-9]+$/)) { SW_N++; SW_NAME[SW_N] = substr(lines[i], 1, RSTART - 1); SW_VER[SW_N] = substr(lines[i], RSTART + 1); SW_PUB[SW_N] = ""; SW_SRC[SW_N] = "apk" }
     }
     return SW_N
 }

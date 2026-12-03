@@ -55,6 +55,40 @@ for f in json html csv; do [ -s "$TMP/r/all.$f" ] || { echo "FAIL no $f report";
 [ -n "$rep" ] && grep -q '__WC_DATA__' "$TMP/r/all.html" && { echo "FAIL the HTML report has no data"; rep=; fail=1; }
 [ -n "$rep" ] && echo "ok   json, html and csv reports"
 
+echo "== SBOM (CycloneDX and SPDX)"
+sbom_ok() {   # description, file, fixed strings that must all be in the file
+    d=$1; f=$2; shift 2
+    if [ ! -s "$f" ]; then echo "FAIL $d: $f was not written"; fail=1; return; fi
+    for s in "$@"; do
+        if ! grep -qF -- "$s" "$f"; then echo "FAIL $d: '$s' is missing in $f"; fail=1; return; fi
+    done
+    # The file must be one valid JSON document.
+    if ! $AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -v F="$f" 'BEGIN { json_init(); exit !json_load_file(F, "D") }' < /dev/null; then echo "FAIL $d: $f is not valid JSON"; fail=1; return; fi
+    echo "ok   $d"
+}
+WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" sbom --data "$ROOT/tests/fixtures/linux-weak.json" --format all --output "$TMP/sbom" --name deb --silent
+sbom_ok "CycloneDX for a Debian/Ubuntu machine (purl pkg:deb)" "$TMP/sbom/deb.cdx.json" '"bomFormat":"CycloneDX","specVersion":"1.6"' \
+    '"type":"operating-system","bom-ref":"os","name":"ubuntu","version":"24.04"' '"type":"device","bom-ref":"host","name":"lnx-weak"' \
+    '"purl":"pkg:deb/ubuntu/openssh-server@1:9.6p1-3ubuntu13?distro=ubuntu-24.04"' '"bom-ref":"pkg-10"' '"phase":"operations"'
+grep -qF '"bom-ref":"pkg-11"' "$TMP/sbom/deb.cdx.json" && { echo "FAIL deb: more components than installed packages"; fail=1; }
+sbom_ok "SPDX 2.3 for the same machine" "$TMP/sbom/deb.spdx.json" '"spdxVersion":"SPDX-2.3"' '"dataLicense":"CC0-1.0"' \
+    '"SPDXID":"SPDXRef-Package-10"' '"relationshipType":"DESCRIBES"' '"primaryPackagePurpose":"OPERATING_SYSTEM"' \
+    '"referenceType":"purl","referenceLocator":"pkg:deb/ubuntu/openssh-server@1:9.6p1-3ubuntu13?distro=ubuntu-24.04"'
+WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" sbom --data "$ROOT/tests/sbom/rocky.json" --format cyclonedx,spdx --output "$TMP/sbom" --name rpm --silent
+sbom_ok "rpm packages: epoch, architecture, encoded names, duplicates removed" "$TMP/sbom/rpm.cdx.json" \
+    '"purl":"pkg:rpm/rocky/openssl@3.0.7-27.el9?arch=x86_64&epoch=1&distro=rocky-9.4"' \
+    '"purl":"pkg:rpm/rocky/libstdc%2B%2B@11.4.1-3.el9?arch=x86_64&distro=rocky-9.4"' \
+    '"purl":"pkg:rpm/rocky/bash@5.1.8-9.el9?arch=x86_64&distro=rocky-9.4"' '"publisher":"Rocky Enterprise Software Foundation"'
+[ "$(grep -c '"name":"bash"' "$TMP/sbom/rpm.cdx.json")" -eq 1 ] || { echo "FAIL rpm: the duplicate bash package was not removed"; fail=1; }
+sbom_ok "SPDX supplier" "$TMP/sbom/rpm.spdx.json" '"supplier":"Organization: Rocky Enterprise Software Foundation"' '"supplier":"NOASSERTION"'
+WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" sbom --data "$ROOT/tests/fixtures/macos-weak.json" --output "$TMP/sbom" --name mac --silent
+sbom_ok "macOS applications (CycloneDX is the default format)" "$TMP/sbom/mac.cdx.json" '"name":"macOS"' '"name":"Google Chrome","version":"120.0.6099.109","publisher":"Google LLC"' \
+    '"value":"macos-app"'
+grep -qF '"purl"' "$TMP/sbom/mac.cdx.json" && { echo "FAIL mac: macOS applications have no package URL type"; fail=1; }
+[ -f "$TMP/sbom/mac.spdx.json" ] && { echo "FAIL mac: SPDX written without --format spdx"; fail=1; }
+out=$(sh "$ROOT/unix/wincompliance.sh" sbom --data "$ROOT/tests/fixtures/macos-weak.json" --format pdf --output "$TMP/sbom" 2>&1)
+case "$out" in *"not supported"*) echo "ok   unknown SBOM format is reported" ;; *) echo "FAIL unknown SBOM format: $out"; fail=1 ;; esac
+
 echo "== extension points (script and shell checks from a content folder, live scan)"
 mkdir -p "$TMP/content/checks"
 cat > "$TMP/content/checks/extra.json" <<'JSON'

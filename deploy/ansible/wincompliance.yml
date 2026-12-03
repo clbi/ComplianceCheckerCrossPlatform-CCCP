@@ -21,7 +21,7 @@
     wincompliance_mode: scan
     wincompliance_package: "{{ playbook_dir }}/../../wincompliance-tool.tar.gz"
     wincompliance_scan_args: "--profile baseline"
-    wincompliance_formats: "json,html"
+    wincompliance_formats: "json,html"   # add ",cyclonedx" (and/or ",spdx") to also deliver an SBOM
     wincompliance_fetch_dir: "./wincompliance-results"
     # schedule mode
     wincompliance_result_path: ""

@@ -35,6 +35,9 @@ COMMANDS
   apps        List application modules (and whether they are installed, with --detect)
   profiles    List scan profiles
   controls    List ISO/IEC 27002:2022 controls and how they are assessed
+  sbom        Write a software bill of materials (SBOM) of this computer: the operating system and every
+              installed program/package, as CycloneDX 1.6 JSON (default) and/or SPDX 2.3 JSON. A step of its
+              own, separate from the scan (on macOS and Linux it runs in unix/wincompliance.sh)
   remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report (nothing to install)
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
   package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
@@ -62,6 +65,13 @@ SCAN OPTIONS
       --no-color              Plain console output
   -q, --quiet                 Only print the summary
 
+SBOM OPTIONS (sbom)
+  -f, --format <list>         cyclonedx, spdx or "all" (default: cyclonedx)
+  -o, --output <dir>          Output directory (default: ./reports)
+      --name <basename>       File base name (default: sbom-<computer>-<time>); files <basename>.cdx.json
+                              and <basename>.spdx.json
+      --data <file.json>      SBOM of a machine description instead of this computer
+
 REMEDIATION (never runs unless asked)
       --remediate             Show what would be changed for failed checks (dry run)
       --remediate --apply     Apply the changes (elevated session; asks for confirmation)
@@ -86,8 +96,10 @@ REMOTE / FLEET OPTIONS (remote, merge, deploy-pwsh)
       --input <dirs>          merge: folders or files with collected results
       --max-age <days>        merge: mark results older than this as stale
       --package <file>        deploy-pwsh: PowerShell 7 .msi or .zip from github.com/PowerShell/PowerShell
-  -f, --format                Per-computer report formats (default json,html); the fleet report is always
-                              written as fleet-report.html, fleet-summary.json and CSV files
+  -f, --format                Per-computer report formats (default json,html); add cyclonedx and/or spdx to
+                              also collect an SBOM of every computer (hosts/<computer>.cdx.json / .spdx.json).
+                              The fleet report is always written as fleet-report.html, fleet-summary.json and CSV files
+      --sbom                  remote: also collect a CycloneDX SBOM of every computer (same as adding cyclonedx to --format)
 
 EXAMPLES
   wincompliance.ps1 scan
@@ -95,8 +107,10 @@ EXAMPLES
   wincompliance.ps1 scan --app chrome,edge --skip-os
   wincompliance.ps1 scan --control 8.5,8.7 --severity High
   wincompliance.ps1 list --app office
+  wincompliance.ps1 sbom --format cyclonedx,spdx --output C:\Reports
   wincompliance.ps1 scan --data tests/fixtures/weak.json --format html
   wincompliance.ps1 remote --computers servers.txt --profile baseline --throttle 50
+  wincompliance.ps1 remote --computers servers.txt --format json,html,cyclonedx,spdx
   wincompliance.ps1 remote --transport ssh --computers linux.txt --ssh-user audit --sudo --profile baseline
   wincompliance.ps1 remote --ad-searchbase "OU=Servers,DC=corp,DC=example" --credential
   wincompliance.ps1 merge --input \\srv\WinCompliance$\results --computers clients.txt --max-age 14
@@ -108,7 +122,7 @@ function Get-Options {
     param([string[]]$ArgList)
     $aliases = @{ p = 'profile'; a = 'app'; c = 'check'; s = 'severity'; f = 'format'; o = 'output'; q = 'quiet'; h = 'help' }
     $flags = 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'remediate', 'apply', 'yes', 'detect', 'help', 'json',
-    'credential', 'use-ssl', 'keep-remote-files', 'sudo'
+    'credential', 'use-ssl', 'keep-remote-files', 'sudo', 'sbom'
     $opts = @{ _ = [System.Collections.Generic.List[string]]::new() }
     for ($i = 0; $i -lt $ArgList.Count; $i++) {
         $a = $ArgList[$i]
@@ -167,7 +181,7 @@ try {
     $command = if ($o._.Count) { $o._[0].ToLowerInvariant() } else { 'scan' }
     if ($o.help) { $command = 'help' }
     $contentPath = Split-List $o.'checks-path'
-    if ($command -in 'scan', 'apps' -and $(if ($o.data) { Test-WCUnixDataFile $o.data } else { -not $onWindows })) {
+    if ($command -in 'scan', 'apps', 'sbom' -and $(if ($o.data) { Test-WCUnixDataFile $o.data } else { -not $onWindows })) {
         Invoke-WCUnixEngine -Command $command -Options $o
     }
     $provider = if ($o.data) { New-WCMockProvider -Path $o.data } else { $null }
@@ -282,6 +296,19 @@ try {
             exit (Get-WCExitCode -ScanResult $result -FailOn $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' }))
         }
 
+        'sbom' {
+            if (-not $provider) { $provider = New-WCLocalProvider }
+            $inventory = Get-WCSoftwareInventory -Provider $provider
+            $sbomArgs = @{
+                Inventory       = $inventory
+                Format          = $(if ($o.format) { Split-List $o.format } else { @('cyclonedx') })
+                OutputDirectory = $(if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' })
+            }
+            if ($o.name) { $sbomArgs.BaseName = $o.name }
+            foreach ($f in @(Export-WCSbom @sbomArgs)) { Write-Host "SBOM written: $f ($(@($inventory.Components).Count) components)" }
+            exit 0
+        }
+
         'remote' {
             $targets = @(Get-WCTargetList -ComputerName (Split-List $o.computers) -SearchBase $o.'ad-searchbase' -LdapFilter $o.'ad-filter')
             if (-not $targets.Count) { throw 'Give the computers to scan with --computers <names|file> or --ad-searchbase <OU>.' }
@@ -291,7 +318,7 @@ try {
             $remoteArgs = @{
                 ComputerName = $targets; ProfileName = $profileName; App = Split-List $o.app; CheckId = Split-List $o.check
                 Control = Split-List $o.control; Category = Split-List $o.category; SkipOS = [bool]$o.'skip-os'; NoManual = [bool]$o.'no-manual'
-                ContentPath = $contentPath; Format = $(if ($o.format) { Split-List $o.format } else { @('json', 'html') })
+                ContentPath = $contentPath; Format = @($(if ($o.format) { Split-List $o.format } else { @('json', 'html') }) + $(if ($o.sbom) { @('cyclonedx') } else { @() }))
                 OutputDirectory = $(if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' })
                 FailOn = $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' })
                 ThrottleLimit = $(if ($o.throttle) { [int]$o.throttle } else { 32 })
