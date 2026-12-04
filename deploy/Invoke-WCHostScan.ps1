@@ -10,6 +10,8 @@ nothing has to be installed on the computer:
 
   * to a folder or file share   (-ResultPath \\server\WinCompliance$\results)
   * to Azure Blob Storage        (-UploadUrl 'https://<account>.blob.core.windows.net/<container>?<SAS>')
+  * to CCCP Server               (-ServerUrl https://cccp.example.com; the computer registers itself the first
+                                  time with the enrollment token and then uses its own upload key)
   * back to the caller           (-PassThru, as gzip+base64 in JsonGzip; used by "wincompliance.ps1 remote")
 
 With -Format ...,cyclonedx,spdx an SBOM of the computer (installed software) is delivered as well.
@@ -42,6 +44,11 @@ param(
     [string]$ResultPath,
     # Azure Blob container URL with a SAS token (needs create/write permission only).
     [string]$UploadUrl,
+    # CCCP Server to send the report (and SBOM) to. The enrollment token is read from -EnrollmentToken,
+    # WINCOMPLIANCE_ENROLLMENT_TOKEN or %ProgramData%\WinCompliance\enrollment-token (Register-WCScheduledScan.ps1).
+    [string]$ServerUrl,
+    # The server's enrollment token, only needed the first time (the computer then has its own key).
+    [string]$EnrollmentToken,
     # Report formats to deliver (json is always included). Add cyclonedx and/or spdx to also deliver an SBOM
     # of the computer (<NAME>.cdx.json / <NAME>.spdx.json), made by "wincompliance.ps1 sbom" after the scan.
     [string[]]$Format = @('json', 'html'),
@@ -182,7 +189,7 @@ try {
         $requested = @($Format | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() -replace '^cdx$', 'cyclonedx' } | Where-Object { $_ })
         $sbomFormats = @($requested | Where-Object { $_ -in 'cyclonedx', 'spdx' } | Select-Object -Unique)
         $formats = @(@('json') + @($requested | Where-Object { $_ -notin 'console', 'json', 'cyclonedx', 'spdx' }))
-        if ($PassThru -and -not $ResultPath -and -not $UploadUrl) { $formats = @('json') }
+        if ($PassThru -and -not $ResultPath -and -not $UploadUrl -and -not $ServerUrl) { $formats = @('json') }
         $argv = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $cli, 'scan') + @($ScanArguments) +
         @('--format', ($formats -join ','), '--output', $out, '--name', 'result', '--no-color', '--quiet')
 
@@ -259,6 +266,27 @@ try {
                 foreach ($f in Get-ChildItem -LiteralPath $out -File) {
                     # result.json -> <NAME>.json, result.cdx.json -> <NAME>.cdx.json
                     if ($ResultPath -or $UploadUrl) { Save-WCDelivery -Source $f.FullName -FileName ($Name + $f.Name.Substring('result'.Length)) }
+                }
+                if ($ServerUrl) {
+                    # "wincompliance.ps1 upload" registers the computer the first time and keeps its key in ProgramData.
+                    $send = @(foreach ($n in 'result.json', 'result.cdx.json', 'result.spdx.json') { $p = Join-Path $out $n; if (Test-Path -LiteralPath $p) { $p } })
+                    $upArgv = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $cli, 'upload') + $send + @('--server', $ServerUrl)
+                    $psi.Arguments = (@($upArgv | ForEach-Object { ConvertTo-WCQuotedArgument $_ }) -join ' ')
+                    # The token goes in the environment of the child process, never on its command line.
+                    if ($EnrollmentToken) { $psi.EnvironmentVariables['WINCOMPLIANCE_ENROLLMENT_TOKEN'] = $EnrollmentToken }
+                    $up = [System.Diagnostics.Process]::Start($psi)
+                    $uOut = $up.StandardOutput.ReadToEndAsync(); $uErr = $up.StandardError.ReadToEndAsync()
+                    if (-not $up.WaitForExit(600000)) { try { $up.Kill() } catch { Write-Verbose 'Could not stop the upload process' } }
+                    $null = $uOut.Wait(5000); $null = $uErr.Wait(5000)
+                    $upText = ''
+                    if ($uOut.IsCompleted) { $upText += $uOut.Result }
+                    if ($uErr.IsCompleted) { $upText += ' ' + $uErr.Result }
+                    $upText = ($upText -replace '\s+', ' ').Trim()
+                    if ($up.HasExited -and $up.ExitCode -eq 0) { $result.Delivered += $ServerUrl }
+                    else {
+                        $result.Status = 'Failed'
+                        $result.Message = ("Delivery to $ServerUrl failed: $upText " + $result.Message).Trim()
+                    }
                 }
             }
             else {

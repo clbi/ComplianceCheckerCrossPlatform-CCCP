@@ -117,6 +117,11 @@ Scanning many computers? `wincompliance targets` builds the computer list (`serv
   system and every installed program/package) as CycloneDX 1.6 JSON and/or SPDX 2.3 JSON, with Package URLs for
   Linux packages (deb, rpm, apk, alpm). Also for whole fleets (`remote --format ...,cyclonedx`, scheduled
   self-scans). See [docs/SBOM.md](docs/SBOM.md) (Swedish).
+- **CCCP Server**: send reports and SBOMs to [CCCP Server](https://github.com/clbi/CCCP-Server) over HTTPS for
+  history, dashboards, vulnerabilities and patch priority (`--server` on `scan`, `sbom` and `tenant`, the `upload`
+  command and scheduled self-scans). Each computer registers once with the server's enrollment token and gets its
+  own revocable upload key. Reports carry a stable machine id (SMBIOS UUID, IOPlatformUUID, /etc/machine-id, tenant
+  id). See [docs/CCCP-SERVER.md](docs/CCCP-SERVER.md) (Swedish).
 - **Read-only by default**. Remediation only with `--remediate` (dry run) and `--remediate --apply`, which asks
   for confirmation and saves previous values to a rollback file.
 - **Nothing to install on Macs and Linux computers**: they are scanned by a POSIX sh + awk engine
@@ -186,6 +191,7 @@ pwsh -File ./wincompliance.ps1 tenant --data tests/fixtures/tenant-weak.json --f
 | `controls` | List the 93 ISO/IEC 27002:2022 controls, how they are assessed and how many checks map to each |
 | `tenant` | Scan a Microsoft 365 / Entra ID / Azure tenant over its APIs (`--tenant`, `--client-id`, `--certificate`, `--client-secret-env`, `--device-code`, `--subscriptions`) |
 | `sbom` | Write an SBOM of this computer: CycloneDX 1.6 (default) and/or SPDX 2.3 JSON (`--format cyclonedx,spdx`, `--output`, `--name`) |
+| `upload` | Send reports and SBOMs (files or folders) to CCCP Server (`--server`, `--enrollment-token`, `--key-file`); `scan`, `sbom` and `tenant` take `--server` too (`scan --sbom` also sends an SBOM) |
 | `targets` | Build the computer list for `remote`/`merge` (`servers.txt`) from Active Directory: enabled, recently active servers and/or clients, filtered by OU, platform and OS; no RSAT needed (`--kind`, `--platform`, `--active-days`, `--ad-searchbase`, `--os`, `--exclude` ...) |
 | `remote` | Scan many computers over WinRM and build a fleet report (`--computers`, `--ad-searchbase`, `--throttle`, `--credential` ...) |
 | `merge` | Build a fleet report from collected results (`--input <dirs>`, `--computers`, `--max-age`) |
@@ -254,6 +260,9 @@ pwsh -File .\wincompliance.ps1 merge --input \\srv\WinCompliance$\results --comp
 # Macs and Linux computers that scan themselves (launchd / systemd timer / cron) and deliver to the same place
 sudo sh deploy/register-wincompliance-scan.sh --tool ./wincompliance-tool.tar.gz --result-path /mnt/wincompliance/results
 
+# ... or send every report and SBOM to CCCP Server (the token is only needed the first time; see docs/CCCP-SERVER.md)
+.\deploy\Register-WCScheduledScan.ps1 -ToolPath \\srv\WinCompliance$\tool\wincompliance-tool.zip -ServerUrl https://cccp.example.com -EnrollmentToken $token -Format json,cyclonedx
+
 # Also collect an SBOM of every computer (hosts/<computer>.cdx.json / .spdx.json)
 pwsh -File .\wincompliance.ps1 remote --computers servers.txt --format json,html,cyclonedx,spdx
 ```
@@ -304,7 +313,8 @@ unix/wincompliance.sh        macOS / Linux engine in POSIX sh + awk (no PowerShe
                              script, shell ...), engine and reports; remote-scan.sh is run by SSH scans
 src/Reporters/               console, json, csv, sarif, html (+ templates/report.html, templates/fleet.html),
                              Sbom.ps1 (CycloneDX / SPDX SBOM of Windows; unix/lib/sbom.awk on macOS and Linux)
-src/Fleet/                   Remote scans (WinRM, SSH), target lists, tool package, fleet summary and merge
+src/Fleet/                   Remote scans (WinRM, SSH), target lists, tool package, fleet summary and merge;
+                             Server.ps1 sends reports and SBOMs to CCCP Server (unix/lib/upload.sh on macOS/Linux)
 deploy/                      Invoke-WCHostScan.ps1 (runs on each target, PS 5.1 compatible),
                              Register-WCScheduledScan.ps1 (scheduled self-scan for GPO/Intune),
                              register-wincompliance-scan.sh + wincompliance-host-scan.sh (launchd/systemd/cron,

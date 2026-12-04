@@ -34,6 +34,7 @@ COMMANDS
   profiles    List the scan profiles
   sbom        Write a software bill of materials (SBOM) of this computer: the operating system and every
               installed package/application, as CycloneDX 1.6 JSON (default) and/or SPDX 2.3 JSON
+  upload      Send scan reports and SBOMs (files or folders) to CCCP Server (see SERVER OPTIONS)
   version     Show the version
   help        Show this help
 
@@ -61,6 +62,16 @@ OPTIONS
       --no-color              Plain console output
   -q, --quiet                 Only print the summary
 
+SERVER OPTIONS (scan, sbom, upload; CCCP Server, https://github.com/clbi/CCCP-Server; needs curl)
+      --server <url>          Send the report to this server after the scan/sbom, or the files given to
+                              upload. upload also reads WINCOMPLIANCE_SERVER
+      --enrollment-token <t>  The server's enrollment token, only needed the first time a computer sends (it
+                              then gets its own upload key). Prefer WINCOMPLIANCE_ENROLLMENT_TOKEN
+      --key-file <file>       Where upload keys are kept (default /etc/wincompliance/server-keys as root,
+                              else ~/.config/wincompliance/server-keys; or WINCOMPLIANCE_KEY_FILE)
+      --sbom                  scan: also send a CycloneDX SBOM of the computer
+                              A failed upload gives exit code 2.
+
 Run as root (sudo) for full coverage; without root, checks that need it are reported as Skipped.
 EOF
 }
@@ -69,11 +80,12 @@ die() { echo "wincompliance: $*" >&2; exit 2; }
 
 CMD=scan
 case "${1:-}" in
-    scan|list|apps|profiles|sbom|version|help) CMD=$1; shift ;;
+    scan|list|apps|profiles|sbom|upload|version|help) CMD=$1; shift ;;
     -h|--help) CMD=help; shift ;;
 esac
 
 PROFILE=; APPS=; CHECKS=; CONTROLS=; CATEGORIES=; TAGS=; MINSEV=; FORMATS=console,html; OUTDIR=./reports
+SERVER=; ENROLL_TOKEN=; KEY_FILE=; SBOM_TOO=0; UPLOAD_ARGS=
 FORMAT_SET=0; NAME=; FAILON=Low; SHOWPASSED=0; NOMANUAL=0; CHECKS_PATH=; DATA=; OS_OPT=; NOW=; NOCOLOR=0; QUIET=0; SKIPOS=0; SILENT=0
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }
@@ -100,8 +112,15 @@ while [ $# -gt 0 ]; do
         --no-color) NOCOLOR=1; shift ;;
         -q|--quiet) QUIET=1; shift ;;
         --silent) SILENT=1; QUIET=1; shift ;;
+        --server) need "$@"; SERVER=$2; shift 2 ;;
+        --enrollment-token) need "$@"; ENROLL_TOKEN=$2; shift 2 ;;
+        --key-file) need "$@"; KEY_FILE=$2; shift 2 ;;
+        --sbom) SBOM_TOO=1; shift ;;
         -h|--help) CMD=help; shift ;;
-        *) usage >&2; die "unknown option: $1" ;;
+        -*) usage >&2; die "unknown option: $1" ;;
+        *) [ "$CMD" = upload ] || { usage >&2; die "unknown option: $1"; }
+           UPLOAD_ARGS="$UPLOAD_ARGS$1
+"; shift ;;
     esac
 done
 
@@ -115,6 +134,18 @@ if [ "$CMD" = sbom ]; then
     case "$FORMATS" in all) FORMATS=cyclonedx,spdx ;; esac
 fi
 case "$FORMATS" in all) FORMATS=console,json,html,csv ;; esac
+if [ "$CMD" = upload ] && [ -z "$SERVER" ]; then SERVER=${WINCOMPLIANCE_SERVER:-}; fi
+if [ -n "$SERVER" ]; then
+    case "$CMD" in
+        scan) case ",$FORMATS," in *,json,*) ;; *) FORMATS="$FORMATS,json" ;; esac
+              [ -n "$NAME" ] || NAME="wincompliance-$(uname -n | sed 's/\..*//')-$(date +%Y%m%d-%H%M%S)" ;;
+        sbom) [ -n "$NAME" ] || NAME="sbom-$(uname -n | sed 's/\..*//')-$(date +%Y%m%d-%H%M%S)" ;;
+        upload) ;;
+        *) die "--server only works with scan, sbom and upload" ;;
+    esac
+elif [ "$CMD" = upload ]; then
+    die "give the server with --server <url> (or WINCOMPLIANCE_SERVER)"
+fi
 case "$MINSEV" in ""|[Ii]nfo|[Ll]ow|[Mm]edium|[Hh]igh|[Cc]ritical) ;; *) die "--severity must be Info, Low, Medium, High or Critical" ;; esac
 case "$FAILON" in [Ii]nfo|[Ll]ow|[Mm]edium|[Hh]igh|[Cc]ritical) ;; *) die "--fail-on must be Info, Low, Medium, High or Critical" ;; esac
 
@@ -140,6 +171,20 @@ if [ -z "$TMP" ]; then TMP=/tmp/wincompliance.$$; (umask 077; mkdir "$TMP") || d
 chmod 700 "$TMP"
 trap 'rm -rf "$TMP"' EXIT
 trap 'exit 130' INT TERM
+
+if [ "$CMD" = upload ]; then
+    . "$LIB/upload.sh"
+    [ -n "$UPLOAD_ARGS" ] || die "give the report and SBOM files or folders to send, e.g. upload ./reports"
+    old_ifs=$IFS; IFS='
+'
+    # shellcheck disable=SC2086
+    set -- $UPLOAD_ARGS
+    IFS=$old_ifs
+    wc_upload "$@"
+    rc=$?
+    [ "$rc" -eq 0 ] || exit 2
+    exit 0
+fi
 
 # ---------------------------------------------------------------------------------------------
 # Operating system family: this computer, the machine description (--data) or --os (list/apps).
@@ -264,4 +309,23 @@ WC_SKIPOS=$SKIPOS WC_NOMANUAL=$NOMANUAL WC_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ
 WC_FORMATS=$FORMATS WC_OUTDIR=$OUTDIR WC_NAME=$NAME WC_FAILON=$FAILON WC_QUIET=$QUIET WC_COLOR=$COLOR WC_SHOWPASSED=$SHOWPASSED \
 WC_PROGRESS=$PROGRESS WC_SILENT=$SILENT WC_NOW=$NOW WC_HOSTNAME=${WC_HOSTNAME:-} \
     $AWK "$@" </dev/null
-exit $?
+rc=$?
+[ -n "$SERVER" ] || exit $rc
+
+# Send the report (and SBOM) to CCCP Server.
+. "$LIB/upload.sh"
+case "$CMD" in
+    scan)
+        [ -f "$OUTDIR/$NAME.json" ] || { echo "wincompliance: the scan wrote no JSON report to send" >&2; exit 2; }
+        set -- "$OUTDIR/$NAME.json"
+        if [ "$SBOM_TOO" -eq 1 ]; then
+            if [ -n "$DATA" ]; then sh "$HERE/wincompliance.sh" sbom -f cyclonedx -o "$OUTDIR" --name "$NAME-sbom" --data "$DATA" -q >/dev/null
+            else sh "$HERE/wincompliance.sh" sbom -f cyclonedx -o "$OUTDIR" --name "$NAME-sbom" -q >/dev/null; fi
+            [ -f "$OUTDIR/$NAME-sbom.cdx.json" ] && set -- "$@" "$OUTDIR/$NAME-sbom.cdx.json"
+        fi ;;
+    sbom)
+        set --
+        for e in cdx.json spdx.json; do [ -f "$OUTDIR/$NAME.$e" ] && set -- "$@" "$OUTDIR/$NAME.$e"; done ;;
+esac
+wc_upload "$@" || exit 2
+exit $rc

@@ -44,6 +44,7 @@ COMMANDS
               active servers and/or clients, filtered by OU, platform and operating system (no RSAT needed)
   remote      Scan many computers over WinRM (Windows) or SSH (macOS, Linux) and build a fleet report (nothing to install)
   merge       Build a fleet report from collected results (file share, Intune, earlier runs)
+  upload      Send scan reports and SBOMs (files or folders) to CCCP Server (see SERVER OPTIONS)
   package     Create a .zip (or .tar.gz for macOS/Linux) of the tool for file shares, GPO, Intune, MDM
   deploy-pwsh Optional: install PowerShell 7 on remote computers (scans work without it; changes the targets)
   version     Show version
@@ -88,6 +89,17 @@ TENANT OPTIONS (tenant; plus the scan options above; see docs/M365-AZURE.md)
       --data <file.json>      Offline scan of a tenant description (tests/fixtures/tenant-*.json)
                               Tokens can also be given in WINCOMPLIANCE_GRAPH_TOKEN, WINCOMPLIANCE_ARM_TOKEN and
                               WINCOMPLIANCE_EXO_TOKEN (e.g. from az account get-access-token)
+
+SERVER OPTIONS (scan, tenant, sbom, upload; CCCP Server, https://github.com/clbi/CCCP-Server)
+      --server <url>          Send the report to this server after the scan (scan/tenant/sbom), or the files
+                              given to upload. Default: WINCOMPLIANCE_SERVER
+      --enrollment-token <t>  The server's enrollment token. Only needed the first time a computer sends; it
+                              then gets its own upload key. Prefer WINCOMPLIANCE_ENROLLMENT_TOKEN (not shown in
+                              process lists)
+      --key-file <file>       Where upload keys are kept (default: %ProgramData%\WinCompliance\server-keys when
+                              elevated, else %LOCALAPPDATA%; ~/.config/wincompliance/server-keys elsewhere)
+      --sbom                  scan: also send a CycloneDX SBOM of the computer
+                              A failed upload gives exit code 2.
 
 REMEDIATION (never runs unless asked)
       --remediate             Show what would be changed for failed checks (dry run)
@@ -203,14 +215,14 @@ function Invoke-WCUnixEngine {
     $slash = { param([string]$p) if ($onWindows) { $p -replace '\\', '/' } else { $p } }
     $argv = [System.Collections.Generic.List[string]]::new()
     $argv.Add((& $slash (Join-Path $PSScriptRoot 'unix/wincompliance.sh'))); $argv.Add($Command)
-    foreach ($k in 'profile', 'app', 'check', 'control', 'category', 'tag', 'severity', 'format', 'output', 'name', 'fail-on', 'checks-path', 'data', 'now') {
+    foreach ($k in 'profile', 'app', 'check', 'control', 'category', 'tag', 'severity', 'format', 'output', 'name', 'fail-on', 'checks-path', 'data', 'now', 'server', 'enrollment-token', 'key-file') {
         if ($Options[$k]) {
             $v = [string]$Options[$k]
             if ($k -in 'output', 'checks-path', 'data') { $v = & $slash $v }
             $argv.Add("--$k"); $argv.Add($v)
         }
     }
-    foreach ($k in 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet') { if ($Options[$k]) { $argv.Add("--$k") } }
+    foreach ($k in 'skip-os', 'show-passed', 'no-manual', 'no-color', 'quiet', 'sbom') { if ($Options[$k]) { $argv.Add("--$k") } }
     & $sh.Source @argv
     exit $LASTEXITCODE
 }
@@ -247,6 +259,21 @@ function New-WCTenantProviderFromOptions {
     New-WCTenantProvider @p
 }
 
+function Send-WCServerFromCli {
+    <# Uploads files to CCCP Server from the command line options; prints one line per file. True when all were stored. #>
+    param($Options, [string[]]$Path)
+    $server = if ($Options.server) { $Options.server } else { $env:WINCOMPLIANCE_SERVER }
+    $sendArgs = @{ Server = $server; Path = $Path }
+    if ($Options.'enrollment-token') { $sendArgs.EnrollmentToken = $Options.'enrollment-token' }
+    if ($Options.'key-file') { $sendArgs.KeyFile = $Options.'key-file' }
+    $allOk = $true
+    foreach ($r in @(Send-WCServerReport @sendArgs)) {
+        if ($r.Ok) { Write-Host "Sent to server: $($r.Path) ($($r.Message), asset $($r.AssetId))" }
+        else { Write-Host "NOT sent to server: $($r.Path): $($r.Message)" -ForegroundColor Red; $allOk = $false }
+    }
+    return $allOk
+}
+
 function Split-List([string]$Value) { if ($Value) { @($Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) } else { @() } }
 
 try {
@@ -259,6 +286,7 @@ try {
     }
     $provider = if ($o.data) { New-WCMockProvider -Path $o.data } else { $null }
     $profileName = if ($o.profile) { $o.profile } else { 'iso27002' }
+    $toServer = [bool]($o.server -or ($env:WINCOMPLIANCE_SERVER -and $command -eq 'upload'))
 
     switch ($command) {
         'help' { Write-Host $usage; exit 0 }
@@ -325,6 +353,7 @@ try {
             }
             $formats = Split-List $(if ($o.format) { $o.format } else { 'console,html' })
             if ($formats -contains 'all') { $formats = @('console', 'json', 'csv', 'html', 'sarif') }
+            if ($toServer -and $formats -notcontains 'json') { $formats += 'json' }
             $scanArgs = @{
                 ProfileName = $profileName
                 App         = Split-List $o.app
@@ -370,7 +399,18 @@ try {
                     Write-Host "Previous values saved to $backup. Run the scan again to verify."
                 }
             }
-            exit (Get-WCExitCode -ScanResult $result -FailOn $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' }))
+            $exitCode = Get-WCExitCode -ScanResult $result -FailOn $(if ($o.'fail-on') { $o.'fail-on' } else { 'Low' })
+            if ($toServer) {
+                $send = @($files | Where-Object { $_ -like '*.json' -and $_ -notlike '*.sarif.json' })
+                if ($o.sbom -and $command -eq 'scan') {
+                    $outDir = if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' }
+                    $sbomBase = if ($o.name) { "$($o.name)-sbom" } else { $null }
+                    $inv = Get-WCSoftwareInventory -Provider $(if ($provider) { $provider } else { New-WCLocalProvider })
+                    $send += @(Export-WCSbom -Inventory $inv -Format cyclonedx -OutputDirectory $outDir -BaseName $sbomBase)
+                }
+                if (-not (Send-WCServerFromCli -Options $o -Path $send)) { $exitCode = 2 }
+            }
+            exit $exitCode
         }
 
         'sbom' {
@@ -382,8 +422,19 @@ try {
                 OutputDirectory = $(if ($o.output) { $o.output } else { Join-Path (Get-Location) 'reports' })
             }
             if ($o.name) { $sbomArgs.BaseName = $o.name }
-            foreach ($f in @(Export-WCSbom @sbomArgs)) { Write-Host "SBOM written: $f ($(@($inventory.Components).Count) components)" }
+            $written = @(Export-WCSbom @sbomArgs)
+            foreach ($f in $written) { Write-Host "SBOM written: $f ($(@($inventory.Components).Count) components)" }
+            if ($toServer -and -not (Send-WCServerFromCli -Options $o -Path $written)) { exit 2 }
             exit 0
+        }
+
+        'upload' {
+            $paths = @($o._ | Select-Object -Skip 1)
+            if (-not $paths.Count) { throw 'Give the report and SBOM files or folders to send, e.g. upload .\reports\srv01.json' }
+            if (-not $toServer) { throw 'Give the server with --server <url> (or WINCOMPLIANCE_SERVER).' }
+            $files = @(Get-WCServerUploadFile -Path $paths)
+            if (-not $files.Count) { throw "No report or SBOM files found in $($paths -join ', ')." }
+            exit $(if (Send-WCServerFromCli -Options $o -Path $files) { 0 } else { 2 })
         }
 
         'targets' {

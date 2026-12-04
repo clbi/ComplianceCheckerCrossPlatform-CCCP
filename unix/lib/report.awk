@@ -73,7 +73,7 @@ function scan_json(    out, a, r, c, sep, apps, finished, dur) {
         ",\"Provider\":" json_str(PROVIDER_NAME) ",\"Elevated\":" (ELEVATED ? "true" : "false") \
         ",\"Filters\":{\"App\":" filter_json(APPS) ",\"CheckId\":" filter_json(CHECKS) ",\"Control\":" filter_json(CONTROLS) \
         ",\"Category\":" filter_json(CATEGORIES) ",\"MinSeverity\":" json_str(MINSEV) ",\"SkipOS\":" (SKIPOS ? "true" : "false") "}}"
-    out = out ",\"Host\":{\"ComputerName\":" tv_json(p_os("ComputerName")) ",\"OS\":" tv_json(p_os("Caption")) ",\"Version\":" tv_json(p_os("Version")) \
+    out = out ",\"Host\":{\"ComputerName\":" tv_json(p_os("ComputerName")) ",\"MachineId\":" tv_json(p_os("MachineId")) ",\"OS\":" tv_json(p_os("Caption")) ",\"Version\":" tv_json(p_os("Version")) \
         ",\"Build\":" json_str(tv_text(p_os("Build"))) ",\"DisplayVersion\":" tv_json(p_os("DisplayVersion")) ",\"Edition\":" tv_json(p_os("EditionId")) \
         ",\"Platform\":" json_str(PLATFORM) ",\"Domain\":" tv_json(p_os("Domain")) ",\"PartOfDomain\":" (tv_bool(p_os("PartOfDomain")) ? "true" : "false") \
         ",\"Family\":" json_str(FAMILY) ",\"Distribution\":" tv_json(p_os("Distribution")) ",\"Kernel\":" tv_json(p_os("Kernel")) \

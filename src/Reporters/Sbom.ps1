@@ -38,6 +38,7 @@ function Get-WCSoftwareInventory {
     if ($version -and $ubr -and [int]$ubr -gt 0 -and ($version -split '\.').Count -eq 3) { $version = "$version.$ubr" }
     [pscustomobject]@{
         ComputerName = [string](Get-WCValue $os 'ComputerName')
+        MachineId    = [string](Get-WCValue $os 'MachineId')
         OS           = [pscustomobject]@{
             Name           = [string](Get-WCValue $os 'Caption')
             Version        = $version
@@ -127,7 +128,7 @@ function New-WCSbom {
         $components.Add($comp)
     }
     $hostComp = [ordered]@{ type = 'device'; 'bom-ref' = 'host'; name = $inv.ComputerName }
-    $hostComp.properties = @(ConvertTo-WCCycloneDxProperty ([ordered]@{ os = $osName; architecture = $inv.OS.Architecture; domain = $inv.OS.Domain; engine = 'powershell'; provider = $inv.Provider }))
+    $hostComp.properties = @(ConvertTo-WCCycloneDxProperty ([ordered]@{ os = $osName; architecture = $inv.OS.Architecture; domain = $inv.OS.Domain; machineId = $inv.MachineId; engine = 'powershell'; provider = $inv.Provider }))
     [ordered]@{
         '$schema'    = 'http://cyclonedx.org/schema/bom-1.6.schema.json'
         bomFormat    = 'CycloneDX'

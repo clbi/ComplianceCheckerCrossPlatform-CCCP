@@ -313,6 +313,7 @@ function New-WCTenantProvider {
             Get-WCProviderCached $this 'os' {
                 $os = [ordered]@{
                     Family = 'Tenant'; ComputerName = $this.Auth.TenantId; Caption = 'Microsoft 365 / Azure tenant'; Version = ''; Build = $this.Auth.TenantId; UBR = 0
+                    MachineId = $(if ($this.Auth.TenantId -match '^[0-9a-fA-F-]{36}$') { ([string]$this.Auth.TenantId).ToLowerInvariant() } else { '' })
                     DisplayVersion = ''; EditionId = ''; ProductType = 0; IsServer = $false; IsDomainController = $false; PartOfDomain = $false; Domain = ''; Architecture = ''
                 }
                 try {
@@ -323,6 +324,7 @@ function New-WCTenantProvider {
                     $os.ComputerName = if ($default) { [string]$default.name } else { [string]$org.id }
                     $os.Caption = "Microsoft 365 tenant $($org.displayName)"
                     $os.Build = [string]$org.id
+                    $os.MachineId = ([string]$org.id).ToLowerInvariant()
                     $os.Domain = if ($initial) { [string]$initial.name } else { '' }
                     $os.EditionId = [string]$org.displayName
                 }
