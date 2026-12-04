@@ -228,6 +228,75 @@
           "valkey"
         ]
       }
+    },
+    {
+      "id": "WC-REDIS-007",
+      "title": "Lua scripting is not available to the default Redis user (CVE-2025-49844)",
+      "severity": "Medium",
+      "description": "Passes when EVAL and EVALSHA are renamed or disabled in redis.conf, or when the default user is denied the @scripting category in redis.conf or the ACL file.",
+      "rationale": "The Lua interpreter is reachable by every client that can authenticate; CVE-2025-49844 (\"RediShell\", CVSS 10, a use-after-free that escapes the Lua sandbox) and CVE-2025-46817/46818/46819 give remote code execution through it. Restricting scripting limits the impact of the next Lua bug.",
+      "remediation": {
+        "text": "Upgrade Redis (8.2.2, 8.0.4, 7.4.6, 7.2.11, 6.2.20 or later). If applications do not use Lua: ACL SETUSER default -@scripting (and save it to the ACL file), or rename-command EVAL \"\" and rename-command EVALSHA \"\" in redis.conf."
+      },
+      "references": {
+        "iso27002": [
+          "8.8",
+          "8.9",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.1",
+          "16.1"
+        ],
+        "nist": [
+          "CM-7",
+          "SI-2"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "any",
+        "tests": [
+          {
+            "type": "all",
+            "tests": [
+              {
+                "type": "fileLine",
+                "paths": [
+                  "/etc/redis/redis.conf",
+                  "/etc/redis.conf",
+                  "/etc/valkey/valkey.conf"
+                ],
+                "pattern": "^\\s*rename-command\\s+EVAL\\s",
+                "expected": true
+              },
+              {
+                "type": "fileLine",
+                "paths": [
+                  "/etc/redis/redis.conf",
+                  "/etc/redis.conf",
+                  "/etc/valkey/valkey.conf"
+                ],
+                "pattern": "^\\s*rename-command\\s+EVALSHA\\s",
+                "expected": true
+              }
+            ]
+          },
+          {
+            "type": "fileLine",
+            "paths": [
+              "/etc/redis/redis.conf",
+              "/etc/redis.conf",
+              "/etc/valkey/valkey.conf",
+              "/etc/redis/users.acl",
+              "/etc/redis/*.acl",
+              "/etc/valkey/*.acl"
+            ],
+            "pattern": "^\\s*user\\s+default\\s.*-@scripting\\b",
+            "expected": true
+          }
+        ]
+      }
     }
   ]
 }

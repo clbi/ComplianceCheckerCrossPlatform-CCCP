@@ -369,6 +369,7 @@ WC-REDIS-003	NotApplicable
 WC-REDIS-004	NotApplicable
 WC-REDIS-005	NotApplicable
 WC-REDIS-006	NotApplicable
+WC-REDIS-007	NotApplicable
 WC-SMB-001	NotApplicable
 WC-SMB-002	NotApplicable
 WC-SMB-003	NotApplicable
@@ -384,6 +385,7 @@ WC-TOM-005	NotApplicable
 WC-TOM-006	NotApplicable
 WC-TOM-007	NotApplicable
 WC-TOM-008	NotApplicable
+WC-TOM-009	NotApplicable
 WC-ZBXA-001	NotApplicable
 WC-ZBXA-002	NotApplicable
 WC-ZBXA-003	NotApplicable

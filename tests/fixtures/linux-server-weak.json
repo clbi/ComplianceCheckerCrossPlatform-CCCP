@@ -64,7 +64,8 @@
     "/etc/systemd/system/webapp.service": "[Service]\nExecStart=/usr/bin/node --inspect=0.0.0.0:9229 /srv/app/server.js\nEnvironment=NODE_TLS_REJECT_UNAUTHORIZED=0",
     "/etc/npmrc": "strict-ssl=false",
     "/etc/java-21-openjdk/security/java.security": "jdk.certpath.disabledAlgorithms=MD2, RSA keySize < 1024\njdk.tls.disabledAlgorithms=RC4, DES, MD5withRSA",
-    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = On\ndisplay_errors = On\nlog_errors = Off\nallow_url_include = On\ndisable_functions = pcntl_alarm\n[Session]\nsession.cookie_httponly = 0\nsession.use_strict_mode = 0"
+    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = On\ndisplay_errors = On\nlog_errors = Off\nallow_url_include = On\ndisable_functions = pcntl_alarm\n[Session]\nsession.cookie_httponly = 0\nsession.use_strict_mode = 0",
+    "/etc/tomcat10/web.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<web-app xmlns=\"https://jakarta.ee/xml/ns/jakartaee\" version=\"6.0\">\n  <servlet>\n    <servlet-name>default</servlet-name>\n    <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>\n    <init-param>\n      <param-name>readonly</param-name>\n      <param-value>false</param-value>\n    </init-param>\n    <load-on-startup>1</load-on-startup>\n  </servlet>\n</web-app>"
   },
   "files": {
     "/etc/rubrik": {

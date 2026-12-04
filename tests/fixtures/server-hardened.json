@@ -283,7 +283,8 @@
         "sAMAccountName": "krbtgt",
         "pwdLastSet": "2026-10-01T08:00:00"
       }
-    ]
+    ],
+    "configuration|(&(objectClass=pKICertificateTemplate)(msPKI-Enrollment-Flag:1.2.840.113556.1.4.803:=524288))": []
   },
   "fileContent": {
     "%ProgramData%\\ssh\\sshd_config": "PubkeyAuthentication yes\nPasswordAuthentication no\nPermitEmptyPasswords no\nMaxAuthTries 3\nLogLevel VERBOSE\nCiphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr\nMACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com\nAllowGroups administrators \"example\\ssh-users\"\nAllowTcpForwarding no\nLoginGraceTime 30\nBanner __PROGRAMDATA__/ssh/banner.txt\nSubsystem sftp sftp-server.exe\nMatch Group administrators\n       AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys",

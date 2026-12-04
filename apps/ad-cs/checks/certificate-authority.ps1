@@ -59,3 +59,18 @@ $common = @{ Category = 'AD Certificate Services'; Platforms = @('Server', 'Doma
         Get-WCCertificateAuthorityResult -Provider $Provider -Name 'RoleSeparationEnabled' -Test { param($v) [int64]$v -eq 1 } -Expected '1' -Default 0
     }
 } + $common
+
+@{
+    Id          = 'WC-ADCS-007'
+    Title       = 'The CA adds the SID security extension to certificates (ESC16)'
+    Severity    = 'High'
+    Description = 'Checks that the CA policy module DisableExtensionList does not contain szOID_NTDS_CA_SECURITY_EXT (1.3.6.1.4.1.311.25.2).'
+    Rationale   = 'Without the SID extension every certificate the CA issues falls back to weak UPN/DNS mapping on the domain controllers, so an attacker who controls an account UPN can obtain a certificate that authenticates as another user (ESC16, the CA-wide form of ESC9).'
+    Remediation = 'certutil -setreg policy\DisableExtensionList -1.3.6.1.4.1.311.25.2, restart the CA service (net stop certsvc && net start certsvc) and keep StrongCertificateBindingEnforcement = 2 on the domain controllers (WC-ADDS-006).'
+    References  = @{ Iso27002 = @('8.24', '8.5'); CisControls = @('4.1'); Nist = @('SC-17', 'IA-5(2)'); Other = @('Certipy ESC16', 'Microsoft KB5014754') }
+    Test        = {
+        param($Provider, $Context, $Check)
+        Get-WCCertificateAuthorityResult -Provider $Provider -SubKey 'PolicyModules\CertificateAuthority_MicrosoftDefault.Policy' -Name 'DisableExtensionList' `
+            -Test { param($v) -not (@($v | ForEach-Object { ([string]$_).Trim() }) -contains '1.3.6.1.4.1.311.25.2') } -Expected '1.3.6.1.4.1.311.25.2 not disabled' -Default ''
+    }
+} + $common

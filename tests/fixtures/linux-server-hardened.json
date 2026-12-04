@@ -67,7 +67,9 @@
     "/etc/systemd/system/webapp.service": "[Service]\nExecStart=/usr/bin/node /srv/app/server.js\nEnvironment=NODE_EXTRA_CA_CERTS=/etc/ssl/certs/internal-ca.pem",
     "/etc/npmrc": "cafile=/etc/ssl/certs/internal-ca.pem",
     "/etc/java-21-openjdk/security/java.security": "jdk.certpath.disabledAlgorithms=MD2, MD5, SHA1 jdkCA & usage TLSServer, RSA keySize < 1024\njdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, DTLSv1.0, RC4, DES, MD5withRSA, DH keySize < 1024",
-    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = Off\ndisplay_errors = Off\nlog_errors = On\nallow_url_include = Off\ndisable_functions = exec,passthru,shell_exec,system,proc_open,popen\nopen_basedir = /var/www/:/tmp/\n[Session]\nsession.cookie_httponly = 1\nsession.use_strict_mode = 1\nsession.cookie_secure = 1"
+    "/etc/php/8.3/fpm/php.ini": "[PHP]\nexpose_php = Off\ndisplay_errors = Off\nlog_errors = On\nallow_url_include = Off\ndisable_functions = exec,passthru,shell_exec,system,proc_open,popen\nopen_basedir = /var/www/:/tmp/\n[Session]\nsession.cookie_httponly = 1\nsession.use_strict_mode = 1\nsession.cookie_secure = 1",
+    "/etc/tomcat10/web.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<web-app xmlns=\"https://jakarta.ee/xml/ns/jakartaee\" version=\"6.0\">\n  <servlet>\n    <servlet-name>default</servlet-name>\n    <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>\n    <init-param>\n      <param-name>listings</param-name>\n      <param-value>false</param-value>\n    </init-param>\n    <!-- <init-param><param-name>readonly</param-name><param-value>false</param-value></init-param> -->\n    <load-on-startup>1</load-on-startup>\n  </servlet>\n</web-app>",
+    "/etc/redis/users.acl": "user default on sanitize-payload #9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 ~* &* +@all -@dangerous -@scripting"
   },
   "files": {
     "/etc/rubrik": {

@@ -680,6 +680,39 @@
         "expected": 0,
         "onMissing": "pass"
       }
+    },
+    {
+      "id": "WC-SYS-063",
+      "title": "The WebClient (WebDAV client) service is disabled",
+      "severity": "Medium",
+      "description": "Checks that the WebClient service is disabled (or not installed, as on Windows Server by default).",
+      "rationale": "WebClient lets attackers coerce the computer to authenticate over HTTP, which can be relayed to LDAP or AD CS (PetitPotam/PrinterBug over WebDAV, shadow credentials, RBCD), and WebDAV paths are used to deliver payloads from UNC links (CVE-2025-33053, exploited in 2025).",
+      "remediation": {
+        "text": "Set-Service WebClient -StartupType Disabled; Stop-Service WebClient (GPO: System Services > WebClient = Disabled). Keep it only on computers that map SharePoint or other WebDAV folders."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.19",
+          "8.21"
+        ],
+        "cisControls": [
+          "4.8"
+        ],
+        "nist": [
+          "CM-7",
+          "SC-7"
+        ]
+      },
+      "level": "high",
+      "test": {
+        "type": "service",
+        "name": "WebClient",
+        "property": "StartType",
+        "operator": "eq",
+        "expected": "Disabled",
+        "onMissing": "pass"
+      }
     }
   ]
 }
