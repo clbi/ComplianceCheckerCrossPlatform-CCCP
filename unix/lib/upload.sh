@@ -50,9 +50,11 @@ wc_http_post() {
     [ "$HTTP_STATUS" != 0 ] || HTTP_BODY=$(cat "$TMP/upload-err" 2>/dev/null)
 }
 
-# A string or number member of a flat JSON answer ("" when absent).
+# A string or number member of a flat JSON answer ("" when absent). Two sed runs: BSD sed has no ";t;" in one script.
 wc_json_field() {
-    printf '%s' "$1" | sed -n "s/.*\"$2\"[ ]*:[ ]*\"\\([^\"]*\\)\".*/\\1/p;t;s/.*\"$2\"[ ]*:[ ]*\\([0-9a-z]*\\).*/\\1/p" | head -n 1
+    v=$(printf '%s' "$1" | sed -n "s/.*\"$2\"[ ]*:[ ]*\"\([^\"]*\)\".*/\1/p" | head -n 1)
+    [ -n "$v" ] || v=$(printf '%s' "$1" | sed -n "s/.*\"$2\"[ ]*:[ ]*\([0-9a-z][0-9a-z]*\).*/\1/p" | head -n 1)
+    printf '%s\n' "$v"
 }
 
 wc_key_lookup() {   # server identity -> key<TAB>asset
