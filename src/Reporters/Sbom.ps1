@@ -103,7 +103,7 @@ function New-WCSbom {
             dataLicense       = 'CC0-1.0'
             SPDXID            = 'SPDXRef-DOCUMENT'
             name              = "$($inv.ComputerName) installed software"
-            documentNamespace = "https://github.com/clbi/WinCompliance/spdx/$safe-$($inv.SerialNumber)"
+            documentNamespace = "https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP/spdx/$safe-$($inv.SerialNumber)"
             creationInfo      = [ordered]@{ created = $inv.Timestamp; creators = @("Tool: WinCompliance-$script:WCVersion") }
             packages          = $packages.ToArray()
             relationships     = $rels.ToArray()
@@ -137,7 +137,7 @@ function New-WCSbom {
         metadata     = [ordered]@{
             timestamp  = $inv.Timestamp
             lifecycles = @([ordered]@{ phase = 'operations' })
-            tools      = [ordered]@{ components = @([ordered]@{ type = 'application'; name = 'WinCompliance'; version = $script:WCVersion; externalReferences = @([ordered]@{ type = 'vcs'; url = 'https://github.com/clbi/WinCompliance' }) }) }
+            tools      = [ordered]@{ components = @([ordered]@{ type = 'application'; name = 'WinCompliance'; version = $script:WCVersion; externalReferences = @([ordered]@{ type = 'vcs'; url = 'https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP' }) }) }
             component  = $hostComp
         }
         components   = $components.ToArray()

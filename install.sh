@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs (or updates) WinCompliance on macOS and Linux with one line:
 #
-#   curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh   # for all users
+#   curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sudo sh   # for all users
 #
 # Downloads the latest release of WinCompliance from GitHub (or the main branch while there is no release),
 # unpacks it and adds a "wincompliance" command that runs unix/wincompliance.sh. Only sh, awk, tar, gzip and
@@ -23,7 +23,7 @@
 
 set -eu
 
-REPO=clbi/WinCompliance
+REPO=clbi/ComplianceCheckerCrossPlatform-CCCP
 DIR=${WINCOMPLIANCE_DIR:-}
 BIN_DIR=${WINCOMPLIANCE_BIN_DIR:-}
 REF=${WINCOMPLIANCE_REF:-}
@@ -114,7 +114,7 @@ fi
 
 mkdir "$WORK/x"
 gzip -dc "$ARCHIVE" | (cd "$WORK/x" && tar -xf -) || die "could not unpack $SOURCE"
-# GitHub archives have one top folder (WinCompliance-main); a "package" .tar.gz has the files at the top.
+# GitHub archives have one top folder (ComplianceCheckerCrossPlatform-CCCP-main); a "package" .tar.gz has the files at the top.
 if [ -f "$WORK/x/unix/wincompliance.sh" ]; then
     TOP=$WORK/x
 else

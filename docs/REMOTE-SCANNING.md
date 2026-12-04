@@ -43,7 +43,7 @@ datorer, de vanligaste avvikelserna och ISO 27002-kontrollerna sammanställda.
 **Administrationsdatorn** (där du startar skanningen)
 
 - Windows med en kopia av WinCompliance, t.ex. installerad med
-  `irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex` (då fungerar `wincompliance
+  `irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex` (då fungerar `wincompliance
   remote ...` i stället för `pwsh -File .\wincompliance.ps1 remote ...`). Den inbyggda Windows PowerShell 5.1 räcker (`powershell.exe`);
   PowerShell 7.2 eller senare (`pwsh`) fungerar också. Exemplen nedan använder `pwsh`, men
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\wincompliance.ps1 ...` fungerar likadant.

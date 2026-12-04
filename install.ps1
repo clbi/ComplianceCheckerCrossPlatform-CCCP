@@ -2,7 +2,7 @@
 .SYNOPSIS
 Installs (or updates) WinCompliance on Windows with one line:
 
-    irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex
+    irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex
 
 .DESCRIPTION
 Downloads the latest release of WinCompliance from GitHub (or the main branch while there is no release),
@@ -23,11 +23,11 @@ Settings, as parameters (when the script is saved and run as a file) or environm
 
 Works in Windows PowerShell 5.1 and PowerShell 7.
 .EXAMPLE
-irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex
 .EXAMPLE
-$env:WINCOMPLIANCE_DIR = 'D:\Tools\WinCompliance'; irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex
+$env:WINCOMPLIANCE_DIR = 'D:\Tools\WinCompliance'; irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex
 .EXAMPLE
-.\install.ps1 -Source \\srv\share\WinCompliance-main.zip -InstallDir C:\Tools\WinCompliance
+.\install.ps1 -Source \\srv\share\ComplianceCheckerCrossPlatform-CCCP-main.zip -InstallDir C:\Tools\WinCompliance
 #>
 param(
     [string]$InstallDir = $env:WINCOMPLIANCE_DIR,
@@ -41,14 +41,14 @@ param(
     param($InstallDir, $Ref, $Source, $NoPath, $Uninstall)
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is many times slower in 5.1 with the progress bar
-    $repo = 'clbi/WinCompliance'
+    $repo = 'clbi/ComplianceCheckerCrossPlatform-CCCP'
 
     function Write-Step([string]$Text) { Write-Host "WinCompliance: $Text" }
 
     # $IsWindows only exists in PowerShell 7; Windows PowerShell 5.1 (Desktop) always runs on Windows.
     $onWindows = $PSVersionTable.PSEdition -ne 'Core' -or [Environment]::OSVersion.Platform -eq 'Win32NT'
     if (-not $onWindows) {
-        throw 'This installer is for Windows. On macOS and Linux run: curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sh'
+        throw 'This installer is for Windows. On macOS and Linux run: curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sh'
     }
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $InstallDir) {
@@ -122,7 +122,7 @@ param(
 
         $unpacked = Join-Path $work 'x'
         Expand-Archive -LiteralPath $zip -DestinationPath $unpacked
-        # GitHub archives have one top folder (WinCompliance-main); a "package" zip has the files at the top.
+        # GitHub archives have one top folder (ComplianceCheckerCrossPlatform-CCCP-main); a "package" zip has the files at the top.
         $top = if (Test-Path -LiteralPath (Join-Path $unpacked 'wincompliance.ps1')) { Get-Item -LiteralPath $unpacked }
         else { Get-ChildItem -LiteralPath $unpacked -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'wincompliance.ps1') } | Select-Object -First 1 }
         if (-not $top) { throw "The download does not contain WinCompliance (wincompliance.ps1 not found): $Source" }

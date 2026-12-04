@@ -70,7 +70,7 @@ sh unix/wincompliance.sh list --os macos --profile baseline
 ## Installera
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sudo sh
 sudo wincompliance scan
 ```
 
@@ -85,7 +85,7 @@ från en Windowsdator i domänen (se [REMOTE-SCANNING.md](REMOTE-SCANNING.md)).
 ## Skanna en dator
 
 ```bash
-git clone https://github.com/clbi/WinCompliance.git && cd WinCompliance
+git clone https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP.git && cd ComplianceCheckerCrossPlatform-CCCP
 sudo sh unix/wincompliance.sh scan                        # ISO 27002-profilen, konsol + HTML i ./reports
 sudo sh unix/wincompliance.sh scan --profile baseline --format all --output /tmp/wc
 sh unix/wincompliance.sh help                             # alla alternativ

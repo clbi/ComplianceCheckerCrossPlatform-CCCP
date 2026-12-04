@@ -14,8 +14,8 @@ be verified from an endpoint are listed as **manual** items so the report covers
 > leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
 > över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) utan att något
 > behöver installeras på dem: Mac/Linux-delen är skriven i POSIX sh och awk – se [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
-> **Installera med en rad:** `irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex` (Windows)
-> eller `curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh` (macOS/Linux).
+> **Installera med en rad:** `irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex` (Windows)
+> eller `curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sudo sh` (macOS/Linux).
 > `wincompliance targets` hämtar lämpliga servrar och klienter ur Active Directory till `servers.txt`.
 > Microsoft 365, Entra ID och Azure granskas över Microsofts API:er (bara läsning) och redovisas i samma rapporter
 > och fleet-rapport som datorerna – se [docs/M365-AZURE.md](docs/M365-AZURE.md).
@@ -25,13 +25,13 @@ be verified from an endpoint are listed as **manual** items so the report covers
 **Windows** (PowerShell 5.1 or 7; as administrator for all users, otherwise just for you):
 
 ```powershell
-irm https://raw.githubusercontent.com/clbi/WinCompliance/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex
 ```
 
 **macOS and Linux** (`sudo sh` installs for all users in `/opt/wincompliance`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clbi/WinCompliance/main/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sudo sh
 ```
 
 Then run `wincompliance scan` (Windows, in an elevated terminal) or `sudo wincompliance scan` (macOS/Linux) for a
@@ -137,8 +137,8 @@ With the one-line installer, `wincompliance <command>` replaces `powershell.exe 
 (Windows) and `sh unix/wincompliance.sh <command>` (macOS/Linux) in the examples below.
 
 ```powershell
-git clone https://github.com/clbi/WinCompliance.git
-cd WinCompliance
+git clone https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP.git
+cd ComplianceCheckerCrossPlatform-CCCP
 
 # Full ISO 27002 scan, console output + interactive HTML report in .\reports
 # (built-in Windows PowerShell 5.1; -ExecutionPolicy Bypass because the default policy blocks scripts)

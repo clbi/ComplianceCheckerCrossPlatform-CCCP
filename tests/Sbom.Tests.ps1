@@ -58,7 +58,7 @@ Describe 'SBOM (Windows, PowerShell)' {
         $doc = New-WCSbom -Provider $provider -Format SPDX | ConvertTo-Json -Depth 12 | ConvertFrom-Json
         $doc.spdxVersion | Should -Be 'SPDX-2.3'
         $doc.dataLicense | Should -Be 'CC0-1.0'
-        $doc.documentNamespace | Should -Match '^https://github.com/clbi/WinCompliance/spdx/SRV-SBOM-'
+        $doc.documentNamespace | Should -Match '^https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP/spdx/SRV-SBOM-'
         @($doc.packages).Count | Should -Be 5
         ($doc.packages | Where-Object SPDXID -EQ 'SPDXRef-OperatingSystem').primaryPackagePurpose | Should -Be 'OPERATING_SYSTEM'
         ($doc.packages | Where-Object name -Like 'Zabbix*').supplier | Should -Be 'Organization: Zabbix SIA'

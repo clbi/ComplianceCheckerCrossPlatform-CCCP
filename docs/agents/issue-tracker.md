@@ -11,9 +11,9 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-Infer the repo from `git remote -v` (`clbi/WinCompliance`); `gh` does this automatically when run inside a clone.
+Infer the repo from `git remote -v` (`clbi/ComplianceCheckerCrossPlatform-CCCP`); `gh` does this automatically when run inside a clone.
 
-In environments where `gh issue` / `gh pr` porcelain is unavailable (e.g. Claude Code cloud sessions, which only allow `gh api` REST), use the REST equivalents instead: `gh api repos/clbi/WinCompliance/issues` (list/create with `-f title=... -f body=...`), `.../issues/<n>`, `.../issues/<n>/comments`, `.../issues/<n>/labels`, and `-X PATCH .../issues/<n> -f state=closed` to close.
+In environments where `gh issue` / `gh pr` porcelain is unavailable (e.g. Claude Code cloud sessions, which only allow `gh api` REST), use the REST equivalents instead: `gh api repos/clbi/ComplianceCheckerCrossPlatform-CCCP/issues` (list/create with `-f title=... -f body=...`), `.../issues/<n>`, `.../issues/<n>/comments`, `.../issues/<n>/labels`, and `-X PATCH .../issues/<n> -f state=closed` to close.
 
 ## Pull requests as a triage surface
 

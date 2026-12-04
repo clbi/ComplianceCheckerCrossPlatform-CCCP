@@ -67,7 +67,7 @@ function scan_json(    out, a, r, c, sep, apps, finished, dur) {
             ",\"Detected\":" (APP_DET[a] ? "true" : "false") ",\"Version\":" tv_json(APP_VER[a]) ",\"Message\":" json_str(APP_MSG[a]) "}"
         sep = ","
     }
-    out = "{\"Tool\":{\"Name\":\"WinCompliance\",\"Version\":" json_str(VERSION) ",\"Uri\":\"https://github.com/clbi/WinCompliance\",\"Engine\":\"posix-sh\"}"
+    out = "{\"Tool\":{\"Name\":\"WinCompliance\",\"Version\":" json_str(VERSION) ",\"Uri\":\"https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP\",\"Engine\":\"posix-sh\"}"
     out = out ",\"Scan\":{\"Id\":" json_str(SCANID) ",\"StartedAt\":" json_str(STARTED) ",\"FinishedAt\":" json_str(finished) \
         ",\"DurationSeconds\":" dur ",\"Profile\":" json_str(PRO_NAME) ",\"ProfileDescription\":" json_str(PRO_DESC) \
         ",\"Provider\":" json_str(PROVIDER_NAME) ",\"Elevated\":" (ELEVATED ? "true" : "false") \
