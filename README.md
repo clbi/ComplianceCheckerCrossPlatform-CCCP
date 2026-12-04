@@ -1,4 +1,6 @@
-# WinCompliance
+# ComplianceCheckerCrossPlatform-CCCP
+
+CCCP is a command-line scanner that audits whether computers, servers and cloud environments are securely configured and hardened, without changing anything. It runs on Windows (including PowerShell 5.1), Linux and macOS. You can run it locally or across your whole fleet over WinRM/SSH. It covers everything from OS settings to AD, ADCS, databases, web servers and containers, as well as M365, Entra ID and Azure. Every check is mapped to ISO 27002, CIS and NIST and comes with concrete remediation advice. You get HTML reports for each computer and for the whole environment. It also checks software against end-of-life dates and produces SBOMs in CycloneDX/SPDX. It's modular, so you add new checks as simple JSON files, and you install it with a single command.
 
 Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**,
 common applications and **Microsoft 365 / Entra ID / Azure tenants**, written in PowerShell (the built-in Windows PowerShell 5.1 or PowerShell 7). Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
