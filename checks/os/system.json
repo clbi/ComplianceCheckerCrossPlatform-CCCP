@@ -584,6 +584,102 @@
         "expected": "^https://",
         "onMissing": "pass"
       }
+    },
+    {
+      "id": "WC-SYS-060",
+      "title": "Only administrators can install printer drivers (PrintNightmare)",
+      "severity": "High",
+      "description": "Checks \"Limits print driver installation to Administrators\" (RestrictDriverInstallationToAdministrators = 1).",
+      "rationale": "PrintNightmare (CVE-2021-34527) and related Print Spooler flaws let standard users install a malicious printer driver that runs as SYSTEM. Restricting driver installation to administrators closes this path even when Point and Print is used.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Printers > Limits print driver installation to Administrators = Enabled (MS Security Guide), or set HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint\\RestrictDriverInstallationToAdministrators = 1. Since the August 2021 update the built-in default is 1; an explicit 0 re-opens the hole."
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19",
+          "8.2"
+        ],
+        "cisControls": [
+          "4.1",
+          "2.5"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-11",
+          "AC-6"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint",
+        "name": "RestrictDriverInstallationToAdministrators",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-061",
+      "title": "Point and Print shows a warning and elevation prompt when installing drivers",
+      "severity": "High",
+      "description": "Checks \"Point and Print Restrictions: When installing drivers for a new connection\" = Show warning and elevation prompt (NoWarningNoElevationOnInstall = 0).",
+      "rationale": "Suppressing the warning and elevation prompt lets any user silently install printer drivers from a print server, the configuration that made PrintNightmare exploitable after the patch.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Printers > Point and Print Restrictions = Enabled with \"When installing drivers for a new connection\" = Show warning and elevation prompt."
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-11"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint",
+        "name": "NoWarningNoElevationOnInstall",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-SYS-062",
+      "title": "Point and Print shows a warning and elevation prompt when updating drivers",
+      "severity": "High",
+      "description": "Checks \"Point and Print Restrictions: When updating drivers for an existing connection\" = Show warning and elevation prompt (UpdatePromptSettings = 0).",
+      "rationale": "Silent driver updates from a print server let an attacker who controls (or impersonates) the server replace a driver with malicious code that runs as SYSTEM.",
+      "remediation": {
+        "text": "GPO: Computer Configuration > Administrative Templates > Printers > Point and Print Restrictions = Enabled with \"When updating drivers for an existing connection\" = Show warning and elevation prompt."
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.19"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "CM-6",
+          "CM-11"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint",
+        "name": "UpdatePromptSettings",
+        "operator": "eq",
+        "expected": 0,
+        "onMissing": "pass"
+      }
     }
   ]
 }

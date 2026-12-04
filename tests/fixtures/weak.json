@@ -153,7 +153,8 @@
       "EveryoneIncludesAnonymous": 0,
       "SCENoApplyLegacyAuditPolicy": 1,
       "NoLMHash": 1,
-      "LmCompatibilityLevel": 3
+      "LmCompatibilityLevel": 3,
+      "DisableDomainCreds": 0
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon": {
       "CachedLogonsCount": 4
@@ -301,6 +302,29 @@
     },
     "HKLM:\\SOFTWARE\\Policies\\Google\\Update": {
       "UpdateDefault": 0
+    },
+    "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Printers\\PointAndPrint": {
+      "RestrictDriverInstallationToAdministrators": 0,
+      "NoWarningNoElevationOnInstall": 1,
+      "UpdatePromptSettings": 2
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters": {
+      "RequireSignOrSeal": 0,
+      "SealSecureChannel": 0,
+      "SignSecureChannel": 0,
+      "RequireStrongKey": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LDAP": {
+      "LDAPClientIntegrity": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters": {
+      "EnableMDNS": 1
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\Tcpip_{3C9B7E0A-5B1D-4C1F-9E2A-7A1B2C3D4E5F}": {
+      "NetbiosOptions": 0
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\Tcpip_{8F4E2D1C-0B9A-4877-A6B5-C4D3E2F1A0B9}": {
+      "NetbiosOptions": 2
     }
   },
   "securityPolicy": {
@@ -454,7 +478,9 @@
         "AvailableSecurityProperties": [
           1,
           2
-        ]
+        ],
+        "CodeIntegrityPolicyEnforcementStatus": 0,
+        "UsermodeCodeIntegrityPolicyEnforcementStatus": 0
       }
     ],
     "root\\cimv2:Win32_LogicalDisk": [
@@ -464,7 +490,27 @@
         "FreeSpace": 9000000000
       }
     ],
-    "root\\cimv2:Win32_ShadowCopy": []
+    "root\\cimv2:Win32_ShadowCopy": [],
+    "root\\cimv2:Win32_Service": [
+      {
+        "Name": "EventLog",
+        "PathName": "C:\\Windows\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p",
+        "StartMode": "Auto",
+        "StartName": "NT AUTHORITY\\LocalService"
+      },
+      {
+        "Name": "VendorUpdater",
+        "PathName": "C:\\Program Files\\Vendor App\\Updater Service\\updater.exe /service",
+        "StartMode": "Auto",
+        "StartName": "LocalSystem"
+      },
+      {
+        "Name": "PrinterHelper",
+        "PathName": "\"C:\\ProgramData\\PrinterHelper\\helper.exe\"",
+        "StartMode": "Auto",
+        "StartName": "LocalSystem"
+      }
+    ]
   },
   "bitlocker": [
     {
@@ -474,6 +520,17 @@
       "VolumeStatus": "FullyDecrypted",
       "EncryptionMethod": "None",
       "KeyProtectors": []
+    },
+    {
+      "MountPoint": "D:",
+      "VolumeType": "FixedData",
+      "ProtectionStatus": "On",
+      "VolumeStatus": "FullyEncrypted",
+      "EncryptionMethod": "Aes128",
+      "KeyProtectors": [
+        "ExternalKey",
+        "RecoveryPassword"
+      ]
     }
   ],
   "tpm": {
@@ -611,5 +668,118 @@
       "HotFixId": "KB5034441",
       "InstalledOn": "2026-03-12T00:00:00"
     }
-  ]
+  ],
+  "fileAcls": {
+    "C:\\Windows\\System32\\svchost.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      }
+    ],
+    "C:\\Program Files\\Vendor App\\Updater Service\\updater.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      }
+    ],
+    "C:\\ProgramData\\PrinterHelper\\helper.exe": [
+      {
+        "Sid": "S-1-5-18",
+        "Identity": "NT AUTHORITY\\SYSTEM",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-544",
+        "Identity": "BUILTIN\\Administrators",
+        "Rights": "FullControl",
+        "RightsValue": 2032127,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-32-545",
+        "Identity": "BUILTIN\\Users",
+        "Rights": "ReadAndExecute, Synchronize",
+        "RightsValue": 1179817,
+        "AccessControlType": "Allow"
+      },
+      {
+        "Sid": "S-1-5-11",
+        "Identity": "NT AUTHORITY\\Authenticated Users",
+        "Rights": "Modify, Synchronize",
+        "RightsValue": 1245631,
+        "AccessControlType": "Allow"
+      }
+    ]
+  },
+  "firewallRules": [
+    {
+      "Name": "RemoteDesktop-UserMode-In-TCP",
+      "DisplayName": "Remote Desktop - User Mode (TCP-In)",
+      "Enabled": "True",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Any",
+      "Protocol": "TCP",
+      "LocalPort": [
+        "3389"
+      ],
+      "RemoteAddress": [
+        "Any"
+      ]
+    },
+    {
+      "Name": "FPS-SMB-In-TCP",
+      "DisplayName": "File and Printer Sharing (SMB-In)",
+      "Enabled": "True",
+      "Direction": "Inbound",
+      "Action": "Allow",
+      "Profile": "Private, Public",
+      "Protocol": "TCP",
+      "LocalPort": [
+        "445"
+      ],
+      "RemoteAddress": [
+        "Any"
+      ]
+    }
+  ],
+  "events": {
+    "Microsoft-Windows-BitLocker/BitLocker Management": []
+  }
 }

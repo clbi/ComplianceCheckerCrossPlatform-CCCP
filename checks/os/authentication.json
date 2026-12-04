@@ -301,6 +301,199 @@
           }
         ]
       }
+    },
+    {
+      "id": "WC-AUTH-010",
+      "title": "Secure channel data is always digitally encrypted or signed",
+      "severity": "Medium",
+      "description": "Checks \"Domain member: Digitally encrypt or sign secure channel data (always)\" (Netlogon RequireSignOrSeal = 1).",
+      "rationale": "The Netlogon secure channel carries computer account authentication and pass-through logons; unprotected traffic can be tampered with (cf. ZeroLogon, CVE-2020-1472).",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Domain member: Digitally encrypt or sign secure channel data (always) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8",
+          "SC-23"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "RequireSignOrSeal",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-011",
+      "title": "Secure channel data is digitally encrypted when possible",
+      "severity": "Medium",
+      "description": "Checks \"Domain member: Digitally encrypt secure channel data (when possible)\" (Netlogon SealSecureChannel = 1).",
+      "rationale": "Encrypting the Netlogon secure channel protects authentication data against disclosure on the network.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Domain member: Digitally encrypt secure channel data (when possible) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8(1)"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "SealSecureChannel",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-012",
+      "title": "Secure channel data is digitally signed when possible",
+      "severity": "Medium",
+      "description": "Checks \"Domain member: Digitally sign secure channel data (when possible)\" (Netlogon SignSecureChannel = 1).",
+      "rationale": "Signing the Netlogon secure channel prevents tampering with authentication traffic.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Domain member: Digitally sign secure channel data (when possible) = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "SignSecureChannel",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-013",
+      "title": "Secure channel requires a strong (Windows 2000 or later) session key",
+      "severity": "Medium",
+      "description": "Checks \"Domain member: Require strong (Windows 2000 or later) session key\" (Netlogon RequireStrongKey = 1).",
+      "rationale": "Weak 64-bit session keys make the secure channel easier to break; all supported domain controllers support 128-bit keys.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Domain member: Require strong (Windows 2000 or later) session key = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Netlogon\\Parameters",
+        "name": "RequireStrongKey",
+        "operator": "eq",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-014",
+      "title": "LDAP client requests signing",
+      "severity": "Medium",
+      "description": "Checks \"Network security: LDAP client signing requirements\" = Negotiate signing or Require signing (LDAPClientIntegrity >= 1).",
+      "rationale": "Unsigned LDAP traffic can be relayed or modified (LDAP relay attacks against AD, e.g. to add shadow credentials or change ACLs).",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network security: LDAP client signing requirements = Negotiate signing (or Require signing once all LDAP servers support it).",
+        "action": {
+          "type": "registry",
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LDAP",
+          "name": "LDAPClientIntegrity",
+          "value": 1,
+          "valueType": "DWord"
+        }
+      },
+      "references": {
+        "iso27002": [
+          "8.20",
+          "8.5"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "SC-8"
+        ]
+      },
+      "platforms": [
+        "Client",
+        "Server"
+      ],
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LDAP",
+        "name": "LDAPClientIntegrity",
+        "operator": "ge",
+        "expected": 1,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-AUTH-015",
+      "title": "Passwords and credentials for network authentication are not stored",
+      "severity": "Medium",
+      "description": "Checks \"Network access: Do not allow storage of passwords and credentials for network authentication\" (Lsa DisableDomainCreds = 1).",
+      "rationale": "Credentials saved in Credential Manager can be extracted by malware or an attacker with access to the user session and reused for lateral movement.",
+      "remediation": {
+        "text": "Computer Configuration > Windows Settings > Security Settings > Local Policies > Security Options > Network access: Do not allow storage of passwords and credentials for network authentication = Enabled."
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "IA-5(13)",
+          "IA-5"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa",
+        "name": "DisableDomainCreds",
+        "operator": "eq",
+        "expected": 1
+      }
     }
   ]
 }

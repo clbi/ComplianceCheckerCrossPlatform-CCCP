@@ -60,14 +60,17 @@ Scanning many computers? `wincompliance targets` builds the computer list (`serv
 
 ## Features
 
-- **882 automated checks** – 224 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
+- **900 automated checks** – 242 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
   policies on all three platforms), 323 for server software and 60 for Microsoft 365 / Entra ID / Azure tenants – plus
   86 manual ISO 27002 items. A scan runs only the checks for its OS (or tenant).
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
   ASR rules), SmartScreen, AutoRun, HVCI/VBS, Secure Boot, TPM, BitLocker, SChannel/TLS, firewall profiles,
-  SMBv1/signing, LLMNR/NetBIOS, RDP + NLA, WinRM, Remote Assistance, advanced audit policy, event log sizes,
-  PowerShell logging, PowerShell 2.0, time sync, Windows Update, OS end-of-life, patch age, services and more.
+  BitLocker recovery key escrow, SMBv1/signing, LLMNR/mDNS/NetBIOS, Netlogon secure channel, LDAP client signing,
+  PrintNightmare/Point and Print, application allowlisting (WDAC/AppLocker), Defender for Endpoint, log forwarding
+  (WEF or log agent), unquoted and writable service paths, RDP/SMB/WinRM firewall scope, RDP + NLA, WinRM, Remote
+  Assistance, advanced audit policy, event log sizes, PowerShell logging, PowerShell 2.0, time sync, Windows Update,
+  OS end-of-life, patch age, services and more.
 - **Linux coverage** (CIS Benchmark based; Ubuntu, Debian, RHEL family, SUSE, Fedora, Amazon Linux): kernel
   modules and mount options, kernel/network sysctl hardening, host firewall (ufw/firewalld/nftables/iptables),
   OpenSSH server, PAM password and lockout policy, accounts, sudo, file permissions, auditd rules, journald/rsyslog,

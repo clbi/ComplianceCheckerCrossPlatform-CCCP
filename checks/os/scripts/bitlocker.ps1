@@ -54,4 +54,40 @@ $common = @{ Category = 'Cryptography' }
                 -Message $(if ($bad.Count) { "Weaker method on: $(@($bad.MountPoint) -join ', ')" } else { 'All protected volumes use XTS-AES' })
         }
     }
+    $common + @{
+        Id          = 'WC-CRY-005'
+        Title       = 'BitLocker recovery key is backed up to AD DS or Entra ID'
+        Severity    = 'Medium'
+        Description = 'Checks that every BitLocker-protected fixed volume has a recovery password that has been escrowed: policy requires backup to AD DS before BitLocker is enabled (FVE OSActiveDirectoryBackup/OSRequireActiveDirectoryBackup = 1 for the OS drive, FDVActiveDirectoryBackup/FDVRequireActiveDirectoryBackup = 1 for data drives; Intune sets the same values), or the BitLocker Management event log records a successful backup to Entra ID (event 845) or AD DS (event 784).'
+        Rationale   = 'Without an escrowed recovery key a TPM or firmware change, forgotten PIN or disk move makes the data unrecoverable, and an unmanaged key cannot be rotated after it has been shown to a user.'
+        Remediation = 'GPO: BitLocker Drive Encryption > Operating System Drives (and Fixed Data Drives) > Choose how BitLocker-protected drives can be recovered = Enabled, Save BitLocker recovery information to AD DS + Do not enable BitLocker until recovery information is stored (Intune: Endpoint security > Disk encryption). Escrow an existing key: BackupToAAD-BitLockerKeyProtector or Backup-BitLockerKeyProtector -MountPoint C: -KeyProtectorId <id>.'
+        References  = @{ Iso27002 = @('8.24', '8.13'); CisControls = @('3.11', '11.1'); Nist = @('SC-12', 'CP-9') }
+        Test        = {
+            param($Provider, $Context, $Check)
+            $all = Get-WCBitLockerVolume $Provider
+            $vols = @($all | Where-Object { $_.VolumeType -in 'OperatingSystem', 'FixedData' -and $_.ProtectionStatus -eq 'On' })
+            if ($vols.Count -eq 0) { return New-WCTestResult -Status NotApplicable -Message 'No BitLocker-protected fixed volumes (see WC-CRY-002)' }
+            $expected = 'recovery password escrowed to AD DS or Entra ID'
+            $fve = 'HKLM:\SOFTWARE\Policies\Microsoft\FVE'
+            $events = @($Provider.GetEventRecords('Microsoft-Windows-BitLocker/BitLocker Management', @(845, 784), 20))
+            $logged = @(foreach ($e in $events) {
+                    $where = if ([int](Get-WCValue $e 'Id') -eq 845) { 'Entra ID' } else { 'AD DS' }
+                    $when = Get-WCValue $e 'TimeCreated'
+                    "backup to $where logged$(if ($when) { " $when" })"
+                }) | Select-Object -Unique
+            $ok = @(); $bad = @()
+            foreach ($v in $vols) {
+                $protectors = @($v.KeyProtectors | ForEach-Object { [string]$_ })
+                if ($protectors.Count -and -not ($protectors -match 'RecoveryPassword|^3$')) { $bad += "$($v.MountPoint) no recovery password protector ($($protectors -join ', '))"; continue }
+                $prefix = if ($v.VolumeType -eq 'OperatingSystem') { 'OS' } else { 'FDV' }
+                $backup = $Provider.GetRegistryValue($fve, "$($prefix)ActiveDirectoryBackup"); $require = $Provider.GetRegistryValue($fve, "$($prefix)RequireActiveDirectoryBackup")
+                $evidence = @($logged)
+                if ($null -ne $backup -and [int]$backup -eq 1 -and $null -ne $require -and [int]$require -eq 1) { $evidence += 'policy requires the key to be stored in AD DS before encryption' }
+                if ($evidence.Count) { $ok += "$($v.MountPoint) $($evidence -join '; ')" }
+                else { $bad += "$($v.MountPoint) no backup event and no policy requiring backup" }
+            }
+            if ($bad.Count) { return New-WCTestResult -Status Fail -Actual $bad -Expected $expected -Message "Recovery key not shown to be escrowed: $($bad -join '; ')" }
+            New-WCTestResult -Status Pass -Actual $ok -Expected $expected -Message ($ok -join '; ')
+        }
+    }
 )

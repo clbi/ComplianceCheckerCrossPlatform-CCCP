@@ -497,6 +497,69 @@ function New-WCWindowsProvider {
             }
         }
 
+        GetFirewallRules = {
+            # Rules of the effective (ActiveStore) firewall policy with their port and address filters, $null when unavailable.
+            Get-WCProviderCached $this 'fwrules' {
+                if (-not (Get-Command Get-NetFirewallRule -ErrorAction SilentlyContinue)) { return $null }
+                try {
+                    $rules = @(Get-NetFirewallRule -PolicyStore ActiveStore -ErrorAction Stop)
+                    $ports = @{}; $addresses = @{}; $apps = @{}; $svcs = @{}
+                    foreach ($f in @(Get-NetFirewallPortFilter -PolicyStore ActiveStore -ErrorAction Stop)) { $ports[$f.InstanceID] = $f }
+                    foreach ($f in @(Get-NetFirewallAddressFilter -PolicyStore ActiveStore -ErrorAction Stop)) { $addresses[$f.InstanceID] = $f }
+                    foreach ($f in @(Get-NetFirewallApplicationFilter -PolicyStore ActiveStore -ErrorAction SilentlyContinue)) { $apps[$f.InstanceID] = $f }
+                    foreach ($f in @(Get-NetFirewallServiceFilter -PolicyStore ActiveStore -ErrorAction SilentlyContinue)) { $svcs[$f.InstanceID] = $f }
+                    , @(foreach ($r in $rules) {
+                            $pf = $ports[$r.InstanceID]; $af = $addresses[$r.InstanceID]; $ap = $apps[$r.InstanceID]; $sv = $svcs[$r.InstanceID]
+                            [ordered]@{
+                                Name          = [string]$r.Name
+                                DisplayName   = [string]$r.DisplayName
+                                Enabled       = [string]$r.Enabled
+                                Direction     = [string]$r.Direction
+                                Action        = [string]$r.Action
+                                Profile       = [string]$r.Profile
+                                Protocol      = $(if ($pf) { [string]$pf.Protocol } else { 'Any' })
+                                LocalPort     = @($(if ($pf) { @($pf.LocalPort | ForEach-Object { [string]$_ }) } else { @('Any') }))
+                                RemoteAddress = @($(if ($af) { @($af.RemoteAddress | ForEach-Object { [string]$_ }) } else { @('Any') }))
+                                Program       = $(if ($ap) { [string]$ap.Program } else { 'Any' })
+                                Service       = $(if ($sv) { [string]$sv.Service } else { 'Any' })
+                            }
+                        })
+                }
+                catch { $null }
+            }
+        }
+
+        GetFileAcl = {
+            # Access rules of a file or folder (SIDs, rights, allow/deny), $null when it does not exist or cannot be read.
+            param([string]$Path)
+            $p = [Environment]::ExpandEnvironmentVariables($Path)
+            if (-not (Test-Path -LiteralPath $p)) { return $null }
+            try { $acl = Get-Acl -LiteralPath $p -ErrorAction Stop } catch { return $null }
+            , @(foreach ($r in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+                    $name = try { $r.IdentityReference.Translate([Security.Principal.NTAccount]).Value } catch { [string]$r.IdentityReference }
+                    [ordered]@{
+                        Sid               = [string]$r.IdentityReference
+                        Identity          = $name
+                        Rights            = [string]$r.FileSystemRights
+                        RightsValue       = [int64]$r.FileSystemRights
+                        AccessControlType = [string]$r.AccessControlType
+                        InheritOnly       = [bool](([int]$r.PropagationFlags) -band 2)
+                    }
+                })
+        }
+
+        GetEventRecords = {
+            # The newest events with the given ids from an event log (empty when the log does not exist or has none).
+            param([string]$LogName, [int[]]$Ids, [int]$MaxEvents)
+            if ($MaxEvents -le 0) { $MaxEvents = 50 }
+            try {
+                , @(Get-WinEvent -FilterHashtable @{ LogName = $LogName; Id = $Ids } -MaxEvents $MaxEvents -ErrorAction Stop | ForEach-Object {
+                        [ordered]@{ Id = [int]$_.Id; TimeCreated = $_.TimeCreated; Message = [string]$_.Message }
+                    })
+            }
+            catch { , @() }
+        }
+
         # ---- write methods: used only by remediation ----
         SetRegistryValue = {
             param([string]$Path, [string]$Name, $Value, [string]$Type)
