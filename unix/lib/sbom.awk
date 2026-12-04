@@ -169,7 +169,7 @@ function sbom_cyclonedx(    out, host, i, k, p) {
         ",\"serialNumber\":" json_str("urn:uuid:" sbom_uuid()) ",\"version\":1"
     out = out ",\n\"metadata\":{\"timestamp\":" json_str(STARTED) ",\"lifecycles\":[{\"phase\":\"operations\"}]" \
         ",\"tools\":{\"components\":[{\"type\":\"application\",\"name\":\"WinCompliance\",\"version\":" json_str(VERSION) \
-        ",\"externalReferences\":[{\"type\":\"vcs\",\"url\":\"https://github.com/clbi/WinCompliance\"}]}]}"
+        ",\"externalReferences\":[{\"type\":\"vcs\",\"url\":\"https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP\"}]}]}"
     p = cdx_prop("os", tv_text(p_os("Caption"))) cdx_prop("kernel", tv_text(p_os("Kernel"))) cdx_prop("architecture", tv_text(p_os("Architecture"))) \
         cdx_prop("domain", tv_text(p_os("Domain"))) cdx_prop("engine", "posix-sh") cdx_prop("provider", PROVIDER_NAME)
     out = out ",\"component\":{\"type\":\"device\",\"bom-ref\":\"host\",\"name\":" json_str(host) cdx_props(p) "}}"
@@ -217,7 +217,7 @@ function sbom_spdx(    out, host, safe, i, k, c, rels) {
     safe = host; gsub(/[^A-Za-z0-9.-]/, "-", safe)
     out = "{\"spdxVersion\":\"SPDX-2.3\",\"dataLicense\":\"CC0-1.0\",\"SPDXID\":\"SPDXRef-DOCUMENT\"" \
         ",\"name\":" json_str(host " installed software") \
-        ",\"documentNamespace\":" json_str("https://github.com/clbi/WinCompliance/spdx/" safe "-" sbom_uuid()) \
+        ",\"documentNamespace\":" json_str("https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP/spdx/" safe "-" sbom_uuid()) \
         ",\"creationInfo\":{\"created\":" json_str(STARTED) ",\"creators\":[" json_str("Tool: WinCompliance-" VERSION) "]}"
     out = out ",\n\"packages\":[\n" spdx_package("SPDXRef-Host", host, "", "NOASSERTION", "DEVICE", "", tv_text(p_os("Caption")))
     out = out ",\n" spdx_package("SPDXRef-OperatingSystem", sbom_os_name(), OS_VER, "NOASSERTION", "OPERATING_SYSTEM", "", tv_text(p_os("Caption")))

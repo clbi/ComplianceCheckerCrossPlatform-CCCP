@@ -20,7 +20,7 @@
     PrivateData          = @{
         PSData = @{
             Tags       = @('Security', 'Compliance', 'Hardening', 'ISO27002', 'CIS', 'Windows', 'macOS', 'Linux', 'Audit', 'Microsoft365', 'EntraID', 'Azure')
-            ProjectUri = 'https://github.com/clbi/WinCompliance'
+            ProjectUri = 'https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP'
         }
     }
 }

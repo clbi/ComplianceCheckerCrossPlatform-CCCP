@@ -338,7 +338,7 @@ function Invoke-WCScan {
     foreach ($r in $all | Where-Object { $_.Status -in 'Pass', 'Fail' }) { $w = $weights[$r.Severity]; $wTotal += $w; if ($r.Status -eq 'Pass') { $wPass += $w } }
 
     [pscustomobject][ordered]@{
-        Tool     = [ordered]@{ Name = 'WinCompliance'; Version = $script:WCVersion; Uri = 'https://github.com/clbi/WinCompliance' }
+        Tool     = [ordered]@{ Name = 'WinCompliance'; Version = $script:WCVersion; Uri = 'https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP' }
         Scan     = [ordered]@{
             Id = [guid]::NewGuid().ToString(); StartedAt = $started.ToString('o'); FinishedAt = $finished.ToString('o')
             DurationSeconds = [math]::Round(($finished - $started).TotalSeconds, 1)

@@ -98,7 +98,7 @@ function ConvertTo-WCFleetSummary {
     foreach ($g in $withData | Group-Object OS | Sort-Object Count -Descending) { $oses[[string]$g.Name] = $g.Count }
 
     [pscustomobject][ordered]@{
-        Tool     = [ordered]@{ Name = 'WinCompliance'; Version = $script:WCVersion; Uri = 'https://github.com/clbi/WinCompliance'; Kind = 'Fleet' }
+        Tool     = [ordered]@{ Name = 'WinCompliance'; Version = $script:WCVersion; Uri = 'https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP'; Kind = 'Fleet' }
         Fleet    = [ordered]@{
             Id = [guid]::NewGuid().ToString(); GeneratedAt = (Get-Date).ToString('o'); Source = $Source; FailOn = $FailOn
             Profiles = @($withData.Profile | Where-Object { $_ } | Select-Object -Unique)

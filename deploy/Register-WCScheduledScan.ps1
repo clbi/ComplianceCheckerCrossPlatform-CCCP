@@ -108,7 +108,7 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatt
 
 if ($PSCmdlet.ShouldProcess($TaskName, 'Register scheduled task')) {
     $null = Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
-        -Description 'Read-only WinCompliance security compliance scan (https://github.com/clbi/WinCompliance).' -Force
+        -Description 'Read-only WinCompliance security compliance scan (https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP).' -Force
     Write-Output "Registered scheduled task '$TaskName' ($Schedule $At, random delay $RandomDelayMinutes min). Tool: $taskTool"
     if ($RunNow) { Start-ScheduledTask -TaskName $TaskName; Write-Output ('Scan started. Log: ' + (Join-Path $InstallPath 'last-run.log')) }
 }
