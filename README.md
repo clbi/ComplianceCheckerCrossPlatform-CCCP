@@ -1,11 +1,26 @@
 # ComplianceCheckerCrossPlatform-CCCP
 
-CCCP is a command-line scanner that audits whether computers, servers and cloud environments are securely configured and hardened, without changing anything. It runs on Windows (including PowerShell 5.1), Linux and macOS. You can run it locally or across your whole fleet over WinRM/SSH. It covers everything from OS settings to AD, ADCS, databases, web servers and containers, as well as M365, Entra ID and Azure. Every check is mapped to ISO 27002, CIS and NIST and comes with concrete remediation advice. You get HTML reports for each computer and for the whole environment. It also checks software against end-of-life dates and produces SBOMs in CycloneDX/SPDX. It's modular, so you add new checks as simple JSON files, and you install it with a single command.
+**Know how well hardened every computer, server and cloud tenant you run really is, in minutes and without changing
+anything.**
 
-Modular, **read-only** security compliance auditing for Windows 10/11, Windows Server 2019+, **macOS and Linux**,
-common applications and **Microsoft 365 / Entra ID / Azure tenants**, written in PowerShell (the built-in Windows PowerShell 5.1 or PowerShell 7). Every check is mapped to **ISO/IEC 27002:2022** (with CIS Controls v8
-and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
-be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
+CCCP is a read-only command-line scanner that checks whether Windows, Linux and macOS computers, the server software
+on them and your Microsoft 365 / Entra ID / Azure tenant are securely configured. Each finding tells you what is wrong,
+why it matters, which ISO/IEC 27002:2022 control it belongs to and how to fix it, and the result is a clear HTML report
+you can hand to IT, management or an auditor.
+
+### Why CCCP
+
+- **One tool for the whole estate.** 911 automated checks for Windows, Linux, macOS, desktop applications, 40+ kinds of
+  server software and Microsoft 365 / Entra ID / Azure, in the same report format.
+- **Safe to run in production.** Scans only read. Nothing is changed unless you explicitly ask for remediation, and
+  even then it shows a dry run first and saves a rollback file.
+- **Nothing to deploy on the targets.** Windows uses its built-in PowerShell 5.1, Macs and Linux use only `sh` and
+  `awk`. No agents, no extra modules.
+- **Speaks the auditor's language.** Every check maps to ISO 27002, with CIS Controls v8 and NIST SP 800-53 references,
+  and the organisational controls that cannot be read from a computer appear as manual items, so the report covers all
+  93 controls.
+- **Easy to extend.** Checks are small JSON files. Add your own internal requirements next to the built-in ones
+  without touching the engine.
 
 ## Install with one line
 
@@ -44,6 +59,42 @@ as well (see *Quick start*).
 
 Scanning many computers? `wincompliance targets` builds the computer list (`servers.txt`) from Active Directory, see
 [Scanning many computers](#scanning-many-computers).
+
+## What you can do with it
+
+**Check one computer before it goes into production.** Run `wincompliance scan` on a new Windows server, Linux host or
+Mac and get a list of what is missing from your baseline, from BitLocker/FileVault/LUKS and firewall to SSH, sudo and
+audit logging, with a fix for each item.
+
+**Audit the whole fleet in one go.** `wincompliance targets` reads Active Directory and writes `servers.txt` with the
+enabled, recently active servers or clients you choose (by OU, platform or OS). `wincompliance remote` then scans
+them over WinRM, or Macs and Linux over SSH, and builds one fleet report with every computer, the most common
+findings and ISO 27002 status across the estate. Computers that are rarely online can scan themselves on a schedule
+(GPO, Intune, Jamf, cron) and deliver to a file share or Azure Blob for `merge`.
+
+**Review your Microsoft 365, Entra ID and Azure setup.** `wincompliance tenant` reads the tenant over the APIs (GET
+only) and checks Conditional Access and MFA, privileged roles, legacy authentication, Exchange Online (SPF, DKIM,
+DMARC, forwarding), SharePoint sharing, Intune compliance and Azure resources. The tenant shows up in the fleet report
+next to your computers. *This part is tested against fixture data but has not yet been run against a real tenant.*
+
+**Harden the servers that actually run your business.** Server software is detected and checked automatically: Active
+Directory (Kerberoasting, delegation, LAPS, Zerologon ...), AD Certificate Services (ESC1, ESC6, ESC8 ...), IIS, SQL Server,
+Exchange, nginx, Apache, PostgreSQL, MySQL, Docker, Kubernetes and many more.
+
+**Find software that is out of support.** Operating systems, Linux distributions, macOS versions and installed
+programs are compared against end-of-life dates, and patch age and pending security updates are reported.
+
+**Answer "what is installed where?".** `wincompliance sbom` writes a software bill of materials as CycloneDX 1.6 or
+SPDX 2.3 JSON, for one computer or for the whole fleet together with the scan. Feed it to your vulnerability
+management or keep it as evidence.
+
+**Prepare for an ISO 27001 audit or a customer questionnaire.** Filter the HTML report by ISO 27002 control, theme,
+severity or application, export the filtered view to CSV, or use JSON and SARIF to bring the results into other tools.
+Use the `baseline`, `high` or `iso27002` profile depending on how strict you need to be.
+
+**Add your own requirements.** Write a check as a JSON file (registry value, service state, sysctl, sshd setting,
+package ...) with its ISO mapping and remediation text, and it is picked up by the next scan. See
+[docs/ADDING-CHECKS.md](docs/ADDING-CHECKS.md).
 
 ## Features
 
