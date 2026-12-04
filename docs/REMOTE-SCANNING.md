@@ -341,6 +341,14 @@ genom att ange flera mappar: `--input \\srv\WinCompliance$\results,C:\reports\fl
 
 Med `-f json,html` (standard är `html`) skrivs även rapporter per dator i `hosts\`.
 
+### Skicka till CCCP Server
+
+Med `-ServerUrl https://cccp.example.com -EnrollmentToken <token>` skickar varje dator sin rapport (och SBOM med
+`-Format json,cyclonedx`) till [CCCP Server](https://github.com/clbi/CCCP-Server) efter skanningen, i stället för
+eller tillsammans med `-ResultPath`. Token sparas i `<InstallPath>\enrollment-token` (bara SYSTEM och
+administratörer) och behövs bara första gången; sedan används datorns egen nyckel. Se
+[CCCP-SERVER.md](CCCP-SERVER.md).
+
 ## Installera PowerShell 7 på målen (valfritt)
 
 Det här behövs inte längre: skanningen fungerar i den inbyggda Windows PowerShell 5.1. Vill ni ändå skanna

@@ -235,6 +235,13 @@ ansible-playbook -i inventory deploy/ansible/wincompliance.yml -e wincompliance_
 
 Playbooken installerar ingenting på målen utöver verktygsmappen (för schemat).
 
+### Skicka till CCCP Server
+
+`--server https://cccp.example.com --enrollment-token <token>` till `register-wincompliance-scan.sh` gör att varje
+skanning skickas till [CCCP Server](https://github.com/clbi/CCCP-Server) (med SBOM om `--format` har `cyclonedx`).
+Token sparas i `/etc/wincompliance/enrollment-token` (600) och behövs bara första gången. Kräver curl eller GNU wget.
+Se [CCCP-SERVER.md](CCCP-SERVER.md).
+
 ## SBOM (installerad programvara)
 
 `sudo sh unix/wincompliance.sh sbom --format all` skriver en SBOM över alla installerade paket (dpkg, rpm, apk,

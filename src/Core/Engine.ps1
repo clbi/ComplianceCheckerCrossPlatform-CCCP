@@ -346,7 +346,7 @@ function Invoke-WCScan {
             Filters = [ordered]@{ App = $appFilter; CheckId = @($CheckId); Control = @($Control); Category = @($Category); MinSeverity = $MinSeverity; SkipOS = [bool]$SkipOS }
         }
         Host     = [ordered]@{
-            ComputerName = $os.ComputerName; OS = $os.Caption; Version = $os.Version
+            ComputerName = $os.ComputerName; MachineId = [string](Get-WCValue $os 'MachineId'); OS = $os.Caption; Version = $os.Version
             Build = $(if ($family -eq 'Windows') { "$($os.Build).$($os.UBR)" } else { [string]$os.Build })
             DisplayVersion = $os.DisplayVersion; Edition = $os.EditionId; Platform = $context.Platform; Domain = $os.Domain; PartOfDomain = $os.PartOfDomain
             Family = $family; Distribution = $os.Distribution; Kernel = $os.Kernel; Architecture = $os.Architecture

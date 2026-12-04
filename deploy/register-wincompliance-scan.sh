@@ -21,6 +21,8 @@ NAME=wincompliance
 TOOL=
 RESULT_PATH=
 UPLOAD_URL=
+SERVER=
+ENROLL_TOKEN=
 SCAN_ARGS=
 FORMAT=json,html
 SCHEDULE=weekly
@@ -41,6 +43,9 @@ Usage: register-wincompliance-scan.sh [options]
   --tool PATH            Folder, .tar.gz or .zip with the tool (default: the folder above this script). Copied to the install folder.
   --result-path DIR      Folder or mounted share for the results (root must be able to write there).
   --upload-url URL       Azure Blob container URL with a SAS token (create/write permission only).
+  --server URL           CCCP Server to send results to (needs curl).
+  --enrollment-token T   The server's enrollment token, saved in /etc/wincompliance/enrollment-token (root only).
+                         Prefer WINCOMPLIANCE_ENROLLMENT_TOKEN, which is not shown in process lists.
   --scan-args "ARGS"     Scan options, e.g. "--profile baseline" (see: sh unix/wincompliance.sh help).
   --format LIST          Report formats, comma separated (default json,html; json is always included).
                          Add cyclonedx and/or spdx to also deliver an SBOM of the computer.
@@ -64,6 +69,8 @@ while [ $# -gt 0 ]; do
         --tool) need_value "$@"; TOOL=$2; shift 2 ;;
         --result-path) need_value "$@"; RESULT_PATH=$2; shift 2 ;;
         --upload-url) need_value "$@"; UPLOAD_URL=$2; shift 2 ;;
+        --server) need_value "$@"; SERVER=$2; shift 2 ;;
+        --enrollment-token) need_value "$@"; ENROLL_TOKEN=$2; shift 2 ;;
         --scan-args) need_value "$@"; SCAN_ARGS=$2; shift 2 ;;
         --format) need_value "$@"; FORMAT=$2; shift 2 ;;
         --schedule) need_value "$@"; SCHEDULE=$2; shift 2 ;;
@@ -114,7 +121,7 @@ if [ "$UNREGISTER" -eq 1 ]; then
     exit 0
 fi
 
-[ -n "$RESULT_PATH" ] || [ -n "$UPLOAD_URL" ] || die "give --result-path and/or --upload-url."
+[ -n "$RESULT_PATH" ] || [ -n "$UPLOAD_URL" ] || [ -n "$SERVER" ] || die "give --result-path, --upload-url and/or --server."
 case "$SCHEDULE" in daily|weekly) ;; *) die "--schedule must be daily or weekly" ;; esac
 case "$DAY" in [1-7]) ;; *) die "--day must be 1-7" ;; esac
 echo "$AT" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || die "--at must be HH:MM"
@@ -165,6 +172,7 @@ q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
         echo "# Written by register-wincompliance-scan.sh"
         echo "RESULT_PATH=$(q "$RESULT_PATH")"
         echo "UPLOAD_URL=$(q "$UPLOAD_URL")"
+        echo "SERVER=$(q "$SERVER")"
         echo "SCAN_ARGS=$(q "$SCAN_ARGS")"
         echo "FORMAT=$(q "$FORMAT")"
         echo "TIMEOUT=$(q "$TIMEOUT")"
@@ -172,6 +180,13 @@ q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
     } > "$CONF"
 )
 chmod 600 "$CONF"
+
+[ -n "$ENROLL_TOKEN" ] || ENROLL_TOKEN=${WINCOMPLIANCE_ENROLLMENT_TOKEN:-}
+if [ -n "$ENROLL_TOKEN" ]; then
+    # The scan runs as root, whose upload keys live in /etc/wincompliance; the token is kept next to them.
+    (umask 077; mkdir -p /etc/wincompliance && printf '%s\n' "$ENROLL_TOKEN" > /etc/wincompliance/enrollment-token)
+    chmod 600 /etc/wincompliance/enrollment-token
+fi
 
 RUNNER="$INSTALL_DIR/run-scan.sh"
 cat > "$RUNNER" <<'EOF'
@@ -186,6 +201,7 @@ fi
 set -- --tool "$DIR/tool" --timeout "$TIMEOUT" --format "$FORMAT"
 [ -n "$RESULT_PATH" ] && set -- "$@" --result-path "$RESULT_PATH"
 [ -n "$UPLOAD_URL" ] && set -- "$@" --upload-url "$UPLOAD_URL"
+[ -n "${SERVER:-}" ] && set -- "$@" --server "$SERVER"
 [ -n "$SCAN_ARGS" ] && set -- "$@" --scan-args "$SCAN_ARGS"
 /bin/sh "$DIR/tool/deploy/wincompliance-host-scan.sh" "$@" > "$DIR/last-run.log" 2>&1
 code=$?

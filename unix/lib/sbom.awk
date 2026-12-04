@@ -171,7 +171,7 @@ function sbom_cyclonedx(    out, host, i, k, p) {
         ",\"tools\":{\"components\":[{\"type\":\"application\",\"name\":\"WinCompliance\",\"version\":" json_str(VERSION) \
         ",\"externalReferences\":[{\"type\":\"vcs\",\"url\":\"https://github.com/clbi/ComplianceCheckerCrossPlatform-CCCP\"}]}]}"
     p = cdx_prop("os", tv_text(p_os("Caption"))) cdx_prop("kernel", tv_text(p_os("Kernel"))) cdx_prop("architecture", tv_text(p_os("Architecture"))) \
-        cdx_prop("domain", tv_text(p_os("Domain"))) cdx_prop("engine", "posix-sh") cdx_prop("provider", PROVIDER_NAME)
+        cdx_prop("domain", tv_text(p_os("Domain"))) cdx_prop("machineId", tv_text(p_os("MachineId"))) cdx_prop("engine", "posix-sh") cdx_prop("provider", PROVIDER_NAME)
     out = out ",\"component\":{\"type\":\"device\",\"bom-ref\":\"host\",\"name\":" json_str(host) cdx_props(p) "}}"
     p = cdx_prop("family", FAMILY) cdx_prop("build", tv_text(p_os("Build"))) cdx_prop("kernel", tv_text(p_os("Kernel"))) \
         cdx_prop("architecture", tv_text(p_os("Architecture")))

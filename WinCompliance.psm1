@@ -21,5 +21,6 @@ Export-ModuleMember -Function @(
     'New-WCWindowsProvider', 'New-WCLocalProvider', 'New-WCMockProvider', 'New-WCTenantProvider', 'New-WCTestResult', 'Invoke-WCTest',
     'Test-WCOperator', 'Get-WCParameter', 'Invoke-WCCheck',
     'Get-WCTargetList', 'Get-WCADComputer', 'Export-WCTargetFile', 'New-WCToolPackage', 'Invoke-WCRemoteScan', 'Install-WCRemotePwsh',
-    'Invoke-WCFleetMerge', 'Import-WCFleetResult', 'ConvertTo-WCFleetSummary', 'Export-WCFleetReport', 'Get-WCFleetExitCode', 'New-WCFleetHost'
+    'Invoke-WCFleetMerge', 'Import-WCFleetResult', 'ConvertTo-WCFleetSummary', 'Export-WCFleetReport', 'Get-WCFleetExitCode', 'New-WCFleetHost',
+    'Send-WCServerReport', 'Get-WCReportIdentity', 'Get-WCServerUploadFile'
 )

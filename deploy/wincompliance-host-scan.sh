@@ -1,9 +1,13 @@
 #!/bin/sh
 # Runs a WinCompliance scan on this macOS or Linux computer and delivers the result - the POSIX sh counterpart
-# of Invoke-WCHostScan.ps1. Needs nothing but the base system (sh, awk; curl for --upload-url; unzip for a .zip).
+# of Invoke-WCHostScan.ps1. Needs nothing but the base system (sh, awk; curl for --upload-url and --server;
+# unzip for a .zip).
 #
 #   * to a folder or mounted share   (--result-path /mnt/share/results)
 #   * to Azure Blob Storage          (--upload-url 'https://<account>.blob.core.windows.net/<container>?<SAS>')
+#   * to CCCP Server                 (--server https://cccp.example.com; registers itself the first time with the
+#                                     enrollment token from WINCOMPLIANCE_ENROLLMENT_TOKEN or
+#                                     /etc/wincompliance/enrollment-token, then uses its own upload key)
 #
 # Used by the launchd / systemd / cron job from register-wincompliance-scan.sh, by deployment tools (Ansible,
 # Jamf, Intune shell scripts ...) and by hand. <COMPUTER>.status.json is delivered on every run, also when the
@@ -17,7 +21,7 @@
 #   sudo sh wincompliance-host-scan.sh --upload-url 'https://acct.blob.core.windows.net/wincompliance?sv=...' --scan-args '--profile baseline'
 set -u
 
-TOOL=; RESULT_PATH=; UPLOAD_URL=; SCAN_ARGS=; FORMAT=json,html; TIMEOUT=1800; NAME=
+TOOL=; RESULT_PATH=; UPLOAD_URL=; SERVER=; SCAN_ARGS=; FORMAT=json,html; TIMEOUT=1800; NAME=
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
 usage() {
@@ -27,6 +31,7 @@ Usage: wincompliance-host-scan.sh [options]
   --tool PATH          Folder, .tar.gz/.tgz or .zip with the tool (default: the folder above this script).
   --result-path DIR    Folder or mounted share for <COMPUTER>.json/.html/.status.json.
   --upload-url URL     Azure Blob container URL with a SAS token (create/write permission only; needs curl).
+  --server URL         CCCP Server to send the report (and SBOM) to (needs curl).
   --scan-args "ARGS"   Options for the scan, e.g. "--profile baseline --app none".
   --format LIST        Report formats, comma separated (default json,html; json is always included).
                        Add cyclonedx and/or spdx to also deliver an SBOM (<NAME>.cdx.json / <NAME>.spdx.json).
@@ -41,6 +46,7 @@ while [ $# -gt 0 ]; do
         --tool) need_value "$@"; TOOL=$2; shift 2 ;;
         --result-path) need_value "$@"; RESULT_PATH=$2; shift 2 ;;
         --upload-url) need_value "$@"; UPLOAD_URL=$2; shift 2 ;;
+        --server) need_value "$@"; SERVER=$2; shift 2 ;;
         --scan-args) need_value "$@"; SCAN_ARGS=$2; shift 2 ;;
         --format) need_value "$@"; FORMAT=$2; shift 2 ;;
         --timeout) need_value "$@"; TIMEOUT=$2; shift 2 ;;
@@ -136,13 +142,27 @@ if [ -z "$MESSAGE" ]; then
         STATUS=Completed
         if [ -n "$SBOM_FORMATS" ]; then
             # The SBOM is a step of its own: a failure here does not change the scan result.
-            (cd "$TOOLDIR" && exec sh unix/wincompliance.sh sbom --format "$SBOM_FORMATS" --output "$OUT" --name result --silent) >> "$WORK/output" 2>&1 ||
+            # An offline scan of a machine description (--data, for tests) gets the SBOM of the same description.
+            # shellcheck disable=SC2086
+            set -- $SCAN_ARGS; SBOM_DATA=
+            while [ $# -gt 0 ]; do [ "$1" = --data ] && [ $# -gt 1 ] && SBOM_DATA=$2; shift; done
+            (cd "$TOOLDIR" && exec sh unix/wincompliance.sh sbom ${SBOM_DATA:+--data "$SBOM_DATA"} --format "$SBOM_FORMATS" --output "$OUT" --name result --silent) >> "$WORK/output" 2>&1 ||
                 MESSAGE="No SBOM was written: $(tail -c 500 "$WORK/output" | tr '\n' ' ')"
         fi
         if [ -n "$RESULT_PATH$UPLOAD_URL" ]; then
             for f in "$OUT"/result.*; do
                 deliver "$f" "$NAME.${f##*/result.}" || { STATUS=Failed; MESSAGE="Delivery failed for ${f##*/}. $MESSAGE"; }
             done
+        fi
+        if [ -n "$SERVER" ]; then
+            set --
+            for f in "$OUT/result.json" "$OUT/result.cdx.json" "$OUT/result.spdx.json"; do [ -f "$f" ] && set -- "$@" "$f"; done
+            if (cd "$TOOLDIR" && exec sh unix/wincompliance.sh upload "$@" --server "$SERVER") > "$WORK/upload" 2>&1; then
+                DELIVERED="$DELIVERED
+  -> $SERVER"
+            else
+                STATUS=Failed; MESSAGE="Delivery to $SERVER failed: $(tail -c 1000 "$WORK/upload" | tr '\n' ' ') $MESSAGE"
+            fi
         fi
     else
         MESSAGE="The scan produced no result (exit code $EXITCODE). Output: $(tail -c 2000 "$WORK/output" | tr '\n' ' ')"

@@ -24,6 +24,18 @@ function ConvertTo-WCNativeRegistryPath {
     return "Registry::$c"
 }
 
+function Get-WCWindowsMachineId {
+    <#
+    .SYNOPSIS
+    Stable id of this computer for CCCP Server: the SMBIOS system UUID, or the Windows MachineGuid when the
+    firmware gives none (all zeros or all F's on some virtual machines and white-box computers). Lower case.
+    #>
+    $uuid = try { [string](Get-CimInstance -ClassName Win32_ComputerSystemProduct -ErrorAction Stop).UUID } catch { '' }
+    if ($uuid -and $uuid -notmatch '^[0-]+$' -and $uuid -notmatch '^[Ff-]+$') { return $uuid.ToLowerInvariant() }
+    $guid = try { [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid -ErrorAction Stop).MachineGuid } catch { '' }
+    return $guid.ToLowerInvariant()
+}
+
 function New-WCWindowsProvider {
     <#
     .SYNOPSIS
@@ -45,9 +57,11 @@ function New-WCWindowsProvider {
                 $os = Get-CimInstance -ClassName Win32_OperatingSystem
                 $cs = Get-CimInstance -ClassName Win32_ComputerSystem
                 $cv = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+                $machineId = Get-WCWindowsMachineId
                 $display = if ($cv.PSObject.Properties['DisplayVersion']) { $cv.DisplayVersion } elseif ($cv.PSObject.Properties['ReleaseId']) { $cv.ReleaseId } else { '' }
                 [ordered]@{
                     ComputerName       = $env:COMPUTERNAME
+                    MachineId          = $machineId
                     Caption            = $os.Caption
                     Version            = $os.Version
                     Build              = [int]$os.BuildNumber

@@ -239,9 +239,11 @@ function os_load(    p, i, k, n, lines, kv, major, names, dom, sw, a, target, gr
         if (p != "") for (i = 1; i <= JN[p]; i++) { k = JK[p, i]; os_set(k, jtyped(p SUBSEP k)) }
         if (!("isserver" in OS)) os_set("IsServer", tv_b(tv_num(OS["producttype"]) != 1))
         if (!("isdomaincontroller" in OS)) os_set("IsDomainController", tv_b(tv_num(OS["producttype"]) == 2))
+        if (!("machineid" in OS)) os_set("MachineId", machine_id())
         return
     }
     os_set("ComputerName", "s" host_name())
+    os_set("MachineId", machine_id())
     os_set("Kernel", "s" p_first("uname", "-r")); os_set("Architecture", "s" p_first("uname", "-m"))
     os_set("IsDomainController", "b0")
     if (FAMILY == "macOS") {
@@ -286,6 +288,28 @@ function os_load(    p, i, k, n, lines, kv, major, names, dom, sw, a, target, gr
     os_set("DistributionLike", ("ID_LIKE" in rel) ? "s" rel["ID_LIKE"] : "z")
     os_set("IsServer", tv_b(!graphical)); os_set("ProductType", graphical ? "n1" : "n3")
     os_set("PartOfDomain", tv_b(dom != "")); os_set("Domain", (dom != "") ? "s" dom : "z")
+}
+
+# Stable id of this computer, sent to CCCP Server so a renamed or re-imaged computer keeps (or gets) the right
+# identity: IOPlatformUUID on macOS, /etc/machine-id on Linux. "z" when it cannot be read.
+function machine_id(    n, lines, i, v) {
+    if (FAMILY == "macOS") {
+        if (p_run3("ioreg", "-rd1", "-c", "IOPlatformExpertDevice") && CMD_EXIT == 0) {
+            n = split(CMD_OUT, lines, "\n")
+            for (i = 1; i <= n; i++) if (lines[i] ~ /"IOPlatformUUID"/) { v = lines[i]; sub(/^.*=[ \t]*"/, "", v); sub(/".*$/, "", v); return machine_id_norm(v) }
+        }
+        return "z"
+    }
+    n = p_lines("/etc/machine-id", lines)
+    if (n < 1) { ERR = ""; n = p_lines("/var/lib/dbus/machine-id", lines) }
+    ERR = ""
+    return (n >= 1) ? machine_id_norm(lines[1]) : "z"
+}
+
+function machine_id_norm(v) {
+    v = tolower(trim(v))
+    if (length(v) < 16 || v !~ /^[0-9a-f-]+$/ || v ~ /^[0-]+$/ || v ~ /^[f-]+$/) return "z"
+    return "s" v
 }
 
 function host_name(    h) {
