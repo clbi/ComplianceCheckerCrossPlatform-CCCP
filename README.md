@@ -7,21 +7,6 @@ common applications and **Microsoft 365 / Entra ID / Azure tenants**, written in
 and NIST SP 800-53 references where natural), and the organisational, people and physical controls that cannot
 be verified from an endpoint are listed as **manual** items so the report covers all 93 controls.
 
-> **Svenska:** WinCompliance är ett kommandoradsverktyg som granskar att en Windows-, Mac- eller Linuxdator och dess
-> applikationer är säkert installerade och härdade. Varje kontroll är kopplad till ISO/IEC 27002:2022; organisatoriska kontroller
-> listas som manuella. Nya kontroller och applikationer läggs till genom att lägga till en fil. På Windows räcker den
-> inbyggda Windows PowerShell 5.1 – PowerShell 7 behöver inte installeras.
-> Resultatet kan exporteras som konsol, JSON, CSV, SARIF och en interaktiv HTML-rapport.
-> Många servrar och klienter kan skannas på en gång över WinRM, eller skanna sig själva via GPO/Intune och
-> leverera till en filresurs – se [docs/REMOTE-SCANNING.md](docs/REMOTE-SCANNING.md). Mac- och Linuxdatorer skannas
-> över SSH eller med schemalagd självskanning (launchd, systemd, cron, Ansible, Jamf/Intune) utan att något
-> behöver installeras på dem: Mac/Linux-delen är skriven i POSIX sh och awk – se [docs/MAC-LINUX.md](docs/MAC-LINUX.md).
-> **Installera med en rad:** `irm https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.ps1 | iex` (Windows)
-> eller `curl -fsSL https://raw.githubusercontent.com/clbi/ComplianceCheckerCrossPlatform-CCCP/main/install.sh | sudo sh` (macOS/Linux).
-> `wincompliance targets` hämtar lämpliga servrar och klienter ur Active Directory till `servers.txt`.
-> Microsoft 365, Entra ID och Azure granskas över Microsofts API:er (bara läsning) och redovisas i samma rapporter
-> och fleet-rapport som datorerna – se [docs/M365-AZURE.md](docs/M365-AZURE.md).
-
 ## Install with one line
 
 **Windows** (PowerShell 5.1 or 7; as administrator for all users, otherwise just for you):
