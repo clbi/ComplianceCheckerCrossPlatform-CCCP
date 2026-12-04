@@ -195,6 +195,37 @@
           5
         ]
       }
+    },
+    {
+      "id": "WC-OFF-007",
+      "title": "Office: ActiveX controls are disabled in documents",
+      "severity": "High",
+      "description": "Checks the Office policy \"Disable All ActiveX\" (Common\\Security DisableAllActiveX = 1).",
+      "rationale": "ActiveX controls in documents were the delivery mechanism for MSHTML exploits such as CVE-2021-40444 and the Storm-0978 chain CVE-2023-36884; with ActiveX disabled such documents cannot load the control.",
+      "remediation": {
+        "text": "Office ADMX: Microsoft Office 2016 > Security Settings > Disable All ActiveX = Enabled (HKCU\\Software\\Policies\\Microsoft\\Office\\Common\\Security\\DisableAllActiveX = 1)."
+      },
+      "references": {
+        "iso27002": [
+          "8.7",
+          "8.19"
+        ],
+        "cisControls": [
+          "10.5",
+          "2.7"
+        ],
+        "nist": [
+          "SI-3",
+          "CM-7"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\Common\\Security",
+        "name": "DisableAllActiveX",
+        "operator": "eq",
+        "expected": 1
+      }
     }
   ]
 }

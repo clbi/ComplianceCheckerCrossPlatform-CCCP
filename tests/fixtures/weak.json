@@ -325,6 +325,9 @@
     },
     "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\Tcpip_{8F4E2D1C-0B9A-4877-A6B5-C4D3E2F1A0B9}": {
       "NetbiosOptions": 2
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\Common\\Security": {
+      "DisableAllActiveX": 0
     }
   },
   "securityPolicy": {
@@ -413,6 +416,10 @@
     "WinHttpAutoProxySvc": {
       "Status": "Stopped",
       "StartType": "Disabled"
+    },
+    "WebClient": {
+      "Status": "Running",
+      "StartType": "Manual"
     }
   },
   "features": {
@@ -584,6 +591,16 @@
       "Name": "PuTTY release 0.76 (64-bit)",
       "Version": "0.76.0.0",
       "Publisher": "Simon Tatham"
+    },
+    {
+      "Name": "Microsoft .NET Runtime - 8.0.11 (x64)",
+      "Version": "8.0.11",
+      "Publisher": "Microsoft Corporation"
+    },
+    {
+      "Name": "Python 3.10.11 (64-bit)",
+      "Version": "3.10.11150.0",
+      "Publisher": "Python Software Foundation"
     }
   ],
   "users": [

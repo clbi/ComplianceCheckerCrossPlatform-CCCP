@@ -282,6 +282,35 @@
         "pattern": "ErrorReportValve[^>]*showServerInfo=\"false\"",
         "expected": true
       }
+    },
+    {
+      "id": "WC-TOM-009",
+      "title": "The Tomcat default servlet is read-only (CVE-2025-24813)",
+      "severity": "High",
+      "description": "Reads web.xml and fails when the DefaultServlet has the init-param readonly = false, which enables HTTP PUT and DELETE.",
+      "rationale": "A writable default servlet lets clients upload files: CVE-2025-24813 (partial PUT, remote code execution with file session persistence, exploited in 2025) and CVE-2024-50379/56337 build on it. Upgrading fixes those bugs, but write access over HTTP is rarely needed.",
+      "remediation": {
+        "text": "Remove the readonly init-param (or set it to true) for the default servlet in conf/web.xml, set allowPartialPut = false, restart Tomcat and upgrade to 9.0.99, 10.1.35, 11.0.3 or later."
+      },
+      "references": {
+        "iso27002": [
+          "8.9",
+          "8.8",
+          "8.26"
+        ],
+        "cisControls": [
+          "4.1",
+          "16.1"
+        ],
+        "nist": [
+          "CM-7",
+          "SI-2"
+        ]
+      },
+      "test": {
+        "type": "script",
+        "function": "tom_009"
+      }
     }
   ]
 }

@@ -692,6 +692,166 @@
         "operator": "ge",
         "expected": 1
       }
+    },
+    {
+      "id": "WC-ADDS-023",
+      "title": "Group Policy Preferences in SYSVOL contain no passwords (MS14-025)",
+      "severity": "Critical",
+      "description": "Searches the Group Policy Preferences XML files in SYSVOL (Groups, Services, ScheduledTasks, DataSources, Drives) for a non-empty cpassword attribute.",
+      "rationale": "GPP passwords are encrypted with an AES key that Microsoft published, so any domain user who can read SYSVOL can decrypt them (MS14-025, CVE-2014-1812). Old preference items survive the patch and are still a common path to local or domain admin.",
+      "remediation": {
+        "text": "Delete the preference items that set passwords (local users, services, scheduled tasks, mapped drives, data sources), change every password that was stored, and use Windows LAPS for local administrator passwords. Find leftovers with: findstr /S /I cpassword \\\\<domain>\\SYSVOL\\<domain>\\Policies\\*.xml",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "5.17",
+          "8.5",
+          "8.2"
+        ],
+        "cisControls": [
+          "3.11",
+          "5.2"
+        ],
+        "nist": [
+          "IA-5(1)",
+          "IA-5(7)"
+        ],
+        "other": [
+          "Microsoft MS14-025 (KB2962486)"
+        ]
+      },
+      "test": {
+        "type": "fileLine",
+        "paths": [
+          "%SystemRoot%\\SYSVOL\\domain\\Policies\\*\\Machine\\Preferences\\*\\*.xml",
+          "%SystemRoot%\\SYSVOL\\domain\\Policies\\*\\User\\Preferences\\*\\*.xml"
+        ],
+        "pattern": "cpassword=\"[^\"]+\"",
+        "expected": false,
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-025",
+      "title": "Anonymous LDAP operations are not allowed (dSHeuristics)",
+      "severity": "High",
+      "description": "Checks that the 7th character of dSHeuristics on CN=Directory Service,CN=Windows NT,CN=Services in the configuration partition is not 2 (fLDAPBlockAnonOps off), which would let anonymous users search the directory.",
+      "rationale": "Anonymous LDAP lets anyone on the network enumerate users, groups and computers without credentials, which feeds password spraying and targeted attacks.",
+      "remediation": {
+        "text": "Clear the 7th character of dSHeuristics (ADSI Edit > Configuration > CN=Services > CN=Windows NT > CN=Directory Service > dSHeuristics), e.g. 0000002 -> 0000000, and remove ANONYMOUS LOGON from directory ACLs it was granted on.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.3",
+          "5.15",
+          "8.20"
+        ],
+        "cisControls": [
+          "3.3"
+        ],
+        "nist": [
+          "AC-14",
+          "AC-3"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "configuration",
+        "filter": "(&(objectClass=nTDSService)(cn=Directory Service))",
+        "property": "dSHeuristics",
+        "operator": "notMatch",
+        "expected": "^.{6}2",
+        "onMissing": "pass"
+      }
+    },
+    {
+      "id": "WC-ADDS-026",
+      "title": "No service account is limited to RC4 Kerberos encryption",
+      "severity": "High",
+      "description": "Lists enabled user accounts with a service principal name whose msDS-SupportedEncryptionTypes allows RC4 but neither AES128 nor AES256.",
+      "rationale": "Service tickets encrypted with RC4 use the unsalted NT hash of the account password and can be cracked offline far faster than AES tickets (Kerberoasting). Microsoft is removing RC4 as a default Kerberos encryption type (CVE-2022-37966 hardening, RC4 deprecation in 2026), so RC4-only accounts will also stop working.",
+      "remediation": {
+        "text": "Set msDS-SupportedEncryptionTypes to 24 (AES128 + AES256) or 28 on each listed account (Set-ADUser <name> -KerberosEncryptionType AES128,AES256), reset its password so AES keys are created, and use long random passwords or group managed service accounts.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24",
+          "5.17"
+        ],
+        "cisControls": [
+          "3.10",
+          "5.2"
+        ],
+        "nist": [
+          "IA-5(1)",
+          "SC-13"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "domain",
+        "filter": "(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(servicePrincipalName=*)(!(sAMAccountName=krbtgt))(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.803:=4)(!(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.804:=24)))",
+        "property": "Count",
+        "list": "sAMAccountName",
+        "operator": "eq",
+        "expected": 0
+      }
+    },
+    {
+      "id": "WC-ADDS-027",
+      "title": "Schannel does not map certificates by UPN only (CVE-2022-26931)",
+      "severity": "High",
+      "description": "Checks that Schannel CertificateMappingMethods on the domain controller does not include UPN mapping (0x4). Not set = the secure default (0x18) after the May 2022 updates.",
+      "rationale": "Weak UPN-based certificate mapping for TLS client authentication (LDAPS, IIS) lets a certificate issued for one principal be mapped to another account, the Schannel side of Certifried (CVE-2022-26923/26931).",
+      "remediation": {
+        "text": "Remove the CertificateMappingMethods value from HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\Schannel (default 0x18), or set it without the 0x4 bit, see Microsoft KB5014754.",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.5",
+          "8.24"
+        ],
+        "cisControls": [
+          "3.10"
+        ],
+        "nist": [
+          "IA-5(2)",
+          "SC-17"
+        ],
+        "other": [
+          "Microsoft KB5014754"
+        ]
+      },
+      "test": {
+        "type": "registry",
+        "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\Schannel",
+        "name": "CertificateMappingMethods",
+        "operator": "notIn",
+        "expected": [
+          4,
+          5,
+          6,
+          7,
+          12,
+          13,
+          14,
+          15,
+          20,
+          21,
+          22,
+          23,
+          28,
+          29,
+          30,
+          31
+        ],
+        "onMissing": "pass"
+      }
     }
   ]
 }

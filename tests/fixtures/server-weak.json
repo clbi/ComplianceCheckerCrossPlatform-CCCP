@@ -86,7 +86,10 @@
       "InterfaceFlags": 1089
     },
     "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CertSvc\\Configuration\\Example-Issuing-CA\\PolicyModules\\CertificateAuthority_MicrosoftDefault.Policy": {
-      "EditFlags": 1376590
+      "EditFlags": 1376590,
+      "DisableExtensionList": [
+        "1.3.6.1.4.1.311.25.2"
+      ]
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL13.MSSQLSERVER\\MSSQLServer": {
       "LoginMode": 2,
@@ -98,6 +101,9 @@
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL13.MSSQLSERVER\\Setup": {
       "Version": "13.0.6300.2"
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\Schannel": {
+      "CertificateMappingMethods": 4
     }
   },
   "services": {
@@ -325,13 +331,38 @@
         "sAMAccountName": "krbtgt",
         "pwdLastSet": "2019-03-01T08:00:00"
       }
+    ],
+    "configuration|(&(objectClass=nTDSService)(cn=Directory Service))": [
+      {
+        "dSHeuristics": "0000002"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(servicePrincipalName=*)(!(sAMAccountName=krbtgt))(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.803:=4)(!(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.804:=24)))": [
+      {
+        "sAMAccountName": "svc-legacy-sql"
+      }
+    ],
+    "domain|(objectSid=S-1-5-32-554)": [
+      {
+        "cn": "Pre-Windows 2000 Compatible Access",
+        "member": [
+          "CN=S-1-5-11,CN=ForeignSecurityPrincipals,DC=corp,DC=example,DC=com",
+          "CN=S-1-5-7,CN=ForeignSecurityPrincipals,DC=corp,DC=example,DC=com"
+        ]
+      }
+    ],
+    "configuration|(&(objectClass=pKICertificateTemplate)(msPKI-Enrollment-Flag:1.2.840.113556.1.4.803:=524288))": [
+      {
+        "cn": "UserNoSidExt"
+      }
     ]
   },
   "fileContent": {
     "%ProgramData%\\ssh\\sshd_config": "#PasswordAuthentication yes\nPermitEmptyPasswords yes\nMaxAuthTries 10\nLogLevel QUIET\nCiphers aes128-cbc,3des-cbc,aes256-ctr\nMACs hmac-sha1,hmac-md5\nBanner none\nSubsystem sftp sftp-server.exe",
     "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.applicationHost>\n    <applicationPools>\n      <add name=\"DefaultAppPool\" />\n      <add name=\"Legacy\"><processModel identityType=\"LocalSystem\" /></add>\n    </applicationPools>\n    <sites>\n      <site name=\"Default Web Site\" id=\"1\">\n        <bindings><binding protocol=\"https\" bindingInformation=\"*:443:\" /></bindings>\n        <logFile enabled=\"false\" />\n      </site>\n      <site name=\"FTP\" id=\"2\">\n        <bindings><binding protocol=\"ftp\" bindingInformation=\"*:21:\" /></bindings>\n        <ftpServer><security><ssl controlChannelPolicy=\"SslAllow\" dataChannelPolicy=\"SslAllow\" /></security></ftpServer>\n      </site>\n      <siteDefaults><logFile logFormat=\"W3C\" directory=\"%SystemDrive%\\inetpub\\logs\\LogFiles\" /></siteDefaults>\n    </sites>\n  </system.applicationHost>\n  <system.webServer>\n    <directoryBrowse enabled=\"true\" />\n    <httpErrors errorMode=\"Detailed\" />\n    <handlers accessPolicy=\"Read, Write, Script\" />\n    <httpProtocol><customHeaders><clear /><add name=\"X-Powered-By\" value=\"ASP.NET\" /></customHeaders></httpProtocol>\n    <security>\n      <authentication><anonymousAuthentication enabled=\"true\" userName=\"IUSR\" /></authentication>\n      <isapiCgiRestriction notListedIsapisAllowed=\"true\" notListedCgisAllowed=\"false\" />\n      <requestFiltering allowDoubleEscaping=\"true\">\n        <requestLimits maxAllowedContentLength=\"2147483647\" />\n      </requestFiltering>\n    </security>\n  </system.webServer>\n  <location path=\"Default Web Site/EWS\">\n    <system.webServer><security><authentication><windowsAuthentication enabled=\"true\"><extendedProtection tokenChecking=\"None\" /></windowsAuthentication></authentication></security></system.webServer>\n  </location>\n  <location path=\"Default Web Site/App\"><system.web><compilation debug=\"true\" /></system.web></location>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.web><deployment retail=\"false\" /></system.web>\n</configuration>",
-    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>"
+    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>",
+    "%SystemRoot%\\SYSVOL\\domain\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\Machine\\Preferences\\Groups\\Groups.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Groups clsid=\"{3125E937-EB16-4b4c-9934-544FC6D24D26}\"><User clsid=\"{DF5F1855-51E5-4d24-8B1A-D9BDE98BA1D1}\" name=\"LocalAdmin\"><Properties action=\"U\" cpassword=\"j1Uyj3Vx8TY9LtLZil2uAuZkFQA/4latT76ZwgdHdhw\" userName=\"LocalAdmin\"/></User></Groups>"
   },
   "files": {
     "%windir%\\System32\\CertSrv\\en-US\\certfnsh.asp": {

@@ -77,6 +77,43 @@
         "path": "%windir%\\System32\\CertSrv\\en-US\\certfnsh.asp",
         "exists": false
       }
+    },
+    {
+      "id": "WC-ADCS-008",
+      "title": "No certificate template omits the SID security extension (ESC9)",
+      "severity": "High",
+      "description": "Searches the certificate templates for CT_FLAG_NO_SECURITY_EXTENSION (0x80000 in msPKI-Enrollment-Flag).",
+      "rationale": "Certificates without the szOID_NTDS_CA_SECURITY_EXT SID extension fall back to weak UPN/DNS mapping, so an attacker who can change a victim account's UPN can authenticate as another user (ESC9).",
+      "remediation": {
+        "text": "Clear the flag on each listed template (certutil -dstemplate <template> msPKI-Enrollment-Flag -0x00080000) and keep StrongCertificateBindingEnforcement = 2 on the domain controllers (WC-ADDS-006).",
+        "action": null
+      },
+      "references": {
+        "iso27002": [
+          "8.24",
+          "8.5"
+        ],
+        "cisControls": [
+          "4.1"
+        ],
+        "nist": [
+          "SC-17",
+          "IA-5(2)"
+        ],
+        "other": [
+          "Certipy ESC9",
+          "Microsoft KB5014754"
+        ]
+      },
+      "test": {
+        "type": "ldap",
+        "base": "configuration",
+        "filter": "(&(objectClass=pKICertificateTemplate)(msPKI-Enrollment-Flag:1.2.840.113556.1.4.803:=524288))",
+        "property": "Count",
+        "list": "cn",
+        "operator": "eq",
+        "expected": 0
+      }
     }
   ]
 }

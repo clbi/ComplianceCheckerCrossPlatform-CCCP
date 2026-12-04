@@ -44,7 +44,8 @@ Describe 'Scanning a weak machine' {
         @{ Id = 'WC-SYS-060' }, @{ Id = 'WC-SYS-061' }, @{ Id = 'WC-SYS-062' }, @{ Id = 'WC-AUTH-010' }, @{ Id = 'WC-AUTH-011' }
         @{ Id = 'WC-AUTH-012' }, @{ Id = 'WC-AUTH-013' }, @{ Id = 'WC-AUTH-014' }, @{ Id = 'WC-AUTH-015' }, @{ Id = 'WC-NET-023' }
         @{ Id = 'WC-NET-031' }, @{ Id = 'WC-NET-032' }, @{ Id = 'WC-MAL-030' }, @{ Id = 'WC-MAL-031' }, @{ Id = 'WC-LOG-061' }
-        @{ Id = 'WC-PRIV-018' }, @{ Id = 'WC-PRIV-019' }, @{ Id = 'WC-CRY-004' }, @{ Id = 'WC-CRY-005' }
+        @{ Id = 'WC-PRIV-018' }, @{ Id = 'WC-PRIV-019' }, @{ Id = 'WC-CRY-004' }, @{ Id = 'WC-CRY-005' }, @{ Id = 'WC-SYS-063' }
+        @{ Id = 'WC-OFF-007' }
     ) {
         ($weak.Results | Where-Object Id -EQ $Id).Status | Should -Be 'Fail'
     }
@@ -53,6 +54,8 @@ Describe 'Scanning a weak machine' {
         $eol.Message | Should -Match 'Flash'
         $eol.Message | Should -Match 'WinRAR'
         $eol.Message | Should -Match 'PuTTY'
+        $eol.Message | Should -Match 'NET Runtime - 8\.0'
+        $eol.Message | Should -Match 'Python 3\.10'
         $eol.Message | Should -Not -Match '7-Zip'
     }
     It 'counts failures by severity' {

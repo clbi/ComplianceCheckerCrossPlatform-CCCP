@@ -60,8 +60,8 @@ Scanning many computers? `wincompliance targets` builds the computer list (`serv
 
 ## Features
 
-- **900 automated checks** – 242 for Windows, 165 for Linux, 56 for macOS, 54 for desktop applications (browser
-  policies on all three platforms), 323 for server software and 60 for Microsoft 365 / Entra ID / Azure tenants – plus
+- **911 automated checks** – 243 for Windows, 165 for Linux, 56 for macOS, 55 for desktop applications (browser
+  policies on all three platforms), 332 for server software and 60 for Microsoft 365 / Entra ID / Azure tenants – plus
   86 manual ISO 27002 items. A scan runs only the checks for its OS (or tenant).
 - **OS coverage**: password and lockout policy, local accounts, UAC and user rights, LSA protection, Credential
   Guard, WDigest/NTLM/Kerberos, Defender (real-time, signatures, tamper protection, cloud, PUA, network protection,
@@ -83,8 +83,9 @@ Scanning many computers? `wincompliance targets` builds the computer list (`serv
   (macros, Protected View, DDE, trusted locations for Word/Excel/PowerPoint/Outlook), Adobe Acrobat Reader and an
   end-of-life / known-vulnerable software scanner. Applications that are not installed are marked N/A.
 - **Server software modules** (run only when the software is installed): Active Directory Domain Services
-  (LDAP signing/channel binding, Zerologon, delegation, Kerberoasting, AS-REP roasting, krbtgt, LAPS ...), AD Certificate
-  Services (ESC1/6/8/11), DNS Server, DHCP Server, IIS (CIS IIS 10 benchmark), File and Storage Services, Remote
+  (LDAP signing/channel binding, Zerologon, delegation, Kerberoasting incl. RC4-only accounts, AS-REP roasting, krbtgt,
+  LAPS, GPP passwords in SYSVOL, anonymous LDAP, Certifried mapping ...), AD Certificate
+  Services (ESC1/6/8/9/11/16), DNS Server, DHCP Server, IIS (CIS IIS 10 benchmark), File and Storage Services, Remote
   Desktop Services, WSUS, Microsoft SQL Server (CIS SQL Server benchmark, registry and read-only T-SQL), Exchange
   Server, Veeam Backup & Replication, Rubrik and OpenSSH Server on Windows; on Linux nginx (CIS NGINX benchmark), HAProxy, Apache HTTP
   Server (CIS Apache benchmark), Tomcat, JBoss/WildFly, PostgreSQL, MySQL, MariaDB, Redis/Valkey, MongoDB,

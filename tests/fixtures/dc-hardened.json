@@ -91,6 +91,9 @@
     },
     "HKLM:\\SOFTWARE\\Microsoft\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\Setup": {
       "Version": "16.0.4135.4"
+    },
+    "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\Schannel": {
+      "CertificateMappingMethods": 24
     }
   },
   "services": {
@@ -283,13 +286,28 @@
         "sAMAccountName": "krbtgt",
         "pwdLastSet": "2026-10-01T08:00:00"
       }
+    ],
+    "configuration|(&(objectClass=nTDSService)(cn=Directory Service))": [
+      {
+        "dSHeuristics": "0000000001"
+      }
+    ],
+    "domain|(&(objectCategory=person)(objectClass=user)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(servicePrincipalName=*)(!(sAMAccountName=krbtgt))(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.803:=4)(!(msDS-SupportedEncryptionTypes:1.2.840.113556.1.4.804:=24)))": [],
+    "domain|(objectSid=S-1-5-32-554)": [
+      {
+        "cn": "Pre-Windows 2000 Compatible Access",
+        "member": [
+          "CN=S-1-5-11,CN=ForeignSecurityPrincipals,DC=corp,DC=example,DC=com"
+        ]
+      }
     ]
   },
   "fileContent": {
     "%ProgramData%\\ssh\\sshd_config": "PubkeyAuthentication yes\nPasswordAuthentication no\nPermitEmptyPasswords no\nMaxAuthTries 3\nLogLevel VERBOSE\nCiphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr\nMACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com\nAllowGroups administrators \"example\\ssh-users\"\nAllowTcpForwarding no\nLoginGraceTime 30\nBanner __PROGRAMDATA__/ssh/banner.txt\nSubsystem sftp sftp-server.exe\nMatch Group administrators\n       AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys",
     "%windir%\\System32\\inetsrv\\config\\applicationHost.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.applicationHost>\n    <applicationPools>\n      <add name=\"DefaultAppPool\" />\n      <add name=\"Intranet\"><processModel identityType=\"ApplicationPoolIdentity\" /></add>\n      <applicationPoolDefaults managedRuntimeVersion=\"v4.0\"><processModel identityType=\"ApplicationPoolIdentity\" /></applicationPoolDefaults>\n    </applicationPools>\n    <sites>\n      <site name=\"Default Web Site\" id=\"1\">\n        <bindings><binding protocol=\"https\" bindingInformation=\"*:443:\" /></bindings>\n        <hsts enabled=\"true\" max-age=\"31536000\" redirectHttpToHttps=\"true\" />\n      </site>\n      <site name=\"FTP\" id=\"2\">\n        <bindings><binding protocol=\"ftp\" bindingInformation=\"*:21:\" /></bindings>\n        <ftpServer><security><ssl controlChannelPolicy=\"SslRequire\" dataChannelPolicy=\"SslRequire\" /></security></ftpServer>\n      </site>\n      <siteDefaults><logFile logFormat=\"W3C\" directory=\"D:\\IISLogs\" enabled=\"true\" /></siteDefaults>\n    </sites>\n  </system.applicationHost>\n  <system.webServer>\n    <directoryBrowse enabled=\"false\" />\n    <httpErrors errorMode=\"DetailedLocalOnly\" />\n    <handlers accessPolicy=\"Read, Script\" />\n    <httpProtocol><customHeaders><clear /></customHeaders></httpProtocol>\n    <security>\n      <authentication><anonymousAuthentication enabled=\"true\" userName=\"\" /></authentication>\n      <isapiCgiRestriction notListedIsapisAllowed=\"false\" notListedCgisAllowed=\"false\" />\n      <requestFiltering allowDoubleEscaping=\"false\" allowHighBitCharacters=\"false\" removeServerHeader=\"true\">\n        <requestLimits maxAllowedContentLength=\"30000000\" maxUrl=\"4096\" maxQueryString=\"2048\" />\n        <verbs allowUnlisted=\"true\"><add verb=\"TRACE\" allowed=\"false\" /></verbs>\n      </requestFiltering>\n      <dynamicIpSecurity><denyByConcurrentRequests enabled=\"true\" maxConcurrentRequests=\"20\" /></dynamicIpSecurity>\n    </security>\n  </system.webServer>\n  <location path=\"Default Web Site/EWS\">\n    <system.webServer><security><authentication><windowsAuthentication enabled=\"true\"><extendedProtection tokenChecking=\"Allow\" /></windowsAuthentication></authentication></security></system.webServer>\n  </location>\n</configuration>",
     "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\machine.config": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n  <system.web><deployment retail=\"true\" /></system.web>\n</configuration>",
-    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>"
+    "%windir%\\Microsoft.NET\\Framework64\\v4.0.30319\\Config\\web.config": "<?xml version=\"1.0\"?>\n<configuration><system.web><compilation debug=\"false\" /></system.web></configuration>",
+    "%SystemRoot%\\SYSVOL\\domain\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\Machine\\Preferences\\Groups\\Groups.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Groups clsid=\"{3125E937-EB16-4b4c-9934-544FC6D24D26}\"><User clsid=\"{DF5F1855-51E5-4d24-8B1A-D9BDE98BA1D1}\" name=\"Administrator (built-in)\"><Properties action=\"U\" cpassword=\"\" acctDisabled=\"1\" userName=\"Administrator (built-in)\"/></User></Groups>"
   },
   "files": {}
 }

@@ -363,6 +363,9 @@
     },
     "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\EventLog\\EventForwarding\\SubscriptionManager": {
       "1": "Server=http://wec.corp.example.com:5985/wsman/SubscriptionManager/WEC,Refresh=60"
+    },
+    "HKCU:\\Software\\Policies\\Microsoft\\Office\\Common\\Security": {
+      "DisableAllActiveX": 1
     }
   },
   "securityPolicy": {
@@ -469,6 +472,10 @@
     "AzureMonitorAgent": {
       "Status": "Running",
       "StartType": "Automatic"
+    },
+    "WebClient": {
+      "Status": "Stopped",
+      "StartType": "Disabled"
     }
   },
   "features": {
@@ -665,6 +672,16 @@
       "Name": "7-Zip 25.01 (x64)",
       "Version": "25.01",
       "Publisher": "Igor Pavlov"
+    },
+    {
+      "Name": "Microsoft .NET Runtime - 10.0.1 (x64)",
+      "Version": "10.0.1",
+      "Publisher": "Microsoft Corporation"
+    },
+    {
+      "Name": "Python 3.13.1 (64-bit)",
+      "Version": "3.13.1150.0",
+      "Publisher": "Python Software Foundation"
     }
   ],
   "users": [
