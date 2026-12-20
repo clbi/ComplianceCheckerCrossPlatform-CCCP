@@ -768,7 +768,7 @@
       "id": "WC-LNX-LOG-022",
       "title": "Logs are sent to a central log server",
       "severity": "Medium",
-      "description": "Checks rsyslog (@@host / omfwd), syslog-ng (network destinations) and systemd-journal-upload for remote forwarding.",
+      "description": "Checks rsyslog (@@host / omfwd), syslog-ng (network destinations), systemd-journal-upload and known log shipping agents (Elastic, Splunk, Wazuh, Fluent Bit, socd-agent; EmergencyCompany ec-dirigent and ec-vardagent, which ship the journal to socd) for remote forwarding.",
       "rationale": "Logs kept only on the host can be deleted by an attacker who gets root; central collection also enables monitoring (SIEM).",
       "remediation": "Configure forwarding: rsyslog \"*.* @@logserver:514\" (preferably with TLS), syslog-ng network() destination, systemd-journal-upload URL=, or a log shipping agent.",
       "references": {
@@ -843,6 +843,24 @@
           {
             "type": "service",
             "name": "td-agent-bit.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "socd-agent.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "ec-dirigent.service",
+            "property": "InUse",
+            "expected": true
+          },
+          {
+            "type": "service",
+            "name": "ec-vardagent.service",
             "property": "InUse",
             "expected": true
           }

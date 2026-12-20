@@ -85,6 +85,18 @@ want="WC-TYP-001:Pass WC-TYP-002:Pass WC-TYP-003:Pass WC-TYP-004:Fail WC-TYP-005
 if [ "$(cat "$TMP/types.txt")" = "$want" ]; then echo "ok   configValue sections, path wildcards and jsonValue"
 else echo "FAIL test types: got '$(cat "$TMP/types.txt")', want '$want'"; fail=1; fi
 
+echo "== log shipping agents (WC-LNX-LOG-022)"
+# linux-weak forwards nothing; each of these services alone must make the check pass.
+for svc in socd-agent.service ec-dirigent.service ec-vardagent.service; do
+    name=logship-${svc%.service}
+    $AWK -v S="$svc" '{ print } /"services": \{/ && !done { print "    \"" S "\": { \"Status\": \"Running\", \"StartType\": \"Enabled\" },"; done = 1 }' \
+        "$ROOT/tests/fixtures/linux-weak.json" > "$TMP/$name.json"
+    WC_AWK=$AWK sh "$ROOT/unix/wincompliance.sh" scan --data "$TMP/$name.json" --check WC-LNX-LOG-022 \
+        --now 2026-12-01T12:00:00 --format json --output "$TMP" --name "$name" --silent
+    st=$($AWK -f "$LIB/json.awk" -f "$LIB/core.awk" -f "$HERE/results.awk" "$TMP/$name.json" 2>/dev/null | $AWK -F '\t' '$1 == "WC-LNX-LOG-022" { print $2 }')
+    if [ "$st" = "Pass" ]; then echo "ok   $svc counts as log forwarding"; else echo "FAIL $svc: WC-LNX-LOG-022 is '$st', expected Pass"; fail=1; fi
+done
+
 echo "== command line"
 out=$(sh "$ROOT/unix/wincompliance.sh" list --os linux 2>&1); case "$out" in *WC-LNX-SSH-001*) echo "ok   list --os linux" ;; *) echo "FAIL list --os linux"; fail=1 ;; esac
 sh "$ROOT/unix/wincompliance.sh" scan --profile nope --data "$ROOT/tests/fixtures/linux-weak.json" --silent > /dev/null 2>&1
