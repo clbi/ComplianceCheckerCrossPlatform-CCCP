@@ -73,6 +73,19 @@ Describe 'Scanning a weak machine' {
     }
 }
 
+Describe 'Log forwarding agents (WC-LOG-061)' {
+    It 'accepts a running socd-agent service' {
+        $p = New-WCMockProvider -Data @{ services = @{ 'socd-agent' = @{ Status = 'Running'; StartType = 'Automatic' } } }
+        $r = (Invoke-WCScan -CheckId 'WC-LOG-061' -Provider $p -Now $now).Results | Where-Object Id -EQ 'WC-LOG-061'
+        $r.Status | Should -Be 'Pass'
+        $r.Message | Should -Match 'socd agent \(socd-agent\)'
+    }
+    It 'does not accept a stopped socd-agent service' {
+        $p = New-WCMockProvider -Data @{ services = @{ 'socd-agent' = @{ Status = 'Stopped'; StartType = 'Automatic' } } }
+        ((Invoke-WCScan -CheckId 'WC-LOG-061' -Provider $p -Now $now).Results | Where-Object Id -EQ 'WC-LOG-061').Status | Should -Be 'Fail'
+    }
+}
+
 Describe 'Filters and profiles' {
     BeforeAll { $script:p = New-WCMockProvider -Path "$fixtures/hardened.json" }
     It 'baseline excludes high-level checks and manual controls' {

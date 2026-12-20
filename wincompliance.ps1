@@ -67,6 +67,7 @@ SCAN OPTIONS
       --no-manual             Do not add the manual (organisational) ISO 27002 controls
       --checks-path <dirs>    Extra content folders with checks/, apps/ and profiles/
       --data <file.json>      Offline scan against a machine description instead of this computer
+      --now <date>            Reference date for age checks (YYYY-MM-DD[THH:MM:SS]; for tests)
       --no-color              Plain console output
   -q, --quiet                 Only print the summary
 
@@ -366,6 +367,7 @@ try {
             }
             if ($o.severity) { $scanArgs.MinSeverity = $o.severity }
             if ($provider) { $scanArgs.Provider = $provider }
+            if ($o.now) { $scanArgs.Now = [datetime]::Parse($o.now, [cultureinfo]::InvariantCulture) }
 
             $result = Invoke-WCScan @scanArgs
             if ($formats -contains 'console') { Write-WCConsoleReport -ScanResult $result -ShowPassed:([bool]$o.'show-passed') -NoColor:([bool]$o.'no-color') -Quiet:([bool]$o.quiet) }
