@@ -80,7 +80,7 @@ Describe 'Invoke-WCHostScan.ps1 (the script that runs on each computer)' {
     }
     It 'delivers result, HTML and status files to a folder (share mode)' {
         $res = Join-Path $TestDrive 'share'
-        $out = & $hostScript -ToolPath $root -ResultPath $res -Name 'PC42' -ScanArguments "--data $fx/hardened.json" -PassThru
+        $out = & $hostScript -ToolPath $root -ResultPath $res -Name 'PC42' -ScanArguments "--data $fx/hardened.json --now 2026-12-01T12:00:00" -PassThru
         $out.Status | Should -Be 'Completed'
         $out.ExitCode | Should -Be 0
         foreach ($f in 'PC42.json', 'PC42.html', 'PC42.status.json') { Test-Path (Join-Path $res $f) | Should -BeTrue -Because $f }
