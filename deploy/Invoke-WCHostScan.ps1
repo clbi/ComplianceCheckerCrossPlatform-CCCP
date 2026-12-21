@@ -96,6 +96,7 @@ $work = $null
 
 function ConvertTo-WCQuotedArgument([string]$Value) {
     # Windows command-line quoting (CommandLineToArgvW rules); Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList.
+    # Same as ConvertTo-QuotedArgument in src/Fleet/Ssh.ps1 (this script runs without the module): keep both in step.
     if ($Value -eq '') { return '""' }
     if ($Value -notmatch '[\s"]') { return $Value }
     $escaped = [regex]::Replace($Value, '(\\*)"', { param($m) ($m.Groups[1].Value * 2) + '\"' })

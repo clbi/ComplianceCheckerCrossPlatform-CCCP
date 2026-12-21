@@ -262,6 +262,7 @@ pwsh -File ./wincompliance.ps1 tenant --data tests/fixtures/tenant-weak.json --f
 | 0 | No failed checks at or above `--fail-on` |
 | 1 | One or more failed checks at or above `--fail-on` |
 | 2 | Usage or tool error, or checks that could not be evaluated (and no failures) |
+| 3 | The scan ran, but the report did not reach CCCP Server (`--server`, `upload`); it stays on disk |
 
 ### Using the module directly
 

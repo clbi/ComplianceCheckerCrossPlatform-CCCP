@@ -29,7 +29,7 @@ check once per value; `{{app}}` or `{{app.key}}` placeholders are replaced anywh
 
 | Field | Required | Description |
 |---|---|---|
-| `id` | yes | Unique id, `WC-<AREA>-<NNN>` (application checks: `WC-<APP>-<NNN>`) |
+| `id` | yes | Unique id, `WC-<AREA>-<NNN>` (application checks: `WC-<APP>-<NNN>`). A `matrix` check adds the value as a segment, e.g. `WC-OFF-{{app.name}}-001` gives `WC-OFF-Word-001`. The same id may be used once per operating system (see section 5) |
 | `title` | yes | Short statement of the compliant state ("SMB client requires packet signing") |
 | `severity` | | `Info`, `Low`, `Medium` (default), `High`, `Critical` |
 | `level` | | `baseline` (default) or `high` (defence in depth, more likely to need a risk decision) |

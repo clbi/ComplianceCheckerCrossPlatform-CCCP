@@ -69,8 +69,10 @@ SERVER OPTIONS (scan, sbom, upload; CCCP Server, https://github.com/clbi/CCCP-Se
                               then gets its own upload key). Prefer WINCOMPLIANCE_ENROLLMENT_TOKEN
       --key-file <file>       Where upload keys are kept (default /etc/wincompliance/server-keys as root,
                               else ~/.config/wincompliance/server-keys; or WINCOMPLIANCE_KEY_FILE)
+      --ca-file <file>        Trust the server's certificate through this CA (PEM), e.g. a company CA that is
+                              not in the system's trust store; or WINCOMPLIANCE_CA_FILE
       --sbom                  scan: also send a CycloneDX SBOM of the computer
-                              A failed upload gives exit code 2.
+                              A failed upload gives exit code 3 (the report stays on disk).
 
 Run as root (sudo) for full coverage; without root, checks that need it are reported as Skipped.
 EOF
@@ -85,7 +87,7 @@ case "${1:-}" in
 esac
 
 PROFILE=; APPS=; CHECKS=; CONTROLS=; CATEGORIES=; TAGS=; MINSEV=; FORMATS=console,html; OUTDIR=./reports
-SERVER=; ENROLL_TOKEN=; KEY_FILE=; SBOM_TOO=0; UPLOAD_ARGS=
+SERVER=; ENROLL_TOKEN=; KEY_FILE=; CA_FILE=; SBOM_TOO=0; UPLOAD_ARGS=
 FORMAT_SET=0; NAME=; FAILON=Low; SHOWPASSED=0; NOMANUAL=0; CHECKS_PATH=; DATA=; OS_OPT=; NOW=; NOCOLOR=0; QUIET=0; SKIPOS=0; SILENT=0
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }
@@ -115,6 +117,7 @@ while [ $# -gt 0 ]; do
         --server) need "$@"; SERVER=$2; shift 2 ;;
         --enrollment-token) need "$@"; ENROLL_TOKEN=$2; shift 2 ;;
         --key-file) need "$@"; KEY_FILE=$2; shift 2 ;;
+        --ca-file) need "$@"; CA_FILE=$2; shift 2 ;;
         --sbom) SBOM_TOO=1; shift ;;
         -h|--help) CMD=help; shift ;;
         -*) usage >&2; die "unknown option: $1" ;;
@@ -182,7 +185,8 @@ if [ "$CMD" = upload ]; then
     IFS=$old_ifs
     wc_upload "$@"
     rc=$?
-    [ "$rc" -eq 0 ] || exit 2
+    # 2: nothing could be sent (bad URL, no files); 3: the server did not store everything.
+    [ "$rc" -eq 0 ] || exit "$rc"
     exit 0
 fi
 
@@ -327,5 +331,7 @@ case "$CMD" in
         set --
         for e in cdx.json spdx.json; do [ -f "$OUTDIR/$NAME.$e" ] && set -- "$@" "$OUTDIR/$NAME.$e"; done ;;
 esac
-wc_upload "$@" || exit 2
+wc_upload "$@"
+up=$?
+[ "$up" -eq 0 ] || exit "$up"
 exit $rc

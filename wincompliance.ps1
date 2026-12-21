@@ -100,7 +100,7 @@ SERVER OPTIONS (scan, tenant, sbom, upload; CCCP Server, https://github.com/clbi
       --key-file <file>       Where upload keys are kept (default: %ProgramData%\WinCompliance\server-keys when
                               elevated, else %LOCALAPPDATA%; ~/.config/wincompliance/server-keys elsewhere)
       --sbom                  scan: also send a CycloneDX SBOM of the computer
-                              A failed upload gives exit code 2.
+                              A failed upload gives exit code 3 (the report stays on disk).
 
 REMEDIATION (never runs unless asked)
       --remediate             Show what would be changed for failed checks (dry run)
@@ -410,7 +410,7 @@ try {
                     $inv = Get-WCSoftwareInventory -Provider $(if ($provider) { $provider } else { New-WCLocalProvider })
                     $send += @(Export-WCSbom -Inventory $inv -Format cyclonedx -OutputDirectory $outDir -BaseName $sbomBase)
                 }
-                if (-not (Send-WCServerFromCli -Options $o -Path $send)) { $exitCode = 2 }
+                if (-not (Send-WCServerFromCli -Options $o -Path $send)) { $exitCode = 3 }
             }
             exit $exitCode
         }
@@ -426,7 +426,7 @@ try {
             if ($o.name) { $sbomArgs.BaseName = $o.name }
             $written = @(Export-WCSbom @sbomArgs)
             foreach ($f in $written) { Write-Host "SBOM written: $f ($(@($inventory.Components).Count) components)" }
-            if ($toServer -and -not (Send-WCServerFromCli -Options $o -Path $written)) { exit 2 }
+            if ($toServer -and -not (Send-WCServerFromCli -Options $o -Path $written)) { exit 3 }
             exit 0
         }
 
@@ -436,7 +436,7 @@ try {
             if (-not $toServer) { throw 'Give the server with --server <url> (or WINCOMPLIANCE_SERVER).' }
             $files = @(Get-WCServerUploadFile -Path $paths)
             if (-not $files.Count) { throw "No report or SBOM files found in $($paths -join ', ')." }
-            exit $(if (Send-WCServerFromCli -Options $o -Path $files) { 0 } else { 2 })
+            exit $(if (Send-WCServerFromCli -Options $o -Path $files) { 0 } else { 3 })
         }
 
         'targets' {

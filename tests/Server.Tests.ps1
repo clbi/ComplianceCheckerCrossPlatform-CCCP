@@ -168,6 +168,12 @@ Describe 'wincompliance.ps1 upload' {
         $LASTEXITCODE | Should -Not -Be 0
         ($out -join ' ') | Should -Match 'plain http'
     }
+    It 'refuses http with user info that hides another host' {
+        $f = New-TestReport (Join-Path $TestDrive 'pc2.json')
+        $out = & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'wincompliance.ps1') upload $f --server 'http://localhost:x@evil.example/' 6>&1 2>&1
+        $LASTEXITCODE | Should -Not -Be 0
+        ($out -join ' ') | Should -Match 'plain http'
+    }
 }
 
 Describe 'Machine id in reports and SBOMs' {
@@ -204,6 +210,7 @@ while [ $# -gt 0 ]; do
         -o) out=$2; shift 2 ;;
         -H) hdr=${2#@}; shift 2 ;;
         --data-binary) data=${2#@}; shift 2 ;;
+        --cacert) printf '%s\n' "$2" > "$FAKE_LOG.ca"; shift 2 ;;
         -w|--max-time) shift 2 ;;
         -*) shift ;;
         *) url=$1; shift ;;
@@ -235,7 +242,7 @@ esac
     }
     BeforeEach {
         $script:shKeys = Join-Path $TestDrive ("sh-keys-" + [guid]::NewGuid().ToString('n')) | Join-Path -ChildPath 'server-keys'
-        Remove-Item -LiteralPath $log, "$log.revoked", "$log.enroll" -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $log, "$log.revoked", "$log.enroll", "$log.ca" -ErrorAction SilentlyContinue
     }
     It 'registers with the enrollment token, saves the key privately and uploads gzip' {
         $r = Invoke-ShUpload @($report, '--server', 'https://cccp.example.com', '--enrollment-token', 'tok123')
@@ -260,7 +267,7 @@ esac
     }
     It 'fails without a key or token and says what to do' {
         $r = Invoke-ShUpload @($report, '--server', 'https://cccp.example.com')
-        $r.Exit | Should -Not -Be 0
+        $r.Exit | Should -Be 3 -Because 'exit code 3 means the report did not reach the server'
         $r.Text | Should -Match 'enrollment token'
     }
     It 'registers again when the key was revoked' {
@@ -282,6 +289,29 @@ esac
         $r.Exit | Should -Not -Be 0
         $r.Text | Should -Match 'plain http'
         Test-Path $log | Should -BeFalse
+    }
+    It 'refuses http that only looks local: <Url>' -ForEach @(
+        @{ Url = 'http://localhost:x@evil.example/' }, @{ Url = 'http://[::1]@evil.example' },
+        @{ Url = 'http://localhost.evil.example' }, @{ Url = 'http://127.0.0.1:80:@evil.example' }) {
+        $r = Invoke-ShUpload @($report, '--server', $Url, '--enrollment-token', 'tok123')
+        $r.Exit | Should -Be 2
+        $r.Text | Should -Match 'plain http'
+        Test-Path $log | Should -BeFalse
+    }
+    It 'gives curl the CA file from --ca-file or WINCOMPLIANCE_CA_FILE' {
+        $ca = Join-Path $TestDrive 'company-ca.crt'; 'pem' | Set-Content $ca
+        $r = Invoke-ShUpload @($report, '--server', 'https://cccp.example.com', '--enrollment-token', 'tok123', '--ca-file', $ca)
+        $r.Exit | Should -Be 0 -Because $r.Text
+        Get-Content "$log.ca" | Should -Be $ca
+        Remove-Item "$log.ca"
+        $r = Invoke-ShUpload @($report, '--server', 'https://cccp.example.com') -Env @{ WINCOMPLIANCE_CA_FILE = $ca }
+        $r.Exit | Should -Be 0 -Because $r.Text
+        Get-Content "$log.ca" | Should -Be $ca
+    }
+    It 'refuses a CA file it cannot read' {
+        $r = Invoke-ShUpload @($report, '--server', 'https://cccp.example.com', '--ca-file', (Join-Path $TestDrive 'missing.crt'))
+        $r.Exit | Should -Be 2
+        $r.Text | Should -Match 'CA file'
     }
     It '<File> is valid POSIX shell' -ForEach @(@{ File = 'unix/lib/upload.sh' }) {
         & sh -n (Join-Path $root $File)

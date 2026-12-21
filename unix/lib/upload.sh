@@ -15,14 +15,25 @@ wc_server_url() {
     u=$(printf '%s' "$1" | sed 's:/*$::')
     case "$u" in
         https://?*) ;;
-        http://localhost|http://localhost[:/]*|http://127.0.0.1|http://127.0.0.1[:/]*|http://\[::1\]*) ;;
-        http://?*) [ "${WINCOMPLIANCE_ALLOW_HTTP:-}" = 1 ] || { echo "wincompliance: refusing to send keys over plain http to $u; use https (or WINCOMPLIANCE_ALLOW_HTTP=1 for a test server)" >&2; return 1; } ;;
+        http://?*) wc_is_local_http "$u" || [ "${WINCOMPLIANCE_ALLOW_HTTP:-}" = 1 ] || { echo "wincompliance: refusing to send keys over plain http to $u; use https (or WINCOMPLIANCE_ALLOW_HTTP=1 for a test server)" >&2; return 1; } ;;
         *) echo "wincompliance: the server must be a URL like https://cccp.example.com (got '$1')" >&2; return 1 ;;
     esac
     printf '%s\n' "$u"
 }
 
-# POST a file. Sets HTTP_STATUS (0 = no answer) and HTTP_BODY. $4 = 1 sends it gzip-compressed.
+# True when an http:// URL goes to this computer: the whole authority (up to the first /) is localhost,
+# 127.0.0.1 or [::1] with an optional numeric port. Anything else, such as user info
+# (http://localhost:x@other.example/) or a query right after the host, is not local.
+wc_is_local_http() {
+    hp=${1#http://}; hp=${hp%%/*}
+    case "$hp" in
+        localhost|127.0.0.1|'[::1]') return 0 ;;
+        localhost:*|127.0.0.1:*|'[::1]':*) p=${hp##*:}; case "$p" in ''|*[!0-9]*) return 1 ;; esac; return 0 ;;
+    esac
+    return 1
+}
+
+# POST a file (trusting CA_FILE when set). Sets HTTP_STATUS (0 = no answer) and HTTP_BODY. $4 = 1 sends it gzip-compressed.
 # The token goes in a header file, never on a command line other users could see.
 wc_http_post() {
     url=$1; tok=$2; file=$3; gz=${4:-0}
@@ -33,13 +44,15 @@ wc_http_post() {
     fi
     HTTP_STATUS=0; HTTP_BODY=
     if command -v curl >/dev/null 2>&1; then
-        HTTP_STATUS=$(curl -sS --max-time 300 -o "$out" -w '%{http_code}' -H @"$hdr" --data-binary @"$send" "$url" 2>"$TMP/upload-err") || HTTP_STATUS=0
+        if [ -n "${CA_FILE:-}" ]; then set -- --cacert "$CA_FILE"; else set --; fi
+        HTTP_STATUS=$(curl -sS --max-time 300 "$@" -o "$out" -w '%{http_code}' -H @"$hdr" --data-binary @"$send" "$url" 2>"$TMP/upload-err") || HTTP_STATUS=0
     elif command -v wget >/dev/null 2>&1 && wget --help 2>&1 | grep -q -- '--content-on-error'; then
-        rc="$TMP/wgetrc"
-        (umask 077; sed 's/^/header = /' "$hdr" > "$rc")
-        WGETRC=$rc wget -q -S -T 300 --content-on-error -O "$out" --post-file="$send" "$url" 2>"$TMP/upload-err"
+        wrc="$TMP/wgetrc"
+        (umask 077; sed 's/^/header = /' "$hdr" > "$wrc")
+        if [ -n "${CA_FILE:-}" ]; then printf 'ca_certificate = %s\n' "$CA_FILE" >> "$wrc"; fi
+        WGETRC=$wrc wget -q -S -T 300 --content-on-error -O "$out" --post-file="$send" "$url" 2>"$TMP/upload-err"
         HTTP_STATUS=$(sed -n 's/^ *HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$TMP/upload-err" | tail -n 1)
-        rm -f "$rc"
+        rm -f "$wrc"
     else
         echo "wincompliance: sending to the server needs curl (or GNU wget)" >&2
     fi
@@ -134,9 +147,12 @@ wc_upload_one() {
     esac
 }
 
-# Sends files and folders (reports and SBOMs in them). Returns 0 when everything was stored.
+# Sends files and folders (reports and SBOMs in them). Returns 0 when everything was stored, 2 when
+# nothing could be tried (bad server URL, CA file or files) and 3 when the server did not store everything.
 wc_upload() {
     srv=$(wc_server_url "$SERVER") || return 2
+    CA_FILE=${CA_FILE:-${WINCOMPLIANCE_CA_FILE:-}}
+    if [ -n "$CA_FILE" ] && [ ! -r "$CA_FILE" ]; then echo "wincompliance: cannot read the CA file $CA_FILE" >&2; return 2; fi
     KEYFILE=${KEY_FILE:-$(wc_key_file)}
     ENROLL_TOKEN=${ENROLL_TOKEN:-${WINCOMPLIANCE_ENROLLMENT_TOKEN:-}}
     # register-wincompliance-scan.sh --enrollment-token keeps the token next to the key file (root only).
@@ -154,7 +170,7 @@ wc_upload() {
     [ -s "$list" ] || { echo "wincompliance: no report or SBOM files to send" >&2; return 2; }
     failed=0
     while IFS= read -r f; do
-        wc_upload_one "$srv" "$f" || failed=1
+        wc_upload_one "$srv" "$f" || failed=3
     done < "$list"
     return $failed
 }
