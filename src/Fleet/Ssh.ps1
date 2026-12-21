@@ -124,6 +124,7 @@ function Invoke-WCSshTransport {
         param($job, $a)
         function ConvertTo-QuotedArgument([string]$Value) {
             # CommandLineToArgvW rules: quote when needed, double the backslashes before a quote.
+            # Same as ConvertTo-WCQuotedArgument in deploy/Invoke-WCHostScan.ps1 (a standalone script): keep both in step.
             if ($Value -eq '') { return '""' }
             if ($Value -notmatch '[\s"]') { return $Value }
             $e = [regex]::Replace($Value, '(\\*)"', { param($m) ($m.Groups[1].Value * 2) + '\"' })

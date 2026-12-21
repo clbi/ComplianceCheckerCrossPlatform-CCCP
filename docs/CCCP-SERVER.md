@@ -43,7 +43,7 @@ pwsh -File .\wincompliance.ps1 tenant --tenant contoso.onmicrosoft.com --server 
 
 ```sh
 # macOS och Linux (bara sh, awk och curl – eller GNU wget)
-sudo sh unix/wincompliance.sh scan --server https://cccp.example.com --enrollment-token "$TOKEN" --sbom
+sudo WINCOMPLIANCE_ENROLLMENT_TOKEN="$TOKEN" sh unix/wincompliance.sh scan --server https://cccp.example.com --sbom
 sh unix/wincompliance.sh upload /tmp/wc --server https://cccp.example.com
 ```
 
@@ -52,11 +52,13 @@ sh unix/wincompliance.sh upload /tmp/wc --server https://cccp.example.com
 | `--server <url>` | Serverns adress. Även `WINCOMPLIANCE_SERVER` för `upload`. |
 | `--enrollment-token <token>` | Registreringstoken. Även `WINCOMPLIANCE_ENROLLMENT_TOKEN` eller filen `enrollment-token` bredvid nyckelfilen. |
 | `--key-file <fil>` | Annan nyckelfil. Även `WINCOMPLIANCE_KEY_FILE`. |
+| `--ca-file <fil>` | Bara macOS/Linux: lita på serverns certifikat via denna CA (PEM), t.ex. företagets egen CA som inte finns i systemets förtroendelager. Även `WINCOMPLIANCE_CA_FILE`. Ges till curl som `--cacert` och till wget som `ca_certificate`. På Windows används datorns certifikatlager. |
 | `--sbom` | `scan` skickar också en CycloneDX-SBOM av datorn. |
 
 `scan` med `--server` skriver JSON-rapporten som vanligt och skickar den sedan. Lyckas inte uppladdningen blir
-slutkoden **2** (rapporten finns kvar lokalt och kan skickas senare med `upload`). En rapport som redan finns på
-servern räknas som lyckad (`already on the server`).
+slutkoden **3** (rapporten finns kvar lokalt och kan skickas senare med `upload`). En rapport som redan finns på
+servern räknas som lyckad (`already on the server`). Slutkod 2 betyder som vanligt fel i anropet eller verktyget
+(t.ex. fel URL eller en CA-fil som inte går att läsa), så ett schemalagt jobb kan försöka igen just vid 3.
 
 ### Nyckelfilen
 
@@ -73,9 +75,12 @@ En rad per server och dator (server, maskin, nyckel, tillgångs-id, tabbseparera
 ### Säkerhet
 
 - Token och nycklar skickas bara över **https**. Vanlig http tillåts bara till den egna datorn (`localhost`,
-  `127.0.0.1`, `[::1]`) eller med `WINCOMPLIANCE_ALLOW_HTTP=1` för en testserver.
-- Token och nycklar står aldrig på kommandoraden till andra processer: sh-klienten ger dem till curl i en fil som
-  bara ägaren kan läsa, och schemalagda skanningar läser token från fil.
+  `127.0.0.1`, `[::1]`, med en valfri portsiffra och inget annat före första `/`) eller med
+  `WINCOMPLIANCE_ALLOW_HTTP=1` för en testserver.
+- Uppladdningsnycklar står aldrig på någon kommandorad, och sh-klienten ger token och nyckel till curl i en fil som
+  bara ägaren kan läsa. Token som ges med `--enrollment-token` syns däremot i processlistan för wincompliance-anropet
+  självt; använd `WINCOMPLIANCE_ENROLLMENT_TOKEN` eller filen `enrollment-token` där andra användare kan se
+  processer. Schemalagda skanningar läser token från fil.
 - Rapporterna skickas gzip-komprimerade.
 
 ## Schemalagda skanningar
